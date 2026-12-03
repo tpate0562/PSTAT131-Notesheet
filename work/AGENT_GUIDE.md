@@ -68,6 +68,14 @@ Available macros (from `cheatsheet.sty`):
 The index lists, for every term, the page and the grid cell (A1–H11) of each place it appears.
 Positions are computed automatically from where the macro sits in the final PDF, so put each macro
 exactly where the term appears in the text.
+Each location also gets a 1-2 word context label, assigned automatically from where it sits:
+`keybox` → definition, `topic` → explained, `trap` → pitfall, `rcode` → code, `routput` → R output,
+box titles containing "Worked/example" → example, "Handling" → dealing with, "vs/compar" → comparison,
+"Reading/interpret/output" → interpreting, "bug" → debugging, "tidymodels/pipeline" → code;
+`qbox` titles "PE ..." → practice exam, "Sai ..." → past midterm, "HW..." → homework, "Worked..." → example;
+whole files via `\inputsection[label]{file}` in main.tex (slides, lab, homework, reading, exam tips, ...).
+Terms with >= `\ixsubthreshold` (main.tex, 10) locations are listed in the index grouped by these labels.
+Use `\ixctx{label}` inside a box only to override a wrong automatic label.
 - `\ix{term}` — prints `term` AND indexes it. Use it on the actual word in running text:
   `the \ix{bias-variance tradeoff} says ...`.
 - `\ixh{term}` — indexes WITHOUT printing (for when the printed wording differs, e.g.

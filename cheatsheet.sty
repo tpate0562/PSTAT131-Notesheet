@@ -98,15 +98,15 @@
   boxsep=1pt,before skip=3pt,after skip=3pt,fonttitle=\bfseries\small,
   coltitle=white,toptitle=0.5pt,bottomtitle=0.5pt,lefttitle=3pt}}
 % distilled topic box
-\newtcolorbox{topic}[1]{cs/base,colback=white,colframe=dblue,title={#1}}
+\newtcolorbox{topic}[1]{cs/base,colback=white,colframe=dblue,title={#1},before upper={\ixboxctx{topic}{#1}}}
 % key fact / formula box
-\newtcolorbox{keybox}[1][Key]{cs/base,colback=keyc!5,colframe=keyc,title={#1}}
+\newtcolorbox{keybox}[1][Key]{cs/base,colback=keyc!5,colframe=keyc,title={#1},before upper={\ixboxctx{keybox}{#1}}}
 % pitfall / trap box
-\newtcolorbox{trap}[1][Exam trap]{cs/base,colback=warnc!5,colframe=warnc,title={#1}}
+\newtcolorbox{trap}[1][Exam trap]{cs/base,colback=warnc!5,colframe=warnc,title={#1},before upper={\ixboxctx{trap}{#1}}}
 % raw-transcription wrapper for a whole source (no colour fill, just a rule)
 \newtcolorbox{rawsrc}[1]{cs/base,colback=white,colframe=rawc,title={#1}}
 % question / answer blocks used for HW, practice exam, Sai's exam
-\newtcolorbox{qbox}[1]{cs/base,colback=black!3,colframe=black!60,title={#1}}
+\newtcolorbox{qbox}[1]{cs/base,colback=black!3,colframe=black!60,title={#1},before upper={\ixboxctx{qbox}{#1}}}
 \newcommand{\ans}{\par\textbf{\color{keyc}Answer.}~}
 \newcommand{\sol}{\par\textbf{\color{keyc}Official solution.}~}
 \newcommand{\mine}{\par\textbf{\color{dblue}My answer.}~}
@@ -145,14 +145,17 @@
   frame=l,framerule=1.2pt,rulecolor=\color{rawc!70},xleftmargin=3pt,framexleftmargin=3pt,
   aboveskip=2pt,belowskip=2pt,escapeinside={(*@}{@*)},tabsize=2,
   postbreak=\mbox{\textcolor{figgray}{$\hookrightarrow$}\space}}
-\lstnewenvironment{rcode}{\lstset{style=cs/rcode}}{}
-\lstnewenvironment{routput}{\lstset{style=cs/rout}}{}
+\lstnewenvironment{rcode}{\ixsetctx{2}{code}\lstset{style=cs/rcode}}{}
+\lstnewenvironment{routput}{\ixsetctx{2}{R output}\lstset{style=cs/rout}}{}
 
 % ------------------------------------------------------------------ grid index
 \newwrite\cs@ixfile
+\newwrite\cs@ixcfile
 \newcommand\cs@ixW{0}\newcommand\cs@ixH{0}
 \AtBeginDocument{%
   \edef\cs@ixW{\number\paperwidth}\edef\cs@ixH{\number\paperheight}%
+  \InputIfFileExists{\jobname.ixc}{}{}% term counts from the previous run
+  \immediate\openout\cs@ixcfile=\jobname.ixc\relax
   \immediate\openout\cs@ixfile=\jobname.idx\relax
   \typeout{Writing index file \jobname.idx}}% <- latexmk looks for this line
 % pdfTeX / LuaTeX position primitives
@@ -199,6 +202,115 @@
 \cs_generate_variant:Nn \prop_gput:Nnn { Nee }
 \bool_new:N \g_cs_ix_on_bool
 \bool_gset_true:N \g_cs_ix_on_bool
+
+% ---- context labels -------------------------------------------------
+% Every location carries a 1-2 word context ("definition", "example", "code",
+% "practice exam", ...) taken from where the term sits.  A label is set with a
+% priority; an inner box only replaces the current label if its priority is
+% >= the current one, so e.g. code inside a practice-exam question stays
+% "practice exam".  Priorities: 1 = default, 2 = box / code listing,
+% 3 = qbox question or whole-source label (\inputsection[label]{...}),
+% 9 = explicit \ixctx{label}.  Labels are local to the enclosing group/box.
+\tl_new:N  \l_cs_ix_ctx_tl
+\int_new:N \l_cs_ix_ctxpri_int
+\tl_set:Nn \l_cs_ix_ctx_tl { explained }
+\int_set:Nn \l_cs_ix_ctxpri_int { 1 }
+\cs_new_protected:Npn \cs_ix_setctx:nn #1 #2
+  {
+    \int_compare:nNnF {#1} < \l_cs_ix_ctxpri_int
+      {
+        \tl_set:Nn \l_cs_ix_ctx_tl {#2}
+        \int_set:Nn \l_cs_ix_ctxpri_int {#1}
+      }
+  }
+\cs_generate_variant:Nn \cs_ix_setctx:nn { nV }
+\NewDocumentCommand \ixsetctx { m m } { \cs_ix_setctx:nn {#1} {#2} }
+\NewDocumentCommand \ixctx { m } { \cs_ix_setctx:nn { 9 } {#1} }
+
+% display order of the labels inside an entry (unknown labels sort last)
+\prop_new:N \g_cs_ix_ctxorder_prop
+\prop_gset_from_keyval:Nn \g_cs_ix_ctxorder_prop
+  {
+    definition = 01, explained = 02, example = 03, dealing~with = 04,
+    comparison = 05, interpreting = 06, code = 07, R~output = 08,
+    pitfall = 09, debugging = 10, exam~tips = 11, practice~exam = 12,
+    past~midterm = 13, exam~question = 14, homework = 15, lab = 16,
+    slides = 17, reading = 18, figure = 19
+  }
+
+% box titles -> labels (case-insensitive regexes on the title text)
+\regex_const:Nn \c__cs_rx_example_regex  { (?i) worked | example }
+\regex_const:Nn \c__cs_rx_dealing_regex  { (?i) handling | dealing | \bfix }
+\regex_const:Nn \c__cs_rx_bug_regex      { (?i) bug }
+\regex_const:Nn \c__cs_rx_interp_regex   { (?i) reading | interpret | output }
+\regex_const:Nn \c__cs_rx_compare_regex  { (?i) \bvs\b | versus | compar }
+\regex_const:Nn \c__cs_rx_code_regex     { (?i) tidymodels | glm\( | pipeline | selectors | step\ order | packages | \d\ steps }
+\regex_const:Nn \c__cs_rx_hw_regex       { (?i) \A \s* hw \d }
+\regex_const:Nn \c__cs_rx_qworked_regex  { (?i) \A \s* worked }
+\regex_const:Nn \c__cs_rx_pe_regex       { (?i) \A \s* (pe \b | practice) }
+\regex_const:Nn \c__cs_rx_sai_regex      { (?i) \A \s* sai }
+\regex_const:Nn \c__cs_rx_lab_regex      { (?i) \A \s* lab }
+\str_new:N \l__cs_title_str
+\tl_new:N  \l__cs_lbl_tl
+\cs_new_protected:Npn \__cs_rx:NnT #1 #2 #3
+  { \exp_args:NNV \regex_match:NnT #1 \l__cs_title_str { \tl_set:Nn \l__cs_lbl_tl {#2} #3 } }
+% \ixboxctx{kind}{title}: called at the top of every topic/keybox/trap/qbox
+\NewDocumentCommand \ixboxctx { m m }
+  {
+    \str_set:Nn \l__cs_title_str {#2}
+    \str_case:nnF {#1}
+      {
+        { qbox }
+          {
+            \tl_set:Nn \l__cs_lbl_tl { exam~question }
+            \__cs_rx:NnT \c__cs_rx_lab_regex     { lab } { }
+            \__cs_rx:NnT \c__cs_rx_sai_regex     { past~midterm } { }
+            \__cs_rx:NnT \c__cs_rx_pe_regex      { practice~exam } { }
+            \__cs_rx:NnT \c__cs_rx_hw_regex      { homework } { }
+            \__cs_rx:NnT \c__cs_rx_qworked_regex { example } { }
+            \cs_ix_setctx:nV { 3 } \l__cs_lbl_tl
+          }
+        { trap }
+          {
+            \tl_set:Nn \l__cs_lbl_tl { pitfall }
+            \__cs_rx:NnT \c__cs_rx_bug_regex { debugging } { }
+            \cs_ix_setctx:nV { 2 } \l__cs_lbl_tl
+          }
+      }
+      {
+        \str_if_eq:nnTF {#1} { keybox }
+          { \tl_set:Nn \l__cs_lbl_tl { definition } }
+          { \tl_set:Nn \l__cs_lbl_tl { explained } }
+        \__cs_rx:NnT \c__cs_rx_hw_regex      { homework } { }
+        \__cs_rx:NnT \c__cs_rx_code_regex    { code } { }
+        \__cs_rx:NnT \c__cs_rx_compare_regex { comparison } { }
+        \__cs_rx:NnT \c__cs_rx_interp_regex  { interpreting } { }
+        \__cs_rx:NnT \c__cs_rx_bug_regex     { debugging } { }
+        \__cs_rx:NnT \c__cs_rx_dealing_regex { dealing~with } { }
+        \__cs_rx:NnT \c__cs_rx_example_regex { example } { }
+        \cs_ix_setctx:nV { 2 } \l__cs_lbl_tl
+      }
+  }
+
+% ---- frequent terms get context sub-entries ----------------------------
+% Each shipped location also writes \ixseen{<md5 of the term>} to <jobname>.ixc;
+% the next run reads those counts, and terms with at least \ixsubthreshold
+% locations are indexed as  term > context > locations.
+\int_new:N \g_cs_ix_subthr_int
+\int_gset:Nn \g_cs_ix_subthr_int { 8 }
+\NewDocumentCommand \ixsubthreshold { m } { \int_gset:Nn \g_cs_ix_subthr_int {#1} }
+\prop_new:N \g__cs_ix_prev_prop
+\cs_generate_variant:Nn \prop_gput:Nnn { Nne }
+\tl_new:N \l__cs_cnt_tl
+\str_new:N \l__cs_hash_str
+\str_new:N \l__cs_ctx_str
+\str_new:N \l__cs_ctxkey_str
+\NewDocumentCommand \ixseen { m }
+  {
+    \prop_get:NnNTF \g__cs_ix_prev_prop {#1} \l__cs_cnt_tl
+      { \prop_gput:Nne \g__cs_ix_prev_prop {#1} { \int_eval:n { \l__cs_cnt_tl + 1 } } }
+      { \prop_gput:Nnn \g__cs_ix_prev_prop {#1} { 1 } }
+  }
 
 \NewDocumentCommand \ixdistilled {} { \tl_gset:Nn \g_cs_ix_mode_tl { ixD } }
 \NewDocumentCommand \ixraw       {} { \tl_gset:Nn \g_cs_ix_mode_tl { ixR } }
@@ -247,18 +359,33 @@
         \str_if_eq:nnTF {#3} { c }
           { \str_set:Ne \l__cs_disp_str { \c_backslash_str ixcodefmt \c_left_brace_str \l__cs_term_str \c_right_brace_str } }
           { \str_set_eq:NN \l__cs_disp_str \l__cs_term_str }
+        \str_set:Ne \l__cs_hash_str { \str_mdfive_hash:e { \l__cs_disp_str } }
         \__cs_mi_escape:N \l__cs_key_str
         \__cs_mi_escape:N \l__cs_disp_str
+        % frequent term (count from previous run) -> add "!context" sub-entry
+        \prop_get:NVNF \g__cs_ix_prev_prop \l__cs_hash_str \l__cs_cnt_tl
+          { \tl_set:Nn \l__cs_cnt_tl { 0 } }
+        \int_compare:nNnTF { \l__cs_cnt_tl } < { \g_cs_ix_subthr_int }
+          { \str_clear:N \l__cs_ctx_str }
+          {
+            \str_set:Ne \l__cs_ctx_str { \tl_to_str:N \l_cs_ix_ctx_tl }
+            \prop_get:NVNF \g_cs_ix_ctxorder_prop \l__cs_ctx_str \l__cs_ctxkey_str
+              { \str_set:Nn \l__cs_ctxkey_str { 50 } }
+            \str_set:Ne \l__cs_ctx_str
+              { ! \l__cs_ctxkey_str \l__cs_ctx_str @ \c_backslash_str ixctxfmt \c_left_brace_str \l__cs_ctx_str \c_right_brace_str }
+          }
         \tl_set:Ne \l__cs_entry_tl
           {
             \c_backslash_str indexentry \c_left_brace_str
-              \l__cs_key_str @ \l__cs_disp_str | \tl_use:N \g_cs_ix_mode_tl
+              \l__cs_key_str @ \l__cs_disp_str \l__cs_ctx_str | \tl_use:N \g_cs_ix_mode_tl
             \c_right_brace_str \c_left_brace_str
             \exp_not:N \cs@ixcode
             \c_right_brace_str
           }
         \cs@savepos
         \exp_args:NNV \iow_shipout_e:Nn \cs@ixfile \l__cs_entry_tl
+        \exp_args:NNe \iow_shipout:Nn \cs@ixcfile
+          { \c_backslash_str ixseen \c_left_brace_str \l__cs_hash_str \c_right_brace_str }
       }
   }
 
@@ -296,10 +423,12 @@
 \NewDocumentCommand \ixwritealiases {} { \cs_ix_write_aliases: }
 \ExplSyntaxOff
 \newcommand\ixcodefmt[1]{\texttt{#1}}
+\newcommand\ixctxfmt[1]{{\itshape\color{black!70}#1}}
 
 % close .idx after the last page is shipped, then try to run makeindex
 % (allowed under TeX Live's default restricted \write18; latexmk also runs it)
 \AddToHook{enddocument/afterlastpage}{%
+  \immediate\closeout\cs@ixcfile
   \immediate\closeout\cs@ixfile
   \ifnum0\ifdefined\pdfshellescape\the\pdfshellescape\fi>0
     \immediate\write18{makeindex -q -s ixgrid.ist -o \jobname.ind \jobname.idx}%
@@ -317,7 +446,12 @@
    \ 45:B2 = raw transcription, page 45, column B, row 2; pages are separated by `;'.
    Columns A--H run left$\to$right across the sheet (A--D $\approx$ left text column,
    E--H $\approx$ right text column); rows 1--11 run top$\to$bottom, one inch each.
-   The small grey letters/numbers in the page margins mark the grid.\par}
+   The small grey letters/numbers in the page margins mark the grid.
+   Terms with many locations are split by \emph{context} (\ixctxfmt{definition}, \ixctxfmt{explained},
+   \ixctxfmt{example}, \ixctxfmt{dealing with}, \ixctxfmt{comparison}, \ixctxfmt{interpreting}, \ixctxfmt{code},
+   \ixctxfmt{R output}, \ixctxfmt{pitfall}, \ixctxfmt{debugging}, \ixctxfmt{exam tips}, \ixctxfmt{practice exam},
+   \ixctxfmt{past midterm}, \ixctxfmt{homework}, \ixctxfmt{lab}, \ixctxfmt{slides}, \ixctxfmt{reading}, \ixctxfmt{figure}),
+   so you can jump straight to the kind of mention you need.\par}
   \vspace{3pt}%
   \begingroup
   \footnotesize

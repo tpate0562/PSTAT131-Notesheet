@@ -9,8 +9,14 @@
 
 % \gridmarksfalse   % uncomment to hide the tiny grid letters/numbers in the margins
 % \gridlinestrue    % uncomment to draw the full 8x11 grid (to check the index)
+\ixsubthreshold{10} % terms with >= this many index locations are split by context
 
-\newcommand{\inputsection}[1]{\IfFileExists{sections/#1.tex}{\input{sections/#1}}{\par\textbf{\color{warnc}[missing section: \detokenize{#1}]}\par}}
+% \inputsection[context]{file}: the optional context labels every index location
+% in that file (practice exam, slides, lab, ...) -- see "context labels" in cheatsheet.sty
+\newcommand{\inputsection}[2][]{\begingroup
+  \if\relax\detokenize{#1}\relax\else\ixsetctx{3}{#1}\fi
+  \IfFileExists{sections/#2.tex}{\input{sections/#2}}{\par\textbf{\color{warnc}[missing section: \detokenize{#2}]}\par}%
+  \endgroup}
 
 \begin{document}
 \ixwritealiases
@@ -30,30 +36,30 @@ Also included: practice exam + solutions, Sai's graded midterm from last quarter
 \inputsection{d2b_classification}
 \inputsection{d3_evaluation}
 \inputsection{d4_rcode}
-\inputsection{d5_exam}
-\inputsection{d6_practice_exam}
-\inputsection{d7_sai_midterm}
+\inputsection[exam tips]{d5_exam}
+\inputsection[practice exam]{d6_practice_exam}
+\inputsection[past midterm]{d7_sai_midterm}
 
 % =====================================================================
 \clearpage
 \sheetpart{Raw}{PART II \quad RAW TRANSCRIBED MATERIAL \normalsize(only what Part I does not cover)}
 \ixraw
 \small
-\inputsection{raw_s1a}
-\inputsection{raw_s1b}
-\inputsection{raw_s2}
-\inputsection{raw_s3a}
-\inputsection{raw_s3b}
-\inputsection{raw_roc}
-\inputsection{raw_lab1}
-\inputsection{raw_lab2}
-\inputsection{raw_lab3}
-\inputsection{raw_hw}
+\inputsection[slides]{raw_s1a}
+\inputsection[slides]{raw_s1b}
+\inputsection[slides]{raw_s2}
+\inputsection[slides]{raw_s3a}
+\inputsection[slides]{raw_s3b}
+\inputsection[reading]{raw_roc}
+\inputsection[lab]{raw_lab1}
+\inputsection[lab]{raw_lab2}
+\inputsection[lab]{raw_lab3}
+\inputsection[homework]{raw_hw}
 \normalsize
 
 % =====================================================================
 \clearpage
-\inputsection{figs_atlas}
+\inputsection[figure]{figs_atlas}
 \clearpage
 % =====================================================================
 \printgridindex
