@@ -1,0 +1,4 @@
+The homework-4 zip also shipped these data files. They are byte-identical to copies already in source/:
+  abalone.csv, abalone_codebook.txt  ->  source/homework/homework-2/data/
+  titanic.csv, titanic_codebook.txt  ->  source/homework/homework-3/data/
+Copy them here to knit homework-4.Rmd. The original zip (source/homework/homework-4.zip) still contains them.

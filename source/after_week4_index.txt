@@ -1,0 +1,26 @@
+PSTAT 131 (Fall 2026) - material from after week 4 or not on the midterm
+Pulled from Canvas on Dec 2, 2026.
+
+Midterm (Oct 28) covered: Slide Sets 1-2, Slide Set 3 through slide 42, the ROC Curves reading, HW 1-3, Labs 1-3.
+Final: Tue Dec 8, 7:30-10:30 pm, CHEM 1179. Cumulative, with emphasis on post-midterm topics.
+
+Lectures
+  Slide Set 3 - Logistic regression, LDA/QDA, model evaluation (Canvas Week 4). Only slides 43 onward were NOT on the midterm.
+  Slide Set 4 - Resampling, model tuning and comparison (Week 6)
+  Slide Set 5 - Regularization (Week 7)
+  Slide Set 6 - Decision trees, random forests, gradient boosting (Week 8)
+  Slide Set 7 - Unsupervised learning, k-means, hierarchical clustering (Week 10)
+  Week 9 (Nov 23 and 25) has no slides on Canvas, only a Panopto recording of the Nov 25 lecture (linked in the Week 9 module).
+
+Labs
+  lab-4 (Week 6), lab-5 (Week 7), lab-6 (Week 8), lab-7 (Week 9), lab-8 (Week 10)
+
+Homework
+  homework-3 - posted in Week 5, but it WAS on the midterm; included to be safe
+  homework-4 (Week 8)
+  homework-5 (Week 10)
+
+Practice Final
+  PSTAT 131 Final Practice Exam - no solutions linked on Canvas yet
+
+Left out as midterm material: Slide Sets 1-2, ROC reading, HW 1-2, Labs 1-3, midterm practice exam and solutions.
