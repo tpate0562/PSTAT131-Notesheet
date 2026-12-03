@@ -489,15 +489,15 @@
   \@tempcnta=0
   \loop\ifnum\@tempcnta<8
     \@tempcntb=\numexpr(2*\@tempcnta+1)*\paperwidth/16\relax
-    \put(\@tempcntb,\numexpr\paperheight-11*65536\relax){\makebox(0,0){\@Alph{\numexpr\@tempcnta+1\relax}}}%
-    \put(\@tempcntb,\numexpr 8*65536\relax){\makebox(0,0){\@Alph{\numexpr\@tempcnta+1\relax}}}%
+    \put(\@tempcntb,\numexpr\paperheight-18*65536\relax){\makebox(0,0){\@Alph{\numexpr\@tempcnta+1\relax}}}%
+    \put(\@tempcntb,\numexpr 15*65536\relax){\makebox(0,0){\@Alph{\numexpr\@tempcnta+1\relax}}}%
     \advance\@tempcnta by 1
   \repeat
   \@tempcnta=0
   \loop\ifnum\@tempcnta<11
     \@tempcntb=\numexpr\paperheight-(2*\@tempcnta+1)*\paperheight/22\relax
-    \put(\numexpr 9*65536\relax,\@tempcntb){\makebox(0,0){\the\numexpr\@tempcnta+1\relax}}%
-    \put(\numexpr\paperwidth-9*65536\relax,\@tempcntb){\makebox(0,0){\the\numexpr\@tempcnta+1\relax}}%
+    \put(\numexpr 16*65536\relax,\@tempcntb){\makebox(0,0){\the\numexpr\@tempcnta+1\relax}}%
+    \put(\numexpr\paperwidth-16*65536\relax,\@tempcntb){\makebox(0,0){\the\numexpr\@tempcnta+1\relax}}%
     \advance\@tempcnta by 1
   \repeat
   \ifgridlines
