@@ -1,0 +1,148 @@
+%% raw_lab5.tex -- RAW (Part IV): Lab 5 "Regularized Regression" (Hitters salary, mlc_churn), trimmed to what Part III
+%% (f1, f2, f5, f6, f7, atlas F46-F47) lacks, then compressed. Activity answers from the key (R 4.5.3, tune 2.1).
+%% Sources: final/notes/lab5_regularized_regression.md; source/labs/lab5/lab-5.{Rmd,html}; final/solutions/labs/lab5_solutions.md.
+\section{Lab 5 --- Regularized regression: Hitters salary, customer churn}
+\ixh<example>{elastic net}\ixh<example>{regularization}\ixch<example>{Hitters}\ixch<example>{mlc\_churn}
+{\color{figgray}\itshape [Covered in Part III, omitted: specs, workflows, \texttt{en\_grid}, \texttt{tune\_grid()}; Hitters metrics, one-SE output;
+autoplots (F46--47); penalty-0 clamping, $\lambda_{\max}$; one-SE sort, \texttt{desc()}; upsampling demo, \texttt{skip}, churn recipe;
+$r=0.995$; test RMSE 387.6, churn AUC 0.830 (training 0.832 scored by mistake); accuracy $<$ NIR.]}
+
+\subsection{Data --- regression: baseball salaries}
+\ixc<definition>{clean\_names()} (\ixc<mention>{janitor}): snake case, \texttt{CAtBat}$\to$\texttt{c\_at\_bat}. \ixc<definition>{tidymodels\_prefer()}:
+tidymodels wins name clashes.
+\begin{rcode}
+hitters <- as_tibble(Hitters) %>% clean_names()  (*@\ixch<in R>{clean\_names()}@*)
+set.seed(3435)
+hitters_split <- initial_split(hitters,   (*@\ixch<in R>{initial\_split()}\ixch<in R>{strata}@*)
+  strata = "salary", prop = 0.75)  # 240 / 82
+hitters_fold <- vfold_cv(hitters_train, v = 10)  (*@\ixch<in R>{vfold\_cv()}@*)
+hitters_train %>% select(is.numeric) %>%  # [216/24]
+  cor(use = "pairwise.complete.obs") %>%  (*@\ixch<in R>{cor()}\ixch<in R>{use = "pairwise.complete.obs"}@*)
+  corrplot(type = "lower", diag = FALSE)  (*@\ixch<in R>{corrplot()}@*)
+\end{rcode}
+\fig{\ixc<R output>{vis\_miss()}: only \texttt{salary} missing, 18.32\% (overall 0.9\%). Corrplot: strong positive blocks of career stats and of
+1986 season stats; season vs.\ career weak; \texttt{assists}--\texttt{errors} strong.} Lab: \texttt{step\_pca()} ``to combat this
+\ix<dealing with>{collinearity}''.
+
+\textbf{Act.~1.1} \emph{Help page of \texttt{Hitters}.}\ {\color{keyc}\textbf{Ans.}} MLB, 322 $\times$ 20; \texttt{Salary} = 1987 salary (\$1000s);
+1986 batting/fielding, career totals, 3 two-level factors.\ixh<exam question>{predictor}
+\par\textbf{Act.~1.2} \emph{Variables correlated with \texttt{Salary}?}\ixh<exam question>{correlation}\ {\color{keyc}\textbf{Ans.}} Career stats
+strongest, then 1986 batting, fielding $\approx0$; no $r>0.6$:
+\begin{routput}
+c_hm_run .589 crbi .588 c_runs .559 c_hits .537 (*@\ixh<R output>{correlation}@*)
+c_at_bat .520 c_walks .518 walks .451 rbi .448
+hits .436 runs .402 years .386 at_bat .373
+put_outs .330 hm_run .317 assists .062 errors .040
+mean salary: Division E 659.6, W 417.5; League A 540, N 524
+\end{routput}
+\par\textbf{Act.~1.3} \emph{Handle the missing data how, and why?}\ixh<exam question>{missing data}\ {\color{keyc}\textbf{Ans.}} Only the outcome
+(42/240 train, 17/82 test). Preferred: drop (\texttt{filter(!is.na(salary))} or \ixc<dealing with>{step\_naomit()}): an imputed response is a
+prediction from the same $X$s. Lab: \ixc<in R>{step\_impute\_linear()} from career stats. Not \ix<pitfall>{missing completely at random (MCAR)}: missing-salary players had
+280 vs.\ 404 at-bats, similar careers.
+\par\textbf{Act.~1.4} \emph{Surprising correlations?}\ {\color{keyc}\textbf{Ans.}} Counts correlate by construction; surprising: \texttt{assists}--\texttt{errors} 0.73 (infielders), \texttt{years}--\texttt{at\_bat} 0.02, \texttt{c\_hm\_run}--\texttt{assists} $-0.17$.\ixh<example>{correlation matrix}
+
+\textbf{Recipe}; \texttt{prep()}/\texttt{bake()} it at once, else its errors surface only at fit time:
+\begin{rcode}
+hitters_recipe <- recipe(salary ~ .,
+                         data = hitters_train) %>%
+  step_dummy(all_nominal_predictors()) %>%
+  step_normalize(all_predictors()) %>%
+  step_impute_linear(salary,  (*@\ixch<in R>{step\_impute\_linear()}@*)
+    impute_with = imp_vars(c_hits, c_runs, crbi,  (*@\ixch<in R>{impute\_with}\ixch<in R>{imp\_vars()}@*)
+      c_walks, c_at_bat), skip = TRUE) %>%  (*@\ixch<in R>{skip}@*)
+  step_pca(hits, hm_run, runs, rbi, walks,  (*@\ixch<in R>{step\_pca()}\ixch<in R>{num\_comp}@*)
+           num_comp = 1, prefix = "first_pc") %>%
+  step_pca(years, c_hits, c_runs, crbi, c_walks,
+    c_at_bat, num_comp = 1, prefix = "second_pc")
+prep(hitters_recipe) %>%  (*@\ixch<in R>{prep()}\ixch<in R>{bake()}@*)
+  bake(new_data = hitters_train)
+\end{rcode}
+\begin{routput}
+# 240 x 11: ... first_pc1 second_pc1; row 8 salary NA (*@\ixh<R output>{principal component}@*)
+\end{routput}
+Each \ixc<definition>{step\_pca()} swaps a correlated block for its first PC\ixh<dealing with>{multicollinearity}. \texttt{NA} remains:
+\texttt{new\_data = hitters\_train} counts as new data, so the \texttt{skip = TRUE} imputation is skipped (\texttt{new\_data = NULL}: 0 NAs).
+
+\subsection{Data --- classification: customer churn}
+\ixh<example>{class imbalance}%
+\texttt{mlc\_churn} (\ixc<mention>{modeldata}): \textbf{simulated} phone-company churn (attrition), 5000 $\times$ 20, outcome \texttt{churn}
+yes/no, no NAs. Corrplot: all $r\approx0$ except each \texttt{\_charge} vs.\ its \texttt{\_minutes}, $r=$ \textbf{1.00} $\Rightarrow$ drop one of
+each pair (\ix<dealing with>{collinearity}):
+\begin{rcode}
+mlc_churn <- mlc_churn %>%
+  select(-c(total_day_charge, total_eve_charge,
+    total_night_charge, total_intl_charge))
+mlc_split <- initial_split(mlc_churn,
+  strata = "churn", prop = 0.75)   # 3749 / 1251
+mlc_train %>% group_by(churn) %>%  (*@\ixch<in R>{group\_by()}\ixch<in R>{n()}@*)
+  summarise(prop = n()/(dim(mlc_train)[1]))
+# yes 0.141, no 0.859
+\end{rcode}
+Downsampling would suit this many rows, but losing rows is costly in projects $\Rightarrow$ \ix<when to use>{up-sampling}. \ixc<pitfall>{step\_dummy()} on \texttt{state}: 16 $\to$ \textbf{66} columns. \texttt{fct\_infreq(state)} bar
+chart\ixch<in R>{fct\_infreq()}: every state $\ge30$ customers (CA $\approx39$ \dots\ WV $\approx115$) $\Rightarrow$ \ixc<comparison>{fct\_lump()}
+(rare levels $\to$ ``Other'') not sensible; \ixc<in R>{fct\_collapse()} into census regions, on the full data \emph{before} the split (else
+recode the test set by hand), then re-split:
+\begin{rcode}
+mutate(region = forcats::fct_collapse(state,  (*@\ixch<in R>{fct\_collapse()}@*)
+  west = c("CA", ...), midwest = c("ND", ...),
+  northeast = c("ME", ...), south = c("TX", ...)))
+# 13 / 12 / 9 / 17 (+DC); then select(-state)
+\end{rcode}
+South $\approx1270$, west 920, midwest 885, northeast 660 $\Rightarrow$ 3 \ix<dealing with>{dummy variable}s instead of 49.
+
+\subsection{Elastic net: hyperparameter tuning}
+Hitters \texttt{.metrics}\ixch<R output>{.metrics}{} per fold: \texttt{<tibble [200x6]>}. Autoplots: Hitters ridge $R^2$\ixch<R output>{rsq()}{} 0.497
+vs.\ $\approx0.484$ (better not to shrink to 0); churn ridge accuracy\ixch<R output>{collect\_metrics()}{} .771 .770 .765 .762 .759 (penalty 0--.444),
+collapsed lines 0.47--0.49.
+
+\textbf{Act.~2.1} \emph{How does \texttt{en\_grid} change with 100 or 50 levels?}\ixch<exam question>{levels}\ {\color{keyc}\textbf{Ans.}} Same
+$[0,1]$, finer: 10{,}000 combos (step 0.0101) or 2{,}500 (0.0204), $\times10$ folds. On the default log scale, 5 levels of
+\texttt{penalty()} = 1e-10, 3.2e-8, 1e-5, 0.0032, 1.
+\par\textbf{Act.~2.2} \emph{Try another grid function.}\ixh<exam question>{grid search}\ {\color{keyc}\textbf{Ans.}} Random
+(\ixc<comparison>{grid\_random()}), Latin hypercube, max-entropy (now \ixc<comparison>{grid\_space\_filling()}) take \texttt{size =};
+100 random points = 100 distinct penalties (regular: 10); LHC hits each tenth of both axes once. 25-point LHC on Hitters: 329.9.
+\par\textbf{Act.~2.3} \emph{Models per data set?}\ {\color{keyc}\textbf{Ans.}} 1000; churn \texttt{.metrics} 300 rows/fold in tune 2.1
+(\ixc<R output>{brier\_class} default).
+\par\textbf{Act.~2.4} \emph{Churn patterns?}\ixh<exam question>{lasso}\ {\color{keyc}\textbf{Ans.}} 3700 rows vs.\ 18 columns: shrinkage cannot
+help. CV ROC AUC\ixh<example>{AUC} (Brier 0.170 $\to$ \textbf{0.250} collapsed):
+\begin{routput}
+pen/mix  0   .11  .22  .33  .44  .56  .67  >=.78
+0.111  .823 .825 .824 .820 .816 .811 .806 .80
+0.222  .821 .823 .816 .806 .804 .771 .506 .500
+0.333  .819 .820 .807 .796 .506 .500 .500 .500
+0.556  .817 .812 .766 .500 .500 .500 .500 .500
+1.000  .814 .793 .500 .500 .500 .500 .500 .500
+\end{routput}
+All-zero fit depends only on $\lambda\alpha$. Max accuracy 0.806 (0.556, 0.22): shrunk model says ``no'' more; collapsed 0.49 =
+constant guess, ``yes'' in some folds, ``no'' in others.\ixh<pitfall>{accuracy}
+
+\subsection{Model selection}
+\par\textbf{Act.~3.1} \emph{\texttt{select\_best()} instead?}\ixch<exam question>{select\_best()}\ {\color{keyc}\textbf{Ans.}} Hitters (0, 0): ten ridge
+rows tie at 325.6, first taken. Churn 0.8263 vs.\ 0.8253, inside SE 0.011.
+\par\textbf{Act.~3.2} \emph{Ascending or descending?}\ {\color{keyc}\textbf{Ans.}} Descending; lasso path: nonzero coefs $10\to4$ for
+$\lambda$ $0\to100$; churn (0.667, 0) AUC 0.816.
+\par\textbf{Act.~3.3} \emph{Difference from ordinary regression?}\ixh<exam question>{regularization}\ {\color{keyc}\textbf{Ans.}} Logistic:
+$-\frac1n\log L+\lambda[\frac{1-\alpha}2\|\beta\|_2^2+\alpha\|\beta\|_1]$. Default $\lambda$ paths: ridge 276503.5--27.65, lasso 276.5--0.283. At ``penalty 0'':\ixh<example>{shrinkage}
+\begin{routput}
+           lm  ridge_s0 lasso_s0
+at_bat   -76.86  -21.83  -71.05
+assists   87.12   62.24   85.08
+first_pc1 74.29   48.97   71.46
+\end{routput}
+
+\subsection{Model generalizability}
+\begin{rcode}
+augment(en_final_churn, new_data = mlc_test) %>%  (*@\ixch<in R>{augment()}@*)
+  metric_set(roc_auc, accuracy, sensitivity,  (*@\ixch<in R>{metric\_set()}\ixch<in R>{.pred\_yes}@*)
+    specificity)(churn, .pred_class, .pred_yes)
+\end{rcode}
+\par\textbf{Act.~4.1} \emph{Test performance?}\ {\color{keyc}\textbf{Ans.}} Hitters MAE 273.3. Churn sensitivity\ixh<R output>{sensitivity}{} 0.740,
+specificity\ixh<R output>{specificity}{} 0.785 (\texttt{yes} = 1st level = event); conf.\ matrix\ixh<R output>{confusion matrix}{}: pred yes 131/231, pred no 46/843.
+\par\textbf{Act.~4.2} \emph{Train $\to$ test better or worse? Why?}\ixh<exam question>{testing error}\ {\color{keyc}\textbf{Ans.}} Both worse. Hitters: skewed
+test set (worst errors \$750k--\$1.26M), imputation flatters training; churn: large $n$.\ixh<example>{overfitting}
+\begin{routput}
+              train        CV     test
+Hitters RMSE  318.2 (.524) 325.6  387.6 (.282)
+churn AUC     0.832        0.825  0.830
+churn sens    0.789        --     0.740
+\end{routput}

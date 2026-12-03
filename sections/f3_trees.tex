@@ -1,0 +1,500 @@
+%% f3_trees.tex -- DISTILLED (Part III): beyond linearity (Lab 6 polynomial tuning) and tree-based methods:
+%% Slide Set 6 (trees, pruning, bagging, random forests, boosting), Lab 6 (pruned tree), Lab 7 (RF, boosted
+%% trees), HW5 (random forest) + their answer keys. Practice-final questions are NOT solved here.
+\section{Beyond linearity and tree-based methods}
+\ixh<main section>{decision tree}\ixh<main section>{polynomial regression}\ixh<main section>{bagging}\ixh<main section>{random forest}\ixh<main section>{boosting}\ixh<main section>{gradient boosting}\ixh<main section>{variable importance}
+
+{\small Tested on the practice final: Q5--9, Q15, Q17, Q19, Q24--27, Q29 (\texttt{min\_n}, depth and pruning vs.\ flexibility;
+the extra randomness of RF; \texttt{mtry}; number of trees; boosting is sequential with shallow trees; counting fits;
+\texttt{tune()} placeholders; a predictor missing from a tree). Big picture \src{S6.2--3, S6.19}: a \textbf{single tree} is
+simple and interpretable, with so-so accuracy; \textbf{multiple trees} (bagging, RF, boosting) are less interpretable but
+much more accurate. Trees are the course's first flexible \ix<mention>{non-parametric model} after the parametric run
+(linear/logistic regression, LDA/QDA, regularization).}
+
+%======================================================================
+\subsection{Beyond linearity: polynomial regression with a tuned degree}
+\ixh<main section>{polynomial regression}\ixh<mention>{nonlinear relationship}
+\begin{keybox}[Non-linearity through the recipe \src{Lab 6}]
+\begin{itemize}
+\item Add non-linearity by \emph{preprocessing} a predictor, then fit a linear model to the new columns:
+  \ix<definition>{polynomial regression} ($X,X^2,\dots,X^d$: \ixc<in R>{step\_poly()}), \ix<definition>{step function}s (cut $X$ into
+  bins, one dummy per bin: \texttt{step\_cut()}, \texttt{step\_discretize()}), \ix<definition>{spline}s (piecewise polynomials:
+  \texttt{step\_ns()}, \texttt{step\_bs()}). Lab 6 codes only the polynomial. GAMs are only named on the course map \src{S6.2, S6.36}.
+\item Model: $\text{wage}=\beta_0+\beta_1\text{age}+\beta_2\text{age}^2+\dots+\beta_d\text{age}^d+\varepsilon$. Still \emph{linear in the
+  $\beta$s}, fit by \ix<mention>{least squares}.
+\item \ixc<definition>{step\_poly()} makes \textbf{orthogonal} polynomials (\texttt{poly()}): different coefficients from raw
+  $\text{age},\text{age}^2,\dots$ but identical fitted values.
+\item \ixc<definition>{degree} $d$ is a \ix<definition>{flexibility} knob: $d\uparrow$ $\Rightarrow$ \ix<definition>{bias} $\downarrow$, \ix<definition>{variance} $\uparrow$. A high degree wiggles at
+  the edges of the $X$ range, where data are thin.
+\item A \emph{recipe-step} argument can be tuned just like a model argument (\rc{degree = tune()}): \ix<in R>{hyperparameter tuning} of a preprocessing step.
+\end{itemize}
+\end{keybox}
+\begin{rcode}
+rec_poly <- recipe(wage ~ age, data = wage_train) %>% (*@\ixch<in R>{recipe()}@*)
+  step_poly(age, degree = tune())   # tune a RECIPE arg  (*@\ixch<in R>{step\_poly()}\ixch<in R>{degree}\ixch<in R>{tune()}@*)
+poly_wf <- workflow() %>% add_model(linear_reg()) %>% (*@\ixch<in R>{workflow()}\ixch<in R>{add\_model()}\ixch<in R>{linear\_reg()}@*)
+  add_recipe(rec_poly)  (*@\ixch<in R>{add\_recipe()}@*)
+degree_grid <- grid_regular(degree(range = c(1, 10)), (*@\ixch<in R>{grid\_regular()}@*)
+                            levels = 10)     # 1, 2, ..., 10 (*@\ixch<in R>{levels}@*)
+poly_tune <- tune_grid(poly_wf, resamples = wage_folds, (*@\ixch<in R>{tune\_grid()}@*)
+                       grid = degree_grid)   # 10 x 5 = 50 fits
+autoplot(poly_tune)                          (*@\ixch<in R>{autoplot()}@*)
+select_best(poly_tune, metric = "rmse")      # degree 3 (*@\ixch<in R>{select\_best()}@*)
+\end{rcode}
+\begin{qbox}{Lab 6 results (\texttt{Wage}, $n_{\text{train}}=2248$, stratified 5-fold CV)}
+\ixch<example>{Wage}\ixh<example>{k-fold cross-validation}%
+{\small\begin{tabular}{@{}lccccc@{}}
+\toprule
+degree & 1 & 2 & 3 & 4--10 & \\\midrule
+CV RMSE & 40.4 & 39.4 & \textbf{39.3} & 39.3--39.4 & (SE $\approx1.3$)\\
+CV $R^2$ & .042 & .088 & \textbf{.091} & $\approx$.09 & \\\bottomrule
+\end{tabular}}
+\begin{itemize}
+\item Biggest gain is $1\to2$, then flat: the lab calls degree 2 fine for parsimony; the \ix<example>{one-standard-error rule} picks degree 1.
+\item Degree 3 test: \ix<example>{RMSE} 41.5, $R^2$ 0.0714 (train RMSE 39.4, CV 39.3): \emph{not} \ix<interpretation>{overfitting} but
+  \ix<example>{underfitting} (high bias). Age alone explains $<10\%$ of the variation in wage.
+\item Degree 10 instead of 3 \src{key}: test RMSE 41.43 vs.\ 41.48, a negligible change, but the curve bends down after age 75
+  (87 vs.\ 101 at age 80) and is non-monotone at 18--20: it fits noise where the data are thin. Prefer the simpler model.
+\end{itemize}
+\end{qbox}
+\begin{trap}[Polynomial traps]
+\begin{itemize}
+\item Low $R^2$ with train $\approx$ CV $\approx$ test is \textbf{high bias}, not overfitting. The fix is more predictors (the Lab 6
+  tree uses all of them: test $R^2$ 0.31).
+\item \ixc<pitfall>{select\_best()} with no \texttt{metric} (\rc{select\_best(poly\_tune)}) warns and uses the first metric; write \rc{metric = "rmse"}.
+\end{itemize}
+\end{trap}
+
+%======================================================================
+\subsection{Decision trees: vocabulary, prediction, reading a tree}
+\ixh<main section>{regression tree}\ixh<main section>{classification tree}
+\begin{keybox}[What a tree does \src{S6.5--8, S6.14}]
+\begin{enumerate}\setlength\itemsep{0pt}
+\item \ixh<definition>{decision tree}Divide the \emph{predictor space} (all possible values of $X_1,\dots,X_p$) into $J$ distinct, non-overlapping boxes
+  $R_1,\dots,R_J$.
+\item Every observation that falls in $R_j$ gets the same prediction.
+  \ix<definition>{regression tree}: the \textbf{mean} training response in the box,
+  $\hat y_{R_j}=\frac{1}{|\{i:x_i\in R_j\}|}\sum_{i:\,x_i\in R_j}y_i$.
+  \ix<definition>{classification tree}: the \textbf{mode} (most common training class) in the box; the leaf's class proportions
+  are the predicted probabilities.
+\end{enumerate}
+\begin{itemize}\setlength\itemsep{0pt}
+\item \ix<definition>{internal node} = a split (``$X_j<s$''); \ix<definition>{terminal node} (leaf) = a final box, labelled with its
+  prediction; branches join the nodes; the root is the top split.
+\item Observations that satisfy ``$X_j<s$'' go \textbf{left}. Binary tree: \#\,leaves $=$ \#\,boxes $=$ \#\,splits $+1$.
+\item Qualitative predictor: ``ChestPain:bc'' sends levels b and c left. \ixh<mention>{dummy variable}Trees need \textbf{no dummy variables} \src{S6.17}.
+\end{itemize}
+\end{keybox}
+\begin{qbox}{Worked: Hitters regression tree \src{S6.4--7}}
+\ixch<example>{Hitters}\ixh<example>{regression tree}%
+\fref{49} log Salary (\$1000s) from Years and Hits. Root \textbf{Years $<$ 4.5} $\to$ leaf \textbf{5.11}; else \textbf{Hits $<$ 117.5}
+$\to$ \textbf{6.00} (left) / \textbf{6.74} (right). Boxes: $R_1=\{\text{Years}<4.5\}$,
+$R_2=\{\text{Years}\ge4.5,\text{Hits}<117.5\}$, $R_3=\{\text{Years}\ge4.5,\text{Hits}\ge117.5\}$.
+\par Drop observations down the tree: Years $=3\to5.11$ ($e^{5.11}\approx\$166$k); Years $=6$, Hits $=150\to6.74$
+($\approx\$845$k); Years $=10$, Hits $=100\to6.00$ ($\approx\$403$k).
+\par \ixh<interpretation>{decision tree}\textbf{Reading it:} Years is the most important predictor (first split); for players with $<4.5$ years Hits plays no
+role; among experienced players, more hits $\to$ higher salary.
+\end{qbox}
+
+%======================================================================
+\subsection{Growing a tree: recursive binary splitting and node impurity}
+\ixh<main section>{recursive binary splitting}
+\begin{keybox}[Recursive binary splitting \src{S6.9--10}]
+Ideal: boxes minimizing $\text{SSR}=\sum_{j=1}^{J}\sum_{i:\,x_i\in R_j}(y_i-\hat y_{R_j})^2$\ixh<formula>{residual sum of squares (RSS)} over
+\emph{all} partitions. That is computationally infeasible (crossed out on the slide). Instead, \ix<definition>{recursive binary splitting}:
+\begin{itemize}\setlength\itemsep{0pt}
+\item \textbf{Top-down}: start with all observations in one box, split it, then split one of the resulting boxes, and so on.
+\item \textbf{Greedy}: take the best split \emph{at this step}, with no look-ahead to splits that would pay off later.
+\item One step: for every predictor $X_j$ and cutpoint $s$, set $R_1(j,s)=\{X\mid X_j<s\}$, $R_2(j,s)=\{X\mid X_j\ge s\}$ and pick
+  the $(j,s)$ minimizing $\sum_{i:\,x_i\in R_1}(y_i-\hat y_{R_1})^2+\sum_{i:\,x_i\in R_2}(y_i-\hat y_{R_2})^2$.
+\item Stop when nodes are small (e.g.\ $\le5$ observations, \ixc<definition>{min\_n}) or a depth limit (\ixc<definition>{tree\_depth}) is hit.
+\end{itemize}
+The first split is the single best split over all predictors and cutpoints; the second is the best split \emph{within}
+one of the two halves. The result need not be the globally best tree.
+\end{keybox}
+\begin{trap}[A predictor that never appears in the tree]
+\ixh<pitfall>{recursive binary splitting}It only means no split ever picked it (\src{PF Q29} tests this). It can still be related to $Y$: a correlated predictor may have
+been chosen instead (masking), or its splits were pruned away. Trees do implicit \ix<mention>{variable selection}.
+\end{trap}
+\begin{keybox}[Node impurity for classification trees \src{S6.14--16}]
+$\hat p_{jk}$ = proportion of training observations in region $j$ that are from class $k$ ($K$ classes). RSS cannot be used, so:
+\begin{itemize}\setlength\itemsep{0pt}
+\item \ix<formula>{classification error rate}: $E=1-\max_k\hat p_{jk}$ (fraction not in the majority class).
+\item \ix<formula>{Gini index}: $G=\sum_{k=1}^K\hat p_{jk}(1-\hat p_{jk})$ (total variance across the $K$ classes); two classes: $G=2p(1-p)$, max $0.5$.
+\item \ix<formula>{entropy} (cross-entropy, deviance): $D=-\sum_{k=1}^K\hat p_{jk}\log\hat p_{jk}$; two classes: max $\log2=0.693$.
+\end{itemize}
+\ixh<interpretation>{node purity}All three are $0$ for a \textbf{pure} node and largest at equal proportions; Gini and entropy are numerically close.
+\begin{center}\small
+\begin{tabular}{@{}lccc@{}}
+node proportions & $E$ & $G$ & $D$\\\midrule
+$(0.5,\,0.5)$ & 0.5 & 0.5 & 0.693\\
+$(0.8,\,0.2)$ & 0.2 & 0.32 & 0.500\\
+$(1,\,0)$ pure & 0 & 0 & 0\\
+\end{tabular}
+\end{center}
+\ixh<choosing>{Gini index}\ixh<choosing>{entropy}\ixh<choosing>{classification error rate}\textbf{Growing}: use Gini or entropy (more sensitive to \ix<definition>{node purity}). \textbf{Pruning}: any of the three; $E$ is
+preferable if prediction accuracy of the final tree is the goal. Regression trees use RSS throughout.
+\end{keybox}
+\ixh<example>{classification tree}\ixh<interpretation>{node purity}\textbf{Two leaves with the same class} (Heart pruned tree: MaxHR $<161.5\to$ No/No; right-hand Ca $<0.5\to$ Yes/Yes)
+\src{S6.17}\,\fref{51}\ixch<example>{Heart}: the split does not change the error rate, but it makes one leaf purer (more confident),
+so Gini/entropy go down. That is why they are used to grow trees.
+\par\textbf{Illustration} (not on the slides): parent 400/400. Split A $\to(300,100)+(100,300)$; split B $\to(200,400)+(200,0)$.
+\ixh<example>{classification error rate}Both misclassify 200 of 800 ($E=0.25$), but weighted Gini is $0.375$ for A and $\frac{600}{800}\cdot2\cdot\frac13\cdot\frac23=0.333$
+for B, so \ix<example>{Gini index} prefers B, which creates a pure node. The error rate cannot tell them apart.
+\par Heart data \src{S6.17}: 303 patients, AHD Yes/No, 13 predictors; unpruned tree $\approx17$ leaves; CV error lowest near
+6 leaves; root split Thal:a.
+
+%======================================================================
+\subsection{Pruning (cost complexity) and single-tree hyperparameters}
+\ixh<main section>{cost-complexity pruning}
+\begin{keybox}[Cost-complexity (weakest-link) pruning \src{S6.11--13}]
+A large tree \ixh<dealing with>{overfitting}overfits (low bias, very high variance). Grow a big tree $T_0$, then prune it back. For each $\alpha\ge0$ there is a
+subtree $T\subseteq T_0$ minimizing\ixh<formula>{cost-complexity pruning}\ixh<formula>{terminal node}
+\[ \sum_{j=1}^{|T|}\ \sum_{i:\,x_i\in R_j}(y_i-\hat y_{R_j})^2+\alpha|T|,\qquad |T|=\#\text{ terminal nodes.} \]
+\begin{itemize}\setlength\itemsep{0pt}
+\item $\alpha$ ``controls a tradeoff between tree complexity vs.\ fit to the training data''. $\alpha=0\Rightarrow T=T_0$ (full tree);
+  $\alpha\uparrow\Rightarrow$ fewer leaves, nested subtrees, eventually the root alone. Like the lasso penalty.
+\item \ixh<choosing>{bias-variance tradeoff}Larger $\alpha$: simpler tree, more bias, less variance. Choose $\alpha$ by \ix<choosing>{cross-validation}.
+\end{itemize}
+\textbf{Algorithm 8.1} \src{S6.12}: (1) grow a large tree on the training data by recursive binary splitting, stopping only when
+each leaf has fewer than some minimum number of observations; (2) apply \ix<definition>{cost-complexity pruning} to get the best subtree
+for each $\alpha$; (3) \ixh<choosing>{k-fold cross-validation}$K$-fold CV: for each fold $k$, repeat (1)--(2) without fold $k$ and compute the MSE on fold $k$ as a
+function of $\alpha$; average over folds and pick the $\alpha$ with the smallest average; (4) return the step-2 subtree for that $\alpha$.
+\end{keybox}
+\ixh<example>{cost-complexity pruning}Hitters \src{S6.13}\,\fref{50}: \ixh<example>{training error}training MSE falls steadily with tree size ($\approx0.73\to0.22$); CV MSE is lowest at
+\textbf{3 leaves} ($\approx0.41$), so the CV-pruned tree is the 3-leaf tree of \fref{49}. Growing big and then pruning beats
+stopping early, because a weak split can be followed by a strong one.
+
+\begin{keybox}[\texttt{decision\_tree()} hyperparameters (engine \texttt{rpart}) \src{Lab 6, PF Q5, Q19, Q24, Q26}]
+\begin{itemize}\setlength\itemsep{0pt}
+\item \ixch<definition>{decision\_tree()}\ixch<definition>{rpart}\ixh<definition>{hyperparameter}\ixh<choosing>{flexibility}\ixc<definition>{cost\_complexity} $=\alpha$ (rpart's \texttt{cp} $=\alpha$ divided by the root-node RSS). $\uparrow$ $\Rightarrow$ more pruning,
+  fewer leaves, \textbf{less} flexible.
+\item \ixc<definition>{tree\_depth} = maximum depth (levels of splits). $\uparrow$ $\Rightarrow$ \textbf{more} flexible.
+\item \ixc<definition>{min\_n} = minimum number of observations a node needs to be split further (controls how small nodes get).
+  $\uparrow$ $\Rightarrow$ fewer splits, fewer leaves, \textbf{less} flexible.
+\item Only arguments set to \ixc<pitfall>{tune()} are searched by \ixc<pitfall>{tune\_grid()}; a fixed \rc{cost\_complexity = 0.01} is used as is.
+\end{itemize}
+\end{keybox}
+\begin{rcode}
+rec_tree <- recipe(wage ~ ., data = wage_train) %>% (*@\ixch<in R>{recipe()}@*)
+  step_rm(region, logwage) %>%   # constant; leaks y (*@\ixch<dealing with>{step\_rm()}@*)
+  step_dummy(all_nominal_predictors()) %>% (*@\ixch<in R>{step\_dummy()}\ixch<in R>{all\_nominal\_predictors()}@*)
+  step_normalize(all_predictors())  # not needed by trees (*@\ixch<in R>{step\_normalize()}\ixch<in R>{all\_predictors()}@*)
+tree_spec <- decision_tree(cost_complexity = tune()) %>% (*@\ixch<in R>{decision\_tree()}\ixch<in R>{cost\_complexity}@*)
+  set_engine("rpart") %>% set_mode("regression") (*@\ixch<in R>{rpart}\ixch<in R>{set\_engine()}\ixch<in R>{set\_mode()}@*)
+tree_wf <- workflow() %>% add_model(tree_spec) %>% (*@\ixch<in R>{workflow()}\ixch<in R>{add\_model()}@*)
+  add_recipe(rec_tree)
+param_grid <- grid_regular(cost_complexity(range = c(-3, -1)), (*@\ixch<in R>{grid\_regular()}@*)
+                           levels = 10)  # log10: 0.001 .. 0.1 (*@\ixch<in R>{levels}@*)
+tune_tree <- tune_grid(tree_wf, resamples = wage_folds, (*@\ixch<in R>{tune\_grid()}@*)
+                       grid = param_grid)  # 10 x 5 = 50 trees
+best <- select_best(tune_tree, metric = "rmse") # cp 0.00278 (*@\ixch<in R>{select\_best()}@*)
+tree_fit <- fit(finalize_workflow(tree_wf, best), wage_train) (*@\ixch<in R>{finalize\_workflow()}\ixch<in R>{fit()}@*)
+tree_fit %>% extract_fit_engine() %>%  # the rpart object (*@\ixch<in R>{extract\_fit\_engine()}@*)
+  rpart.plot(roundint = FALSE)         # rpart engine only (*@\ixch<in R>{rpart.plot()}@*)
+\end{rcode}
+\textbf{CV results} \src{Lab 6}\,\fref{52}: U-shape in \ixc<interpretation>{cost\_complexity} (log axis).\\[1pt]
+{\footnotesize\setlength{\tabcolsep}{2.6pt}\begin{tabular}{@{}lcccccccccc@{}}
+cp & .001 & .0017 & \textbf{.0028} & .0046 & .0077 & .013 & .022 & .036 & .060 & .1\\
+RMSE & 35.4 & 35.0 & \textbf{34.6} & 34.7 & 35.5 & 35.8 & 35.9 & 36.6 & 37.2 & 38.1\\
+\end{tabular}}\par
+\ixh<interpretation>{overfitting}\ixh<interpretation>{underfitting}Small cp: too little pruning (mild overfitting); large cp: over-pruned (underfitting). Best cp $\approx0.0028$ gives 22 leaves;
+\textbf{test RMSE 35.8, $R^2$ 0.307}, against 41.5 / 0.071 for the polynomial in age.
+\par\textbf{Unpruned demo} (key, \texttt{min\_n = 2}): cp $=0$: 2043 leaves, train $R^2$ 0.953, test RMSE \textbf{47.2} (worse than the
+age-only polynomial: \ix<example>{overfitting}); cp $=0.01$: 7 leaves, test 36.5; cp $=0.1$: 2 leaves, test 39.9 (underfits).
+\begin{routput}
+n= 2248     (deviance rounded, indents shortened)
+node), split, n, deviance, yval
+      * denotes terminal node
+1) root 2248 3830675 111.40          (*@\ixch<R output>{rpart}@*)
+ 2) education_X5..Advanced.Degree< 1.005 1921 2378029 104.86
+  4) education_X4..College.Grad< 0.674 1425 1362284 98.16
+   8) health_ins_X2..No>=0.415 525 515599 85.40
+    16) maritl_X2..Married< -0.414 209 88529 74.14 * (*@\ixh<R output>{terminal node}@*)
+ ... (17 more rows)
+ 3) education_X5..Advanced.Degree>=1.005 327 886548 149.87
+  6) age< -0.788 47 31934 123.49 *
+\end{routput}
+\textbf{Reading it:} node $m$ has children $2m$ (left) and $2m+1$ (right); \texttt{n} = training observations in the node;
+\ixh<interpretation>{residual sum of squares (RSS)}\texttt{deviance} = RSS in the node (root: total SS of wage); \texttt{yval} = node mean (the prediction if it is a leaf);
+\texttt{*} = \ix<interpretation>{terminal node}. First split = advanced degree or not (327 with, mean 149.9, vs.\ 1921 without, 104.9):
+the largest RSS reduction, so the most useful predictor. Thresholds such as \rc{< 1.005} are on the standardized scale (the dummies
+were normalized) and still mean ``dummy $=0$''. \ixc<interpretation>{rpart.plot()} boxes show the node mean and the \% of observations (root
+111, 100\%; children 105, 85\% and 150, 15\%); ``yes'' (condition true) goes left; darker = higher prediction.
+\begin{trap}[Lab 6 tree traps]
+\begin{itemize}\setlength\itemsep{0pt}
+\item \texttt{logwage} $=\log(\texttt{wage})$ is the outcome in disguise. Keeping it: CV $R^2$ 0.99, test RMSE 3.47, and every split is on
+  \texttt{logwage}. That is \ix<pitfall>{target leakage}: drop outcome-derived variables (\texttt{step\_rm()}).
+\item \texttt{region} is constant (all 3000 workers are Middle Atlantic): no information; \ixc<pitfall>{step\_dummy()} makes all-zero
+  columns and \texttt{step\_normalize()} divides by 0. Remove it, or use \texttt{step\_zv()}\ixh<dealing with>{zero-variance predictor}.
+\item Trees do not need \ixc<when to use>{step\_normalize()} (splits are unchanged by monotone rescaling); it only makes thresholds ugly.
+\item Classification tree: change to \ixch<in R>{set\_mode()}\rc{set\_mode("classification")} and use a classification metric.
+\end{itemize}
+\end{trap}
+\begin{keybox}[Single trees: pros and cons \src{S6.18}]
+\ixh<definition>{decision tree}\ixh<comparison>{interpretability}\textbf{Pros:} very easy to explain (easier than linear regression); mirror human decision-making; graphical, easy for non-experts
+to read; handle qualitative predictors without dummies.\\
+\textbf{Cons:} \ix<pitfall>{overfitting} (a deep tree has low bias, very high variance); lower predictive accuracy than other methods;
+\ixh<pitfall>{variance}\textbf{non-robust}: a small change in the data can give a very different tree (bootstrap trees have different root splits,
+\src{S6.22}). These cons motivate averaging many trees.
+\end{keybox}
+
+%======================================================================
+\subsection{Bagging (bootstrap aggregation)}
+\ixh<main section>{bagging}
+\begin{keybox}[Bagging \src{S6.20--21}]
+Fact: if $V_1,\dots,V_B$ are independent, each with variance $\sigma^2$, then
+\[ \operatorname{Var}\Big(\frac1B\sum_{b=1}^BV_b\Big)=\frac{\sigma^2}{B}\quad\text{(the variance of the average falls with }B). \]
+Averaging reduces \ix<dealing with>{variance}, and trees have high variance. We have one training set, so make $B$ of them with the
+\ix<definition>{bootstrap}.
+\begin{enumerate}\setlength\itemsep{0pt}
+\item Draw $B$ bootstrap samples $Z^{*1},\dots,Z^{*B}$ ($n$ draws \emph{with replacement} from the training data).
+\item Grow a deep, \textbf{unpruned} tree $\hat f^{*b}$ on each (low bias, high variance).
+\item Combine. Regression: $\hat f_{\text{bag}}(x)=\frac1B\sum_{b=1}^B\hat f^{*b}(x)$. Classification: \ix<definition>{majority vote},
+  $\hat f_{\text{bag}}(x)=\operatorname{mode}\big(\hat f^{*1}(x),\dots,\hat f^{*B}(x)\big)$.
+\end{enumerate}
+\ixh<definition>{bagging}Bagging is a general variance-reduction procedure, especially useful for trees. \ixch<choosing>{trees}$B$ is not critical: a large $B$ does \textbf{not}
+overfit; use $B$ big enough for the error to settle ($B=100$ is fine in ISLR). Toy \src{S6.21}: $Z=$ obs 1--3;
+$Z^{*1}=\{3,1,3\}$, $Z^{*B}=\{2,2,1\}$ (some repeated, some missing).
+\end{keybox}
+\begin{keybox}[Out-of-bag (OOB) error \src{S6.23, S6.30}]
+\ixh<main section>{out-of-bag (OOB) error}%
+\ixh<formula>{out-of-bag (OOB) error}\ixh<definition>{bootstrap}Each bootstrap sample holds about $2/3$ of the distinct observations: $P(\text{obs } i\text{ not drawn})=(1-\tfrac1n)^n\to e^{-1}\approx0.368$.
+For each $i$: predict $y_i$ with only the $\approx B/3$ trees for which $i$ was OOB, then average (regression) or vote
+(classification). The \ix<definition>{out-of-bag (OOB) error} (OOB MSE or OOB error rate over all $n$) is a valid estimate of the \ix<definition>{testing error}, because no tree
+predicts an observation it was fit on. For large $B$ it is essentially \ix<comparison>{leave-one-out cross-validation (LOOCV)} error, and it is free (no refits),
+which helps on big data. On Heart the OOB error came out below the test error, by chance.
+\end{keybox}
+\begin{keybox}[Why bagging is not enough: correlated trees \src{S6.25--27}]
+\ixh<pitfall>{bagging}Bagged trees are \emph{not} independent: they come from overlapping samples, and one strong predictor takes the top split of most
+trees (6 of 11 bootstrap trees split first on $x.1$, \src{S6.26}). With pairwise correlation $\rho$:
+\[ \operatorname{Var}\Big(\frac1B\sum_{b=1}^BV_b\Big)=\rho\,\sigma^2+\frac{1-\rho}{B}\,\sigma^2 . \]
+$\rho\sigma^2$ does not shrink as $B$ grows; more trees only kill the second term. $\rho=0\Rightarrow\sigma^2/B$; $\rho=1\Rightarrow\sigma^2$
+(no gain). To cut variance further, lower $\rho$: \ix<mention>{random forest}s.
+\end{keybox}
+\ixch<in R>{rand\_forest()}\ixch<in R>{mtry}In tidymodels bagging is \rc{rand\_forest(mtry = }$p$\rc{)} (\texttt{bag\_tree()} from \texttt{baguette} also exists).
+
+%======================================================================
+\subsection{Random forests}
+\ixh<main section>{random forest}
+\begin{keybox}[Random forest \src{S6.28--30}]
+\ixh<comparison>{bagging}As in bagging, grow $B$ deep trees on bootstrap samples and average/vote. \textbf{But} each time a split is considered, draw a
+random sample of $m$ of the $p$ predictors as split candidates; the split may use only one of those $m$. A \textbf{fresh} sample is
+drawn at \textbf{every split}.
+\begin{itemize}\setlength\itemsep{0pt}
+\item Slide: $m<p$, typically $m\le\sqrt p$. ISLR: $m\approx\sqrt p$ for classification (Heart: $p=13\to m=4$), $p/3$ for regression.
+\item $m=p$ $\Rightarrow$ the \ix<definition>{random forest} \textbf{is} bagging.
+\item Why it helps: on average $(p-m)/p$ of the splits do not even consider the strong predictor, so other predictors get a chance;
+  the trees are \ixh<definition>{decorrelation}decorrelated (lower $\rho$) and averaging removes more variance. Small $m$ helps most with
+  many correlated predictors.
+\item The extra randomness beyond the bootstrap is the random predictor subset at each split \src{PF Q6}. Trees that disagree are
+  the point, and all $B$ trees are averaged \src{PF Q25}.
+\item Like bagging, no overfitting as $B$ grows; the error levels off.
+\end{itemize}
+\end{keybox}
+\ixh<example>{random forest}\ixh<example>{bagging}\ixh<example>{out-of-bag (OOB) error}\textbf{Evidence} \fref{53}: gene expression ($p=500$, 15 classes) \src{S6.29}: test error $m=\sqrt p\approx0.20$--$0.21$ $<$
+$m=p/2\approx0.25$, $m=p\approx0.24$ (a single tree: 45.7\%). Heart \src{S6.30}: test error RF $\approx0.22$ $<$ bagging
+$\approx0.245$ $<$ single tree $\approx0.255$; OOB RF $\approx0.165$, bagging $\approx0.19$; all flat after $\approx100$ trees.
+\begin{rcode}
+rf_spec <- rand_forest(mtry = tune(), trees = tune(), (*@\ixch<in R>{rand\_forest()}\ixch<in R>{mtry}\ixch<in R>{trees}@*)
+                       min_n = tune()) %>%          (*@\ixch<in R>{min\_n}@*)
+  set_engine("ranger", importance = "impurity") %>% (*@\ixch<in R>{ranger}\ixch<in R>{importance}@*)
+  set_mode("regression")                            (*@\ixch<in R>{set\_mode()}@*)
+rf_grid <- grid_regular(mtry(range = c(1, 6)),     (*@\ixch<in R>{grid\_regular()}@*)
+                        trees(range = c(200, 600)),
+                        min_n(range = c(10, 20)),
+                        levels = 5)  # 5^3 = 125 candidates (*@\ixch<in R>{levels}@*)
+\end{rcode}
+\begin{itemize}\setlength\itemsep{0pt}
+\item \ixc<definition>{mtry} $=m$: number of predictors randomly sampled as split candidates at each split (autoplot: ``\# Randomly
+  Selected Predictors''). \ixc<definition>{trees} $=B$: number of trees. \ixc<definition>{min\_n}: minimum data points in a node to split it further
+  (``Minimal Node Size''; ranger's \texttt{min.node.size}).
+\item \texttt{mtry()} has upper bound \texttt{unknown()}: supply the range. Valid values are $1,\dots,p$ ($0$: nothing to split on;
+  $>p$: cannot sample more predictors than exist).
+\item Integer rounding: 5 levels from 1 to 6 give \texttt{mtry} $=1,2,3,4,6$. Fits $=125\times5$ folds $=625$ forests per data set
+  (250{,}000 trees). \ixh<formula>{hyperparameter tuning}\ixh<formula>{grid search}General rule: \#\,candidates $=$ product of the levels; \#\,fits $=$ candidates $\times$ folds (+1 final fit).
+\end{itemize}
+\begin{qbox}{Lab 7 / HW5 results \src{Lab 7, HW5 Q7--10, Q12}}
+\ixch<example>{penguins}\ixch<example>{Pokemon}\ixch<example>{abalone}\ixh<example>{random forest}\ixch<example>{mtry}\ixch<example>{trees}\ixch<example>{min\_n}%
+\begin{itemize}\setlength\itemsep{0pt}
+\item \textbf{Wage} RF (16 columns after dummies) \fref{55}: \textbf{\texttt{mtry} matters most}. CV RMSE 36.5 (\texttt{mtry} 1) $\to$ 34.3 (2)
+  $\to$ 33.8 (3--4) $\to$ 34.1 (6). Range across levels: \texttt{mtry} 2.69, \texttt{trees} 0.016, \texttt{min\_n} 0.088. The \texttt{trees}
+  lines overlap; \texttt{min\_n} 20 slightly beats 10. Best: \texttt{mtry} 4, 600 trees, \texttt{min\_n} 20, CV RMSE 33.74 (SE 1.06);
+  test RMSE 34.4.
+\item \textbf{Penguins} (3 species, 7 columns): every model is excellent (accuracy .972--.988, AUC .993--.9998); smaller \texttt{mtry}
+  is better (\texttt{mtry} 6 of 7 is nearly bagging: correlated trees). Best AUC 0.99985 (\ixc<definition>{hand\_till} = Hand--Till multiclass AUC).
+\item \textbf{HW5 Pokemon} (7 classes): grid \texttt{mtry} 1--8 $\times$ \texttt{trees} 100--800 $\times$ \texttt{min\_n} 2--37, 8 levels each
+  $=512$ candidates, 2560 fits. \texttt{mtry} 1 worst (AUC .692), 2--8 flat (.709--.711); \texttt{trees} flat from 300; larger \texttt{min\_n}
+  slightly better. Best \texttt{mtry} 8, 100 trees, \texttt{min\_n} 27: CV AUC .719 (SE .011), beating the \ix<comparison>{elastic net} (.690) in all 5
+  folds. Test AUC .696; accuracy .427 vs.\ .415 for always predicting ``Other''.
+\item \textbf{HW5 abalone} (231): best \texttt{mtry} 5 of 9; bagging (\texttt{mtry} 9) is slightly worse because the size variables are highly
+  correlated. Test RMSE 2.25 years.
+\end{itemize}
+\end{qbox}
+\begin{trap}[Random-forest traps]
+\begin{itemize}\setlength\itemsep{0pt}
+\item \ixch<pitfall>{mtry}\ixh<pitfall>{bagging}\textbf{``\texttt{mtry} $=8$ is bagging'' holds only before dummy coding.} HW5 has 8 predictors, but after \ixc<pitfall>{step\_dummy()} the forest
+  sees 12 columns (6 stats, 1 legendary dummy, 5 generation dummies): \texttt{mtry} $=8$ is 8 of 12, and true bagging is \texttt{mtry}
+  $=12$. Passing the factors to ranger without dummies would make it exact.
+\item \textbf{Most of HW5's ``best'' forest is luck}: the top settings differ by $<0.001$ AUC while SEs are $\approx0.011$--$0.015$;
+  \textbf{321 of 512 settings are within one SE of the best}, and 100 trees is the worst \texttt{trees} value on average. The
+  \ix<choosing>{one-standard-error rule} (\ixc<in R>{select\_by\_one\_std\_err()} ordered by \texttt{mtry}, then
+  \texttt{desc(min\_n)}) picks a simpler forest: \texttt{mtry} 2, 300 trees, \texttt{min\_n} 37.
+\item \texttt{mtry} $=1$ is usually bad: every split is forced onto one random, often useless, predictor (underfits).
+\item More \ixc<pitfall>{trees} never overfit a forest; they only remove Monte-Carlo noise (100 trees is the noisiest line).
+\item \ixh<choosing>{grid search}Best value at the edge of the grid $\Rightarrow$ extend the grid in that direction.
+\end{itemize}
+\end{trap}
+\begin{trap}[Predicted vs.\ actual: shrinkage and top-coded wages \src{Lab 7 key}]
+\ixh<interpretation>{random forest}Wage-RF test predictions span only 61--181 while true wages span 31--318: averaging leaf means pulls predictions toward the middle,
+so the forest \textbf{overpredicts low} and \textbf{underpredicts high} wages. The very high wages look top-coded\ixh<pitfall>{top-coding}: the 79 wages
+above 250 take only 19 distinct values (a survey cap), so the true wages are even higher. The 24 test workers above 250 are 3\% of
+the test set but 46\% of its SSE; dropping them cuts the test RMSE from 34.4 to 25.6, but that only changes the population the
+model describes. Better: \ixh<dealing with>{log transformation}model $\log(\text{wage})$ (the legitimate \emph{outcome} version of the leaked Lab 6 predictor), use a
+robust loss (\ix<dealing with>{MAE}), or model high earners separately.
+\end{trap}
+
+%======================================================================
+\subsection{Gradient boosting}
+\ixh<main section>{boosting}
+\begin{keybox}[Algorithm 8.2: boosting regression trees \src{S6.31--32}]
+\begin{enumerate}\setlength\itemsep{0pt}
+\item \ixh<definition>{gradient boosting}\ixh<formula>{boosting}Set $\hat f(x)=0$ and $r_i=y_i$ for all $i$ in the training set.
+\item For $b=1,2,\dots,B$: (a) fit a tree $\hat f^b$ with $d$ splits ($d+1$ terminal nodes) to $(X,r)$, the current
+  \textbf{residuals}\ixh<definition>{residual}, not $y$; (b) $\hat f(x)\leftarrow\hat f(x)+\lambda\hat f^b(x)$; (c) $r_i\leftarrow r_i-\lambda\hat f^b(x_i)$.
+\item Output $\hat f(x)=\sum_{b=1}^B\lambda\hat f^b(x)$.
+\end{enumerate}
+\begin{itemize}\setlength\itemsep{0pt}
+\item \textbf{Sequential}: each tree is fit in the context of the ensemble so far and learns where it does poorly, so the trees are
+  \emph{not} independent \src{PF Q8, Q27}. \ixh<comparison>{bootstrap}\textbf{No bootstrap}: each tree is fit to a modified version of the original data.
+\item \textbf{Learns slowly}: small trees, each shrunk by $\lambda$. Each shallow tree adds only a little; the sequence builds the complex
+  model \src{PF Q9}. Schematic \src{S6.31}: single tree = all samples; bagging = parallel trees on subsamples; \ix<comparison>{boosting} =
+  sequential trees on re-weighted samples.
+\item ``$B$'' here is the number of trees, ``not to be confused with the number of bootstrap samples''.
+\end{itemize}
+\end{keybox}
+\begin{keybox}[Tuning parameters for boosted trees \src{S6.33--35}]
+\begin{itemize}\setlength\itemsep{0pt}
+\item \textbf{Number of trees $B$} (\ixc<definition>{trees}): unlike bagging/RF, boosting \ixh<pitfall>{overfitting}\textbf{can overfit} if $B$ is too large (slowly): choose $B$ by \ix<choosing>{cross-validation}.
+\item \textbf{Shrinkage $\lambda$} = \ix<definition>{learning rate} (\ixc<definition>{learn\_rate}): small, typically 0.01 or 0.001. Smaller $\lambda$ needs a much larger $B$.
+\item \textbf{Splits per tree $d$} = \ix<definition>{interaction depth} (\ixc<definition>{tree\_depth}). $d=1$: each tree is a \ix<definition>{stump} and the ensemble is an
+  \ix<definition>{additive model}; $d$ splits involve at most $d$ variables. $d=1$ often works well.
+\item \ixh<choosing>{learning rate}\ixh<comparison>{random forest}Trade-offs: $\lambda\downarrow$ needs $B\uparrow$ (\texttt{learn\_rate} $\times$ \texttt{trees}); $\lambda\uparrow$ learns fast but overfits sooner; $d\uparrow$ captures
+  interactions but adds variance. RF is ``simpler to train and tune'' (essentially only $m$). Bagging and boosting work for many
+  learners, best for high-variance, low-bias ones such as trees.
+\end{itemize}
+\end{keybox}
+\ixh<example>{boosting}\ixh<example>{stump}Boosting vs.\ RF \src{S6.34}\,\fref{54}: gene data, $\lambda=0.01$: boosting depth 1 $\approx0.08$, depth 2 $\approx0.10$, RF
+$\approx0.13$ (SEs $\approx0.02$, so not significant); stumps win; the boosting error falls slowly because it learns slowly.
+\begin{rcode}
+bt_spec <- boost_tree(mtry = tune(), trees = tune(),  (*@\ixch<in R>{boost\_tree()}@*)
+                      learn_rate = tune()) %>%       (*@\ixch<in R>{learn\_rate}@*)
+  set_engine("xgboost") %>% set_mode("regression") (*@\ixch<in R>{xgboost}\ixch<in R>{set\_engine()}@*)
+bt_grid <- grid_regular(mtry(range = c(1, 6)),     (*@\ixch<in R>{grid\_regular()}@*)
+                        trees(range = c(200, 600)),
+                        learn_rate(range = c(-10, -1)),
+                        levels = 5)
+# learn_rate (log10 scale): 1e-10, 1.78e-8, 3.16e-6, 5.62e-4, 0.1
+\end{rcode}
+{\raggedright Other \ixc<definition>{boost\_tree()} arguments: \ixc<definition>{tree\_depth} ($d$), \texttt{min\_n}, \texttt{loss\_reduction}, \texttt{sample\_size},
+\texttt{stop\_iter}; \texttt{mtry} = column subsampling in \ixc<definition>{xgboost}. Lab 7 tuned \texttt{learn\_rate} instead of \texttt{min\_n}
+because it ``tends to have a much bigger impact''.\par}
+\begin{qbox}{Lab 7 boosted trees (wage) \fref{56}}
+\begin{itemize}\setlength\itemsep{0pt}
+\item \ixh<example>{learning rate}\ixh<example>{gradient boosting}\ixch<example>{learn\_rate}\textbf{\texttt{learn\_rate} dominates}: RMSE range across its levels 81.5, vs.\ 3.3 across \texttt{trees} and 0.7 across \texttt{mtry}.
+\item $\le3.16\times10^{-6}$: RMSE $\approx118.3$ for every \texttt{mtry}/\texttt{trees}. That is the RMSE of predicting 0.5 for everyone
+  (xgboost 1.x's starting value): the model never leaves its start, far worse than predicting the mean (41.3).
+\item $5.6\times10^{-4}$: RMSE 107 (200 trees) $\to$ 88 (600): moving, but would need thousands of trees.
+\item $0.1$: the only usable rate. Here \textbf{more trees hurt} (\texttt{mtry} 1: 34.07 $\to$ 34.87; \texttt{mtry} 6: 36.79 $\to$ 39.95):
+  boosting \ix<example>{overfitting} in $B$. Smaller \texttt{mtry} is better (column subsampling regularizes).
+\item Best: \texttt{mtry} 1, 200 trees, \texttt{learn\_rate} 0.1, CV RMSE 34.07 (SE 1.02), at the edge of the grid. RF won (33.74),
+  but the gap is within one SE.
+\item Penguins: rates $10^{-10}$ and $1.8\times10^{-8}$ give AUC 0.500 and accuracy 0.4378 (the Adelie share: every penguin gets
+  probability 1/3 per class, ties go to the first level). From $3.2\times10^{-6}$ up, AUC $\approx0.996$--1: the ordering is already right,
+  although the probabilities are badly calibrated.
+\item Final fits \src{Lab 7}: wage RF test RMSE 34.4 (CV 33.7, an honest estimate); penguin boosted tree test AUC 1, 83 of 84
+  correct. The one error is an Adelie predicted Chinstrap: \ixc<interpretation>{.pred\_class} is the \textbf{argmax} of the class
+  probabilities (0.528 vs.\ 0.451), not a 0.5 cutoff.
+\end{itemize}
+\end{qbox}
+\begin{trap}[Boosting traps]
+\begin{itemize}\setlength\itemsep{0pt}
+\item \ixh<pitfall>{learning rate}\ixch<pitfall>{learn\_rate}\textbf{Tiny learning rates never learn} in a few hundred trees: RMSE stuck at the start value, AUC 0.5, accuracy = majority
+  share. \texttt{learn\_rate()} is on the \textbf{log10} scale: \rc{range = c(-10, -1)} means $10^{-10}$ to $0.1$.
+\item \ixh<pitfall>{R-squared}\textbf{yardstick \ixc<pitfall>{rsq()} is the squared correlation} of \texttt{.pred} and truth, not $1-\text{SSE}/\text{SST}$: the
+  $\lambda=5.6\times10^{-4}$ models show $R^2\approx0.32$ with RMSE $\approx90$ (well ordered, badly scaled predictions). Constant
+  predictions give \texttt{NaN}. Use \ixch<dealing with>{rsq\_trad()}\texttt{rsq\_trad()} for the traditional $R^2$.
+\item Adding trees can overfit \ix<pitfall>{boosting}, but never bagging/RF.
+\end{itemize}
+\end{trap}
+
+%======================================================================
+\subsection{Variable importance}
+\ixh<main section>{variable importance}
+\begin{keybox}[Variable importance \src{S6.24}]
+\ixh<definition>{variable importance}\ixh<mention>{Gini index}With many trees there is no single tree to read, so summarize: for each predictor, the total decrease in RSS (regression) or in the
+Gini index (classification) from splits on that predictor, averaged over all $B$ trees, often scaled so the largest $=100$.
+Heart (bagging): Thal 100 $>$ Ca $\approx55$ $>$ ChestPain $\approx44$ $>$ Oldpeak $\approx36$ $>$ MaxHR $\approx31$ \dots{} Fbs $\approx1$.
+\end{keybox}
+\begin{rcode}
+final_rf <- fit(finalize_workflow(rf_wf, best_rf), wage_train) (*@\ixch<in R>{fit()}\ixch<in R>{finalize\_workflow()}@*)
+final_rf %>% extract_fit_parsnip() %>% vip()  # ranger: needs (*@\ixch<in R>{extract\_fit\_parsnip()}\ixch<in R>{vip()}@*)
+                              # importance = "impurity"
+final_bt %>% extract_fit_parsnip() %>% vip()  # xgboost: gain(*@\ixch<in R>{xgboost}\ixch<in R>{extract\_fit\_engine()}\ixch<in R>{rpart}@*)
+extract_fit_engine(tree_fit)$variable.importance # rpart
+\end{rcode}
+\begin{itemize}\setlength\itemsep{0pt}
+\item \ixh<example>{variable importance}Wage RF \src{Lab 7}: advanced degree 400.8k $>$ age 368.6k $>$ no health insurance 231.5k $>$ married 133.6k $>$ college grad
+  122.2k. Penguin boosted tree (gain): bill length .33 $>$ flipper .19 $>$ bill depth .17. HW5: attack 31.2, speed 29.2, sp\_atk 27.8,
+  sp\_def 22.2, hp 21.1, defense 19.8 $\gg$ generation and legendary dummies (1--4). Lab 6 tree: advanced degree 566k $>$ college grad
+  247k $>$ health insurance 211k $>$ age 195k.
+\end{itemize}
+\begin{trap}[Reading importance]
+\begin{itemize}\setlength\itemsep{0pt}
+\item \ixch<pitfall>{importance}\ixch<pitfall>{ranger}Forgetting \rc{importance = "impurity"} in \rc{set\_engine("ranger", ...)} (also for the final fit) $\Rightarrow$ \ixc<pitfall>{vip()} fails.
+\item Impurity \ix<pitfall>{variable importance} is \textbf{biased toward continuous predictors} (many cutpoints) over 0/1 dummies; permutation
+  importance (\rc{importance = "permutation"}) is less biased. Correlated predictors share importance.
+\item It is computed on the training fit and says nothing about the direction of the effect or causation.
+  Use \rc{vip::vi()} for the numbers (a bare \texttt{vi()} clashes with \texttt{utils::vi}).
+\end{itemize}
+\end{trap}
+
+%======================================================================
+\subsection{Comparison: single tree vs.\ bagging vs.\ random forest vs.\ boosting}
+\ixh<comparison>{decision tree}\ixh<comparison>{bagging}\ixh<comparison>{random forest}\ixh<comparison>{boosting}\ixh<comparison>{gradient boosting}\ixh<comparison>{out-of-bag (OOB) error}\ixh<comparison>{variable importance}\ixch<comparison>{decision\_tree()}\ixch<comparison>{rand\_forest()}\ixch<comparison>{boost\_tree()}
+{\scriptsize\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.1}%
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.13\linewidth}*{4}{>{\raggedright\arraybackslash}X}@{}}
+\toprule
+ & \textbf{single tree} & \textbf{bagging} & \textbf{random forest} & \textbf{boosting}\\\midrule
+data per tree & full training set & bootstrap sample & bootstrap sample & full data; fit to residuals\\
+trees & 1, grown big then pruned & $B$ deep, unpruned, independent (parallel) & $B$ deep, unpruned, independent (parallel) & $B$ small ($d$ splits), sequential\\
+predictors per split & all $p$ & all $p$ ($m=p$) & random $m<p$ ($\approx\sqrt p$), new each split & all $p$ (xgboost: \texttt{mtry})\\
+combine & -- & average / majority vote & average / majority vote & $\sum_b\lambda\hat f^b(x)$\\
+main effect & interpretable, high variance & cuts variance & cuts variance more (decorrelates) & cuts bias by learning slowly\\
+overfit as $B\uparrow$? & n/a & no & no & yes (slowly): CV\\
+tuning & $\alpha$, \texttt{tree\_depth}, \texttt{min\_n} & $B$ (not critical) & \texttt{mtry}, \texttt{trees}, \texttt{min\_n} & \texttt{trees}, \texttt{learn\_rate}, \texttt{tree\_depth}\\
+test error via & CV & OOB or CV & OOB or CV & CV\\
+interpret.\ & high (draw it) & low: VIP & low: VIP & low: VIP\\
+tidymodels & \texttt{decision\_}\newline\texttt{tree()}, \texttt{rpart} & \texttt{rand\_forest}\newline\texttt{(mtry = p)} & \texttt{rand\_forest()}, \texttt{ranger} & \texttt{boost\_tree()}, \texttt{xgboost}\\
+\bottomrule
+\end{tabularx}}
+\begin{keybox}[Effect of turning each tuning parameter UP]
+\ixh<choosing>{flexibility}\ixh<choosing>{bias-variance tradeoff}\ixh<choosing>{hyperparameter}\ixch<choosing>{degree}\ixch<choosing>{cost\_complexity}\ixch<choosing>{tree\_depth}\ixch<choosing>{min\_n}\ixch<choosing>{mtry}\ixch<choosing>{trees}\ixch<choosing>{learn\_rate}%
+{\footnotesize\setlength{\tabcolsep}{2.5pt}%
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}ccc>{\raggedright\arraybackslash}X@{}}
+\toprule
+parameter $\uparrow$ & flex. & bias & var. & note\\\midrule
+\texttt{degree} (\texttt{step\_poly}) & $\uparrow$ & $\downarrow$ & $\uparrow$ & wiggles at the edges\\
+\texttt{cost\_complexity} $\alpha$ & $\downarrow$ & $\uparrow$ & $\downarrow$ & fewer leaves; $\alpha=0$: full tree\\
+\texttt{tree\_depth} & $\uparrow$ & $\downarrow$ & $\uparrow$ & more splits, interactions\\
+\texttt{min\_n} & $\downarrow$ & $\uparrow$ & $\downarrow$ & bigger leaves, fewer splits\\
+\texttt{mtry} (RF) & $\uparrow$ & $\downarrow$ & $\uparrow$ & stronger but more correlated trees; $p$ = bagging; best in between\\
+\texttt{trees} (bagging, RF) & -- & -- & $\downarrow$ & levels off; never overfits; costs time\\
+\texttt{trees} (boosting) & $\uparrow$ & $\downarrow$ & $\uparrow$ & can overfit: tune by CV\\
+\texttt{learn\_rate} $\lambda$ & $\uparrow$ & $\downarrow$ & $\uparrow$ & fewer trees needed; tiny never learns\\
+\texttt{tree\_depth} $d$ (boosting) & $\uparrow$ & $\downarrow$ & $\uparrow$ & $d=1$ stumps: additive\\
+\bottomrule
+\end{tabularx}}
+\par For \texttt{mtry} the bias/variance arrows describe the forest: a larger $m$ gives stronger individual trees (less bias) whose
+average varies more (higher $\rho$). \texttt{trees} in bagging/RF changes only the Monte-Carlo variance.
+\end{keybox}

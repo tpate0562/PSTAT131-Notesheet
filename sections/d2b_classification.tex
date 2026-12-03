@@ -151,7 +151,7 @@ AIC: 1579.5
 \item \texttt{z value} $=$ Estimate$/$Std.\ Error (a \ix{z-statistic}, not $t$); small \ix<interpretation>{p-value}
   $\Rightarrow$ reject $H_0{:}\ \beta_j=0$ given the other predictors. Here income is not significant
   ($p=0.71$) once balance and student are in the model.
-\item \texttt{studentYes} is the \ix<interpretation>{dummy variable} for student $=$ Yes (\ix{reference level} $=$ No).
+\item \texttt{studentYes} is the \ix<interpretation>{dummy variable} for student $=$ Yes (\ix<interpretation>{reference level} $=$ No).
 \item Units: \texttt{income} coefficient is $3.033\times10^{-6}$ per \$1; the slide tables show
   $0.0030$ because there income is in \$1000s.
 \item \ix{deviance}: residual deviance $<$ null deviance $\Rightarrow$ predictors help; lower \ix{AIC} is better.
@@ -239,7 +239,7 @@ oj_split <- initial_split(OJ, prop = 0.70, strata = Purchase)  (*@\ixch<in R>{in
 oj_train <- training(oj_split); oj_test <- testing(oj_split)
 oj_recipe <- recipe(Purchase ~ PriceCH + PriceMM + DiscCH + DiscMM +
                       LoyalCH + PctDiscMM + PctDiscCH, data = oj_train)
-log_reg <- logistic_reg() %>%                     (*@\ixch{logistic\_reg()}@*)
+log_reg <- logistic_reg() %>%                     (*@\ixch<in R>{logistic\_reg()}@*)
   set_engine("glm") %>%                           (*@\ixch<in R>{set\_engine()}\ixch{glm}@*)
   set_mode("classification")                      (*@\ixch<in R>{set\_mode()}@*)
 ojlog_wkflow <- workflow() %>%                    (*@\ixch<in R>{workflow()}@*)
@@ -269,7 +269,7 @@ augment(ojlog_fit, new_data = oj_train) %>%       (*@\ixch<in R>{augment()}@*)
 \end{topic}
 
 \begin{trap}[Which level is ``Y = 1''? (factor levels)]
-\ixh{factor level}\ixh{event level}\ixc{glm} (and \ixc{logistic\_reg()} with \texttt{"glm"}) models the probability of the
+\ixh{factor level}\ixh{event level}\ixc{glm} (and \ixc<pitfall>{logistic\_reg()} with \texttt{"glm"}) models the probability of the
 \textbf{second} factor level; the first is the baseline. OJ levels are (CH, MM), so the coefficients are log odds
 of buying \textbf{MM}: \texttt{LoyalCH} $=-6.07$ means more Citrus-Hill loyalty $\Rightarrow$ lower odds of MM.
 \textbf{yardstick} metrics, in contrast, treat the \textbf{first} level as the event
@@ -393,7 +393,7 @@ Assign $\mathbf x$ to the class with the largest \src{S3.87}
 
 %% ==================================================================
 \subsection{Comparing classifiers}
-\ixh{model comparison}
+\ixh<main section>{model comparison}
 
 \begin{keybox}[KNN vs logistic vs LDA vs QDA vs naive Bayes]
 \ixh<comparison>{parametric model}\ixh<comparison>{non-parametric model}\ixh<comparison>{decision boundary}
@@ -408,7 +408,7 @@ QDA & yes & quadratic & $X\mid Y=k\sim N(\mu_k,\Sigma_k)$, class-specific $\Sigm
 Naive Bayes & yes & quadratic, no cross terms & predictors independent within each class\\ \bottomrule
 \end{tabularx}}
 \textbf{Model \ix<comparison>{flexibility}} \src{S3.89}: KNN $>$ QDA $>$ logistic regression $=$ LDA
-(choose via the \ix<mention>{bias-variance tradeoff}); \ix{interpretability} runs the other way. KNN is
+(choose via the \ix<mention>{bias-variance tradeoff}); \ix<comparison>{interpretability} runs the other way. KNN is
 \ix<example>{non-parametric model}; logistic, LDA, QDA are \ix<example>{parametric model}s.
 \end{keybox}
 
@@ -456,7 +456,7 @@ parameters, but $p=2$ is small and $n$ is huge, so the extra variance is negligi
 \item LDA/QDA assume \textbf{normal} predictors within each class --- categorical/dummy predictors violate this
   (they still run, but the assumption is wrong).
 \item Higher \ix<pitfall>{training error} rate is not the criterion: the most flexible model (QDA/KNN) tends to win on
-  \emph{training} data and can lose on \ix{testing data} (\ix<pitfall>{overfitting}).
+  \emph{training} data and can lose on \ix<pitfall>{testing data} (\ix<pitfall>{overfitting}).
 \end{itemize}
 \end{trap}
 
@@ -545,7 +545,7 @@ predict(log_fit, new_data = t_train, type = "prob") %>%    (*@\ixch<in R>{type =
   bind_cols(t_train %>% select(survived)) %>%             (*@\ixch<in R>{bind\_cols()}@*)
   roc_auc(truth = survived, .pred_Yes)                     (*@\ixch<in R>{roc\_auc()}\ixch<in R>{.pred\_Yes}@*)
 augment(log_fit, new_data = t_test) %>%
-  conf_mat(truth = survived, estimate = .pred_class) %>% autoplot(type = "heatmap")  (*@\ixch{autoplot()}@*)
+  conf_mat(truth = survived, estimate = .pred_class) %>% autoplot(type = "heatmap")  (*@\ixch<in R>{autoplot()}@*)
 augment(log_fit, new_data = t_test) %>% roc_curve(survived, .pred_Yes) %>% autoplot()  (*@\ixch<in R>{roc\_curve()}@*)
 \end{rcode}
 \begin{itemize}

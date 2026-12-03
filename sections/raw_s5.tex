@@ -1,0 +1,51 @@
+%% raw_s5.tex -- RAW (Part IV): Slide Set 5 "Regularization Methods" (33 slides), trimmed to what Part III
+%% (f2_regularization, f5_rcode, f6_exam, f7_practice_final, atlas F41-F48) lacks, then compressed.
+%% Sources: final/notes/slides5_regularization.md; slide images work/render/slides5/pNNN.png.
+\section{Slide Set 5 --- Regularization}
+\ixh<example>{regularization}\ixh<example>{ridge regression}\ixh<example>{lasso}
+{\color{figgray}\itshape [Covered in Part III, omitted: S5.1--2, 4--6, 8--11, 15, 17--22, 24--31, 33.]}
+
+\slide{5}{3}{Prediction accuracy}
+\fig{$n=20$. Training MSE falls almost linearly from 0.93 (1 variable) through $\approx0.47$ (10) to 0 ($\approx19$). Test MSE
+(log axis 1, 5, 50, 500): $\approx1$ (1), $\approx2$ (10), $\approx6$--10 (15--17), $\approx60$ (18), off the top ($>500$) at
+19.\ixh<example>{training error}\ixh<example>{testing error}\ixh<example>{least squares} \fref{41}}
+
+\slide{5}{7}{[Size vs.\ Weight: least squares]}
+\fig{8 points, Size vs.\ Weight (positive trend); least-squares line $\text{Size}=0.9+0.75\times\text{Weight}$, dotted
+residuals.}\ixh<example>{least squares}
+
+\slide{5}{12--13}{[Least squares vs.\ ridge objective; shrinkage penalty]}
+Least Squares picks Size $=$ y-axis intercept $+$ slope $\times$ Weight to minimize the sum of the squared residuals; Ridge
+Regression\ixh<definition>{ridge regression}{} minimizes ``the sum of the squared residuals $+\ \lambda\times$ the slope$^2$''
+($\lambda\ge0$ boxed as ``tuning parameter''\ixh<definition>{tuning parameter}). S5.13 repeats the objective in braces with
+the penalty's $\sum_{j=1}^p$ crossed out by a red X, no caption.
+{\color{figgray}\itshape [note: most likely one predictor (the cartoon), so the penalty is $\lambda\beta_1^2$; uncertain.]}
+
+\slide{5}{14}{[Ridge coefficient paths, Credit data]}
+\fig{\ixh<interpretation>{coefficient path}Left, $\lambda$ from $10^{-2}$ to $\approx10^5$: the limit (red) and rating (blue) curves
+merge from $\lambda\approx40$ ($\approx260$) and shrink together; rating peaks $\approx280$ near $\lambda\approx10$; income
+(black, $-275$ at small $\lambda$) turns positive near $\lambda\approx300$, peaks $\approx+20$ near $10^3$; gray curves stay
+within $\pm25$. Right, ratio 0--1: limit and rating coincide for ratio $\le0.6$; rating peaks $\approx280$ at $\approx0.9$,
+ends $\approx175$ at 1 (limit $\approx440$); income $\approx+20$ for ratio $\le0.35$, then down to $\approx-280$.
+\ixh<example>{ridge regression}\ixh<example>{multicollinearity} \fref{42}}
+
+\slide{5}{16}{[Bias--variance vs.\ $\lambda$]}
+\fig{$\lambda$ axis $\approx10^{-2}$ to $10^4$. Right panel ($\|\hat\beta^R_\lambda\|_2/\|\hat\beta\|_2$): squared bias
+$\approx33$ at 0, $\approx0$ by $\approx0.4$; variance 0 $\to\approx23$ at 1; test MSE $\approx59$ at 0, \textbf{min
+$\approx36$ at ratio $\approx0.18$}, $\approx47$ at 1.\ixh<interpretation>{bias-variance tradeoff} \fref{43}}
+
+\slide{5}{23}{Tuning lambda for lasso}
+\fig{\ixh<interpretation>{coefficient path}Left, $\lambda=20$: limit $\approx430$, rating $\approx180$, student $\approx125$, income
+$\approx-255$, grays within $\pm25$. Rating rises to $\approx310$ at $\lambda\approx400$, stays $\approx280$ to $\lambda\approx2000$,
+then drops to 0 by $\approx7000$. Right, ratio 0--1: rating $\approx280$ by 0.27, $\approx310$ at 0.75, then falls to
+$\approx175$ at 1 while limit climbs to $\approx440$; income ends at $\approx-280$.\ixh<example>{lasso} \fref{44}}
+
+\slide{5}{32}{R implementation}
+\begin{rcode}
+tune_spec <- linear_reg(penalty = tune(), mixture = tune()) %>% (*@\ixch<in R>{linear\_reg()}\ixch<in R>{tune()}@*)
+  set_engine("glmnet")             # no set_mode() on the slide (*@\ixch<in R>{glmnet}@*)
+en_grid <- grid_regular(penalty(), mixture(), levels = 20) (*@\ixch<in R>{grid\_regular()}\ixch<in R>{levels}@*)
+\end{rcode}
+Default ranges (no \texttt{range =}). parsnip help (on the slide): \ixc<definition>{penalty}
+$\ge0$ and \ixc<definition>{mixture} $\in[0,1]$ (inclusive) work with specific engines only; $0<$ \texttt{mixture} $<1$ =
+elastic net\ixh<definition>{elastic net}, interpolating lasso and ridge.

@@ -1,0 +1,135 @@
+%% raw_lab6.tex -- RAW (Part IV): Lab 6 "Beyond Linearity" (Wage: polynomial degree tuning, pruned regression tree),
+%% trimmed to what Part III (f1, f3, f5, f6, f7, atlas F52) lacks, then compressed. Activity answers from the key (R 4.5.3).
+%% Sources: final/notes/lab6_beyond_linearity.md; source/labs/lab6/lab-6.{Rmd,html}; final/solutions/labs/lab6_solutions.md.
+\section{Lab 6 --- Beyond linearity: polynomial degree and a pruned tree on Wage}
+\ixch<example>{Wage}\ixh<example>{polynomial regression}\ixh<example>{regression tree}
+{\color{figgray}\itshape [Covered in Part III, omitted: poly/step-function/spline overview; \texttt{step\_poly(degree = tune())} recipe, workflow,
+\texttt{degree} grid, 50 fits; CV table (best 3, one-SE 1); test 41.5 / 0.0714; degree-10 test 41.43 and edge wiggle; tree recipe
+(\texttt{step\_rm(region, logwage)}), spec, cp grid 0.001--0.1, CV table (F52), best cp 0.00278, 22 leaves, test 35.8 / 0.307; printed nodes 1--16, 3, 6
+and how to read them; \texttt{rpart.plot()} root; unpruned demo (2043 leaves, cp 0.01, 0.1); \texttt{logwage} leakage (CV $R^2$ 0.99, test 3.47);
+constant \texttt{region}, \texttt{step\_zv()}; importance top 4; education means 84 $\to$ 151, the 278 cell.]}
+
+\subsection{Data}
+\begin{rcode}
+wage <- as_tibble(Wage) %>% clean_names()  (*@\ixch<in R>{clean\_names()}@*)
+# vis_miss(wage): no missingness, not printed
+select(wage, is.numeric, -logwage) %>% cor() %>%  (*@\ixch<in R>{cor()}@*)
+  corrplot(type = "lower", diag = FALSE)       (*@\ixch<in R>{corrplot()}@*)
+p1 <- ggplot(wage, aes(y = education, fill = maritl,
+                       x = wage)) +
+  stat_summary(fun = "mean", geom = "bar",  (*@\ixch<in R>{stat\_summary()}@*)
+               position = "dodge")   # group MEANS
+p2 <- ggplot(wage, aes(x = health_ins,
+                       fill = jobclass)) +
+  geom_bar(position = "fill")  # stacked proportions (*@\ixch<in R>{geom\_bar()}@*)
+p3 <- ggplot(wage) + geom_histogram(aes(x = wage))
+p4 <- ggplot(wage) + geom_histogram(aes(x = age))
+p1 + p2 + p3 + p4 + plot_layout(ncol = 2) (*@\ixch<in R>{patchwork}\ixch<in R>{plot\_layout()}@*)
+\end{rcode}
+\fig{corrplot: only \texttt{year}, \texttt{age}, \texttt{wage}, all weak positive (\texttt{age}--\texttt{wage} 0.196, \texttt{year}--\texttt{wage} 0.066,
+\texttt{age}--\texttt{year} 0.038). p2: insured $\approx53\%$ Information / 47\% Industrial, uninsured $\approx37$ / 63\%. p3: wage right-skewed\ixh<example>{skewness},
+mode $\approx100$ (count $\approx420$), most 50--150, separate high cluster $\approx250$--320. p4: age 18--80, bell-shaped, centre 40--45, spike $\approx47$.}
+
+\textbf{Act.~1.1} \emph{Help page of \texttt{Wage}.}\ {\color{keyc}\textbf{Ans.}} 3000 male workers, Mid-Atlantic, March 2011 CPS supplement; 11
+variables, no NAs: \texttt{year} 2003--09, \texttt{age} 18--80, \texttt{maritl} (Never Married, Married, Widowed, Divorced, Separated), \texttt{race}
+(White, Black, Asian, Other), \texttt{education} ($<$HS, HS, Some College, College Grad, Advanced Degree), \texttt{region}, \texttt{jobclass}
+(Industrial, Information), \texttt{health} ($\le$Good, $\ge$Very Good), \texttt{health\_ins} (Yes, No), \texttt{logwage}, \texttt{wage} (\$1000s;
+median 104.9, mean 111.7, max 318.3).
+\par\textbf{Act.~1.2} \emph{Is \texttt{region} useful? (look at its distribution)}\ixh<exam question>{zero-variance predictor}\ {\color{keyc}\textbf{Ans.}}
+No: \texttt{table(wage\$region)} = 0 0 \textbf{3000} 0 0 0 0 0 0 (9 levels, only ``2.\ Middle Atlantic'') $\Rightarrow$ no information; would give 8
+all-zero dummies.
+\par\textbf{Act.~1.3} \emph{Marital status, education and average wage?}\ixh<exam question>{interaction term}\ {\color{keyc}\textbf{Ans.}} Wage rises with
+education within every marital group; married highest at almost every level (overall: married 119, divorced 103, separated 101, widowed 99.5,
+never married 92.7), by \$15--30k over never married; effects roughly add up. Small cells are noise (widowed 2--8 people; the 277.8 is one man).
+Married men are older: association, not causation\ixh<pitfall>{confounding}.
+\begin{routput}
+mean wage [n]    Never Married  Married     Divorced
+1. < HS Grad      73.4 [62]     88.1 [174]  91.0 [16]
+2. HS Grad        80.3 [219]   101.5 [651]  88.8 [73]
+3. Some College   91.0 [164]   114.9 [421] 105.2 [52]
+4. College Grad  108.2 [143]   129.9 [487] 118.4 [41]
+5. Adv. Degree   125.9 [60]    156.7 [341] 126.3 [22]
+\end{routput}
+\textbf{Act.~1.4} \emph{Same proportion with health insurance across job classes?}\ {\color{keyc}\textbf{Ans.}} No: Information 76.5\% vs.\
+Industrial 62.8\%; $\chi^2=66.1$, df 1, $p\approx4\times10^{-16}$, 95\% CI for the difference (Ind.$-$Inf.) $(-0.171,-0.104)$. The two variables
+partly stand in for each other in a model.\ixh<example>{hypothesis test}
+\begin{rcode}
+wage %>% count(jobclass, health_ins) %>%  (*@\ixch<in R>{count()}@*)
+  group_by(jobclass) %>% mutate(prop = n / sum(n))
+prop.test(table(wage$jobclass, wage$health_ins))  (*@\ixch<in R>{prop.test()}@*)
+# Industrial Yes 969 No 575; Inform. Yes 1114 No 342
+\end{rcode}
+\textbf{Split}: \texttt{initial\_split(wage, strata = "wage")} (default \texttt{prop} 3/4: 2248 / 752); \texttt{vfold\_cv(wage\_train, v = 5, strata =
+"wage")}.\ixch<in R>{initial\_split()}\ixch<in R>{vfold\_cv()}
+
+\subsection{Polynomial regression tuning}
+\ixch<example>{step\_poly()}%
+Several continuous variables in one \ixc<in R>{step\_poly()}\texttt{(..., degree = tune())} share \emph{one} tuned degree. Test metrics via a
+metric set:
+\begin{rcode}
+wage_metrics <- metric_set(rmse, rsq)  (*@\ixch<in R>{metric\_set()}@*)
+augment(poly_final_fit, new_data = wage_test) %>%  (*@\ixch<in R>{augment()}@*)
+  wage_metrics(wage, .pred)    # truth, estimate
+\end{rcode}
+\textbf{Act.~2.1} \emph{Compare fold vs.\ test RMSE/$R^2$. How on brand-new data?}\ixh<exam question>{testing error}\ {\color{keyc}\textbf{Ans.}}
+Slightly worse, as CV predicted: CV 39.3 (SE 1.35), $R^2$ 0.0912 (SE 0.0067) $\to$ test 41.5 / 0.0714: $+2.2<2$ SEs. Train 39.4 / 0.0904
+$\approx$ CV: honest but weak (off by $\approx$\$41k). The test set is a bit harder: every degree is $\approx2$ RMSE worse on it.
+\par\textbf{Act.~2.2} \emph{Test RMSE and $R^2$ with degree 10 instead of 3? Why?}\ixh<exam question>{flexibility}\ {\color{keyc}\textbf{Ans.}}
+More flexible (bias $\downarrow$, variance $\uparrow$): about the same or slightly worse; with $n=2248$ and one predictor, 7 extra coefficients add
+little variance. Checked for illustration only (choosing by test error = leakage):
+\begin{routput}
+degree  train RMSE (R2)   test RMSE (R2) (*@\ixh<R output>{RMSE}@*)
+  1     40.433 (.0406)    42.336 (.0326)
+  2     39.440 (.0872)    41.537 (.0693)
+  3     39.370 (.0904)    41.483 (.0714)
+  4     39.362 (.0908)    41.424 (.0738)
+ 10     39.280 (.0945)    41.432 (.0738)
+pred. at age 18/20/80: deg 3 57.0/66.7/101,
+                       deg 10 64.4/64.0/87.1
+\end{routput}
+
+\subsection{Pruned decision trees}
+\ixch<example>{rpart}%
+Engine = the package underlying the tidymodels call (``literally analogous to the engine of a car''); \ixc<in R>{rpart} chosen for
+\ixc<in R>{rpart.plot()}; others: \texttt{?decision\_tree}.
+\fig{\texttt{rpart.plot()} of the pruned tree: still deep, hard to read. Left branch splits on College Grad, \texttt{health\_ins} No, Married, Some
+College, age; right branch on age, \texttt{health\_ins}, \texttt{health} Very Good, \texttt{year}, Married. Leaves 74 (9\% of rows) to 217 (1\%).}
+\begin{routput}
+node), split, n, yval   (right branch; deviance dropped) (*@\ixh<R output>{terminal node}\ixch<R output>{rpart}@*)
+ 7) age>=-0.788 280 154.29
+  14) health_ins_X2..No>=0.415 50 132.79 *
+  15) health_ins_X2..No< 0.415 230 158.97
+   30) age>=0.940 66 143.03
+    60) health_X2....Very.Good< -0.466 22 124.18 *
+    61) health_X2....Very.Good>=-0.466 44 152.45 *
+   31) age< 0.940 164 165.38
+    62) year< -0.163 77 154.33 *
+    63) year>=-0.163 87 175.16
+     126) maritl_X2..Married< -0.414 18 148.12 *
+     127) maritl_X2..Married>=-0.414 69 182.22
+      254) age< -0.356 17 150.84 *
+      255) age>=-0.356 52 192.47
+       510) year>=0.825 30 174.80 *
+       511) year< 0.825 22 216.57 *
+\end{routput}
+\textbf{Act.~3.1} \emph{Keep \texttt{logwage}: what happens, why, does it make sense?}\ixh<exam question>{target leakage}\ {\color{keyc}\textbf{Ans.}}
+CV RMSE 4.06, $R^2$ 0.990 (cp 0.001; cp 0.00278: 5.06 / 0.985; cp 0.1: 14.1 / 0.881); test $R^2$ 0.993; every split is \texttt{logwage $<$ c}; importance
+3.79M vs.\ 0.33M for advanced degree. \texttt{wage = exp(logwage)} exactly; monotone, so a tree cuts wage into narrow bands (a leaf
+``\texttt{logwage} $\ge2.89$'' std.\ has mean 308); even \texttt{lm} gets $R^2$ 0.92. Unknown at prediction time: no.
+\par\textbf{Act.~3.2} \emph{Why prune? What if we don't?}\ixh<exam question>{cost-complexity pruning}\ {\color{keyc}\textbf{Ans.}} Unlimited trees:
+tiny leaves, very low bias, very high variance, memorize noise, unstable, unreadable. Demo, \texttt{min\_n = 2}:\ixh<example>{overfitting}
+\begin{routput}
+cp       leaves  train RMSE (R2)  test RMSE (R2)
+0           2043   8.92 (.953)    47.22 (.128)
+0.0001       974  11.61 (.921)    46.30 (.137)
+0.001        189  23.20 (.684)    41.39 (.193)
+0.00278       46  30.40 (.458)    37.70 (.256)
+0.01           7  34.94 (.283)    36.54 (.280)
+0.1            2  38.11 (.148)    39.86 (.143)
+CV RMSE: cp 0, min_n 2: 49.0; cp 0, min_n 20: 36.1;
+         lab's tree (cp .00278, default min_n): 34.6
+\end{routput}
+\textbf{Act.~3.3} \emph{A more useful predictor? Why?}\ixh<exam question>{variable importance}\ {\color{keyc}\textbf{Ans.}} Education
+(advanced degree): root split = largest RSS drop; 2nd split College Grad (124.1 vs.\ 98.2); Some College used 3 more times. Importance also
+married 130k, some college 51k, all others $<$40k (year, divorced, HS grad, health, race). Next: \texttt{health\_ins} (No: 92.3 vs.\ 120), age (6
+splits), married; race, \texttt{jobclass}, \texttt{health} add little.

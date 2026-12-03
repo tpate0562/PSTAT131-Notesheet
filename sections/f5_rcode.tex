@@ -1,0 +1,395 @@
+%% f5_rcode.tex -- DISTILLED (Part III): R code reference for the final.
+%% Sequel to d4_rcode.tex (Sec. 5), which covers split / recipe / spec / workflow / fit / predict /
+%% augment / yardstick. Built from code that actually ran (final/solutions/labs/code/lab4-8*.R,
+%% final/solutions/homework/code/hw4.R, hw5.R; printed output in work/tmp/solve_*/out.txt), the knitted
+%% lab output in final/notes/lab4..lab8, hw4, hw5, and practice final Q15, Q19, Q20.
+\section{R code reference for the final: resampling, tuning, new models}
+The basic pipeline (split, recipe, spec, workflow, fit, predict, augment, metrics) and the midterm models are in \S5; this
+section adds what the final needs. New packages: \ixc<definition>{tune} (fit inside resamples, then select),
+\ixc<definition>{dials} (parameter ranges and grids) and \ixc<definition>{rsample} resamples, all loaded by
+\texttt{library(tidymodels)}; load these yourself: \ixc<definition>{themis} (subsampling steps), \ixc<mention>{vip},
+\ixc<mention>{tidyclust}, \ixc<mention>{rpart.plot}. Engine packages that must be installed: \ixc<mention>{glmnet},
+\ixc<mention>{rpart}, \ixc<mention>{ranger}, \ixc<mention>{xgboost}, \ixc<mention>{kernlab}.%
+\ixh<main section>{hyperparameter tuning}\ixh<main section>{cross-validation}\ixh<main section>{grid search}\ixch<main section>{tune}\ixch<main section>{dials}\ixch<main section>{rsample}\ixh<main section>{R code}
+
+%======================================================================
+\subsection{The tuning pipeline, end to end}
+\begin{keybox}[3 ingredients, then 5 verbs \src{L4, L5, HW4}]
+\ixh<main section>{hyperparameter tuning}\ixch<main section>{tune\_grid()}%
+\ixc<definition>{tune\_grid()} needs (1) a \textbf{workflow} with arguments marked \ixc<definition>{tune()}, (2) an \textbf{rset} of resamples
+of the \emph{training} set (\ixc<in R>{vfold\_cv()}), (3) a \textbf{grid} tibble, one column per \texttt{tune()} argument. Then \textbf{tune}
+$\to$ \textbf{inspect} (\ixc<in R>{collect\_metrics()}, \ixc<in R>{autoplot()}, \ixc<in R>{show\_best()}) $\to$ \textbf{select}
+(\ixc<in R>{select\_best()} / \ixc<in R>{select\_by\_one\_std\_err()}) $\to$ \textbf{finalize} (\ixc<in R>{finalize\_workflow()}) $\to$
+\textbf{refit on all training rows, score the test set once} (\ixc<in R>{fit()} + \ixc<in R>{augment()}, or \ixc<in R>{last\_fit()}).
+\end{keybox}
+\textbf{Template} (elastic net, \texttt{abalone}, HW4 Q1--6; recipe shortened):
+\begin{rcode}
+library(tidymodels); library(glmnet)  # engine package
+set.seed(3435)                        # one seed, at the top
+ab_split <- initial_split(abalone, prop = 0.75, strata = age)
+ab_train <- training(ab_split)
+ab_test  <- testing(ab_split)
+ab_folds <- vfold_cv(ab_train, v = 5, strata = age) (*@\ixch<in R>{vfold\_cv()}\ixch<in R>{v}\ixch<in R>{strata}@*)
+ab_rec <- recipe(age ~ ., data = ab_train) %>%
+  step_dummy(all_nominal_predictors()) %>%
+  step_normalize(all_predictors())   # glmnet: must scale (*@\ixch<in R>{step\_normalize()}@*)
+en_spec <- linear_reg(penalty = tune(), mixture = tune()) %>% (*@\ixch<in R>{tune()}\ixch<in R>{penalty}\ixch<in R>{mixture}@*)
+  set_engine("glmnet") %>% set_mode("regression") (*@\ixch<in R>{glmnet}@*)
+en_wf <- workflow() %>% add_recipe(ab_rec) %>%
+  add_model(en_spec)
+en_grid <- grid_regular(penalty(), mixture(range = c(0, 1)), (*@\ixch<in R>{grid\_regular()}\ixch<in R>{penalty()}\ixch<in R>{mixture()}@*)
+                        levels = 10)          # 10 x 10 rows (*@\ixch<in R>{levels}@*)
+en_res <- tune_grid(en_wf, resamples = ab_folds, grid = en_grid, (*@\ixch<in R>{tune\_grid()}\ixch<in R>{resamples}\ixch<in R>{grid}@*)
+                    metrics = metric_set(rmse, rsq)) (*@\ixch<in R>{metrics}\ixch<in R>{metric\_set()}@*)
+collect_metrics(en_res)     # 1 row per candidate x metric (*@\ixch<in R>{collect\_metrics()}@*)
+autoplot(en_res)            # mean metric vs each parameter (*@\ixch<in R>{autoplot()}@*)
+show_best(en_res, metric = "rmse", n = 5) (*@\ixch<in R>{show\_best()}@*)
+best <- select_best(en_res, metric = "rmse") (*@\ixch<in R>{select\_best()}@*)
+best <- select_by_one_std_err(en_res, desc(penalty), (*@\ixch<in R>{select\_by\_one\_std\_err()}\ixch<in R>{desc()}@*)
+                              metric = "rmse")  # or 1-SE
+final_wf  <- finalize_workflow(en_wf, best)  # tune() -> values (*@\ixch<in R>{finalize\_workflow()}@*)
+final_fit <- fit(final_wf, data = ab_train)  # ALL training rows (*@\ixch<in R>{fit()}@*)
+augment(final_fit, new_data = ab_test) %>%   # test set, ONCE (*@\ixch<in R>{augment()}@*)
+  rmse(truth = age, estimate = .pred)        # HW4: 2.208
+# or fit + test in one call:
+final_lf <- last_fit(final_wf, split = ab_split) (*@\ixch<in R>{last\_fit()}@*)
+collect_metrics(final_lf)      # TEST metrics (.estimate)
+collect_predictions(final_lf)  # test rows: .pred, age, .row (*@\ixch<in R>{collect\_predictions()}@*)
+extract_workflow(final_lf)     # fitted wf, for predict() (*@\ixch<in R>{extract\_workflow()}@*)
+\end{rcode}
+
+{\footnotesize\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\leavevmode}p{0.33\linewidth} >{\raggedright\arraybackslash\leavevmode}X@{}}
+\toprule
+Call / argument & What it does\\\midrule
+\ixc<definition>{vfold\_cv()}\texttt{(data, v = 10, strata, repeats = 1)} & $k$-fold splits of the training set; \ixc<definition>{v} = ISLR's $k$; \ixc<definition>{strata} = outcome $\Rightarrow$ \ix<in R>{stratified cross-validation} (numeric: quartile bins)\\
+\ixc<definition>{tune()} & placeholder in model, engine or recipe-step args (\texttt{step\_poly(degree = tune())}); a workflow holding \texttt{tune()} cannot be \texttt{fit()}\\
+\ixc<definition>{grid\_regular()}\texttt{(..., levels = 3)} & one dials function per \texttt{tune()} arg; \ixc<definition>{levels} = values per parameter $\Rightarrow$ rows = product\\
+\ixc<definition>{tune\_grid()}\texttt{(object, resamples, ..., grid = 10, metrics, control)} & fits each grid row on each fold's analysis set, scores its assessment set. \ixc<definition>{grid} = tibble or integer (that many space-filling points); \ixc<definition>{metrics} default \texttt{rmse, rsq} / \texttt{accuracy, roc\_auc} (+\texttt{brier\_class} in new tune); \texttt{control = }\ixc<in R>{control\_grid()}\texttt{(verbose = TRUE, save\_pred = TRUE)}. A bare spec needs a preprocessor as 2nd arg\\
+\ixc<definition>{fit\_resamples()}\texttt{(wf, resamples)} & same, nothing to tune (\texttt{lm}/\texttt{glm} baselines, validation split)\\
+\ixc<definition>{collect\_metrics()}\texttt{(res, summarize = TRUE)} & mean over folds; \texttt{FALSE} $\to$ one row per fold (\texttt{id}, \texttt{.estimate})\\
+\ixc<definition>{show\_best()} / \ixc<definition>{select\_best()}\texttt{(res, metric)} & top \texttt{n = 5} rows / 1-row tibble of best values + \ixc<definition>{.config}; always name \texttt{metric}\\
+\ixc<definition>{select\_by\_one\_std\_err()} \texttt{(res, ..., metric)} & \ix<in R>{one-standard-error rule}: simplest candidate within 1 SE of the best; \texttt{...} = parameters simplest-first, \ixc<in R>{desc()}\texttt{(x)} if larger $x$ is simpler\\
+\ixc<definition>{finalize\_workflow()}\texttt{(wf, params)} & swaps \texttt{tune()} for the values of a 1-row tibble (columns named like the parameters)\\
+\ixc<definition>{last\_fit()}\texttt{(wf, split)} & fits the \emph{finalized} wf on \texttt{training(split)}, scores \texttt{testing(split)}; takes the \texttt{rsplit}. \ixc<definition>{collect\_predictions()} = its test predictions\\
+\bottomrule
+\end{tabularx}}
+
+\begin{topic}{Reading tuning output \src{HW4 Q4--5, L4 .html}}
+\begin{routput}
+# Tuning results          print(knn_reg_res), HW4, 5 folds
+# 5-fold cross-validation using stratification
+  splits             id    .metrics          .notes (*@\ixch<R output>{.metrics}\ixch<R output>{.notes}@*)
+1 <split [2504/627]> Fold1 <tibble [20 x 5]> <tibble [0 x 4]>
+2 <split [2505/626]> Fold2 <tibble [20 x 5]> <tibble [0 x 4]>
+\end{routput}
+One row per fold; \texttt{[2504/627]} = analysis/assessment rows; \ixc<interpretation>{.metrics} = the fold's score for every candidate
+($20 = 10$ values of $k\times2$ metrics); \ixc<interpretation>{.notes} = warnings/errors (0 rows = none; \ixc<in R>{collect\_notes()}).
+Nothing is fit to the whole training set yet.
+\begin{routput}
+> collect_metrics(tune_res)   # L4 .html, KNN, 10 folds
+  neighbors .metric  mean  n std_err .config (*@\ixch<R output>{std\_err}\ixch<R output>{.config}@*)
+1         1 rmse    4.59  10 0.400   Preprocessor1_Model01
+2         1 rsq     0.680 10 0.0473  Preprocessor1_Model01
+9         5 rmse    4.00  10 0.281   Preprocessor1_Model05
+19       10 rmse    3.92  10 0.251   Preprocessor1_Model10
+\end{routput}
+\begin{itemize}
+\item \ixc<interpretation>{.estimator} (column not shown): \texttt{standard} (regression), \texttt{binary}, \texttt{multiclass}, \ixc<interpretation>{hand\_till}
+  (multiclass AUC). \texttt{mean} = average of the \texttt{n} fold estimates = CV estimate of test performance; \texttt{n} = folds $\times$ repeats
+  (validation split: 1, \texttt{std\_err = NA}); \ixc<interpretation>{std\_err} = SD of fold estimates$/\sqrt n$; \ixc<interpretation>{.config} = candidate ID
+  (\texttt{Preprocessor1\_Model03}; tune $\ge$ 2.0: \texttt{pre0\_mod03\_post0}), for \texttt{filter(.config == best\$.config)}.
+\item Worked \src{HW4 Supp.\ A}: fold AUCs 0.828, 0.907, 0.808, 0.781, 0.863 $\Rightarrow$ mean $0.837$, SD $0.0491$, \texttt{std\_err} $=0.0491/\sqrt5=0.0219$.
+  Gaps smaller than about one \texttt{std\_err} are noise.
+\item \ixc<interpretation>{autoplot()}: y = \texttt{mean} per metric panel vs a parameter (log axis for penalty, learn\_rate, cost\_complexity, cost);
+  other parameters as colours/facets (L7: facets \ixc<mention>{min\_n}, colours \ixc<mention>{trees}).
+\end{itemize}
+\begin{routput}
+> select_by_one_std_err(tune_res, desc(neighbors),
++                       metric = "rmse")      # L4 .html
+  neighbors .metric  mean  n std_err .config  .best .bound (*@\ixch<R output>{.best}\ixch<R output>{.bound}@*)
+1        10 rmse    3.92  10   0.251 Prepr...  3.92   4.18
+\end{routput}
+\ixc<interpretation>{.best} = best mean; \ixc<interpretation>{.bound} $=$ \texttt{.best} $+$ its SE $=3.92+0.251=4.18$ (metric to maximize: $-$SE;
+L5 churn AUC $0.827-0.0116\approx0.815$). Keeps candidates inside the bound, sorts by \texttt{...}, returns the first. New tune prints only
+parameters + \texttt{.config}. L4 Act.\ 4 ($k=5..20$): \texttt{select\_best} $\to k=8$, one-SE $\to k=20$ (all within $3.73+0.316$).
+\end{topic}
+
+\begin{keybox}[Which direction is ``simpler'' (order of the ... arguments)]
+\ixh<choosing>{one-standard-error rule}
+\texttt{desc(neighbors)} (large $k$ smoother) $\cdot$ \texttt{desc(penalty)} (more shrinkage) $\cdot$ \texttt{desc(mixture)} (more lasso zeros)
+$\cdot$ \texttt{degree} $\cdot$ \texttt{desc(cost\_complexity)} (more pruning) $\cdot$ \texttt{tree\_depth} $\cdot$ \texttt{desc(min\_n)} $\cdot$
+\texttt{mtry} (HW5: \texttt{mtry, desc(min\_n)}) $\cdot$ \texttt{cost} (small = wide margin) $\cdot$ \texttt{num\_clusters}. First listed = first sort key.
+\end{keybox}
+
+\begin{keybox}[Counting model fits]
+\ixh<formula>{grid search}
+Fits $=$ grid rows $\times$ folds ($\times$ repeats), $+1$ final fit; an untuned model counts 1. HW4: $5\times(10\text{ KNN}+1\text{ lm}+100\text{ EN})=555$;
+L7: $5^3=125\times5=625$; HW5 RF: $8^3=512\times5=2560$; PF Q15: $4\cdot5\cdot3=60$ combinations, $\times5$ folds $=300$ boosted trees.
+(tune's submodel trick runs fewer engine calls, e.g.\ one glmnet path per \texttt{mixture}; count the conceptual models.)
+\end{keybox}
+
+%======================================================================
+\subsection{rsample: resampling functions}
+{\footnotesize\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\leavevmode}p{0.31\linewidth} >{\raggedright\arraybackslash\leavevmode}X@{}}
+\toprule
+\ixch<main section>{rsample}\ixh<main section>{resampling}Function & Gives / notes\\\midrule
+\ixc<definition>{vfold\_cv()}\texttt{(train, v, strata)} & \ix<in R>{k-fold cross-validation}, \texttt{v} splits; L4: 272 rows, \texttt{v = 10} $\to$ \texttt{<split [244/28]>} (2 folds), \texttt{[245/27]} (8)\\
+\ixc<definition>{loo\_cv()}\texttt{(train)} & \ix<in R>{leave-one-out cross-validation (LOOCV)}, $n$ splits \texttt{[n-1/1]}; \textbf{not supported} by \texttt{tune\_grid()}/\texttt{fit\_resamples()} (error) $\to$ \texttt{vfold\_cv(v = nrow(train))}\\
+\ixc<definition>{validation\_split()} \texttt{(train, prop = 0.75, strata)} & \ix<in R>{validation set approach}: 1 split, so \texttt{n = 1}, \texttt{std\_err = NA} (L4: lm RMSE 4.56, 5-NN 3.31). Deprecated (rsample $\ge$ 1.2): \texttt{initial\_validation\_split()} + \texttt{validation\_set()}\\
+\ixc<definition>{bootstraps()}\texttt{(data, times = 25, strata)} & \ix<in R>{bootstrap}: $n$ rows drawn with replacement; assessment = out-of-bag rows ($\approx$36.8\%, \texttt{<split [392/150]>}). By hand (HW5 Ex11): \texttt{replicate(1000, mean(sample(x, replace = TRUE)))}, 99\% CI \texttt{quantile(b, c(.005, .995))} $=0.371$--$0.467$\\
+\ixc<definition>{analysis()}, \ixc<definition>{assessment()} & fitting / held-out rows of one split (\texttt{folds\$splits[[1]]})\\
+\bottomrule
+\end{tabularx}}
+\begin{rcode}
+boot_fn <- function(split)       # L4: bootstrap SE of lm coefs
+  linear_reg() %>% fit(mpg ~ horsepower, (*@\ixch<in R>{analysis()}@*)
+                       data = analysis(split)) %>% tidy()
+bootstraps(Auto, times = 25) %>% (*@\ixch<in R>{bootstraps()}@*)
+  mutate(models = map(splits, boot_fn)) %>% unnest(models) %>% (*@\ixch<in R>{map()}\ixch<in R>{unnest()}@*)
+  group_by(term) %>% summarise(mean = mean(estimate),
+                               sd = sd(estimate))
+\end{rcode}
+\begin{routput}
+  term          mean      sd    # sd = bootstrap SE (.html);
+1 (Intercept) 40.2   0.849      # lm's formula SEs (~0.7,
+2 horsepower  -0.160 0.00715    # 0.0065) are smaller
+\end{routput}
+
+%======================================================================
+\subsection{dials: parameter ranges and grids}
+Every \texttt{range} is on the \textbf{transformed} scale: \texttt{penalty(range = c(-2, 3))} $=10^{-2}$ to $10^{3}$.\ixch<main section>{dials}\\[1pt]
+{\footnotesize\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\leavevmode}p{0.24\linewidth} >{\raggedright\arraybackslash\leavevmode}p{0.23\linewidth} >{\raggedright\arraybackslash\leavevmode}X@{}}
+\toprule
+Function & Default range & Used in the course\\\midrule
+\ixc<definition>{penalty()} & $10^{-10}$--$1$ (log10 \texttt{c(-10, 0)}) & levels 10: 1e-10, 1.29e-9, \dots, 1 (HW4); raw units with \texttt{trans = }\ixc<in R>{identity\_trans()} (new dials \texttt{transform =}): L5 \texttt{c(0, 1)}, HW5 \texttt{c(0.01, 3)}\\
+\ixc<definition>{mixture()} & 0--1 & 0 ridge, 1 lasso; steps of $\frac19$ with levels 10\\
+\ixc<definition>{neighbors()} & 1--10 & \texttt{c(1, 10)}, \texttt{c(5, 20)} (L4)\\
+\ixc<definition>{mtry()} & 1--\texttt{?} (unknown) & \textbf{must} set \texttt{c(1, p)}; integers: \texttt{c(1, 6)}, levels 5 $\to$ 1 2 3 4 6\\
+\ixc<definition>{trees()} & 1--2000 & \texttt{c(200, 600)} L7, \texttt{c(100, 800)} HW5\\
+\ixc<definition>{min\_n()} & 2--40 & \texttt{c(10, 20)} L7, \texttt{c(2, 37)} HW5\\
+\ixc<definition>{tree\_depth()} & 1--15 & PF Q15\\
+\ixc<definition>{learn\_rate()} & $10^{-10}$--$10^{-1}$ (log10) & \texttt{c(-10, -1)}, levels 5 $\to$ 1e-10, 1.78e-8, 3.16e-6, 5.62e-4, 0.1 (L7)\\
+\ixc<definition>{cost\_complexity()} & $10^{-10}$--$10^{-1}$ (log10) & \texttt{c(-3, -1)} $\to$ 0.001, 0.00167, \dots, 0.1 (L6)\\
+\ixc<definition>{degree()} & 1--3 & \texttt{c(1, 10)}, levels 10 $\to$ 1:10 for \texttt{step\_poly} (L6)\\
+\ixc<definition>{cost()} & $2^{-10}$--$2^{5}$ (log2) & levels 5 $\to$ 0.00098, 0.013, 0.177, 2.38, 32 (L8)\\
+\ixc<definition>{rbf\_sigma()} & $10^{-10}$--$1$ (log10) & not tuned in L8 (kernlab estimates $\sigma$)\\
+\ixc<definition>{num\_clusters()} & 1--10 & levels 10 $\to$ $K=1..10$ (L8)\\
+\bottomrule
+\end{tabularx}}
+Other grids \src{L5 Act.\ 2}: \texttt{levels = c(penalty = 20, mixture = 5)} (100 rows); \ixc<in R>{grid\_random()}\texttt{(..., size = 100)};
+\ixc<in R>{grid\_space\_filling()}\texttt{(..., size = 10)} (replaces \texttt{grid\_latin\_hypercube()}, \texttt{grid\_max\_entropy()}; even coverage of each axis);
+a hand-made \texttt{tibble(penalty = c(0, 1, 10))}. Regular grids grow as levels$^p$, so use random/space-filling grids for many parameters.
+
+%======================================================================
+\subsection{Model-spec catalogue (post-midterm models)}
+{\footnotesize\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\leavevmode}p{0.30\linewidth} >{\raggedright\arraybackslash\leavevmode}X@{}}
+\toprule
+\ixch<main section>{parsnip}Spec (engine) & Tunable arguments (effect of increasing) / notes\\\midrule
+\ixc<in R>{linear\_reg()}, \ixc<in R>{logistic\_reg()}, \ixc<in R>{multinom\_reg()} ($>$2 classes), \texttt{"glmnet"} & \ixc<definition>{penalty} $=\lambda\ge0$ ($\uparrow$ more shrinkage); \ixc<definition>{mixture} $=\alpha$: 0 \ix<in R>{ridge regression}, 1 \ix<in R>{lasso}, between = \ix<in R>{elastic net} (no ridge function). Normalize\\
+\ixc<in R>{decision\_tree()}, \texttt{"rpart"} & \ixc<definition>{cost\_complexity} $=\alpha$ of \ix<in R>{cost-complexity pruning} ($\uparrow$ smaller tree); \ixc<definition>{tree\_depth} = max depth ($\uparrow$ more flexible); \ixc<definition>{min\_n} = min.\ rows in a node to split it ($\uparrow$ smaller tree)\\
+\ixc<in R>{rand\_forest()}, \texttt{"ranger"} (default) & \ixc<definition>{mtry} = predictors tried per split ($=p\Rightarrow$ \ix<in R>{bagging}); \ixc<definition>{trees} $=B$ (more never overfits); \texttt{min\_n}. \texttt{set\_engine("ranger", }\ixc<in R>{importance}\texttt{ = "impurity")} for \ixc<in R>{vip()}\\
+\ixc<in R>{boost\_tree()}, \texttt{"xgboost"} (default) & \ixc<definition>{learn\_rate} = shrinkage $\lambda$ (small needs many trees); \texttt{trees} $=B$ (\emph{can} overfit); \texttt{tree\_depth} $=d$; \texttt{mtry}, \texttt{min\_n}. Stores importance (gain) by default\\
+\ixc<in R>{svm\_linear()}, \ixc<in R>{svm\_poly()}, \ixc<in R>{svm\_rbf()}, \texttt{"kernlab"} & \ixc<definition>{cost} = penalty per margin violation ($\uparrow$ narrower margin, fewer support vectors, low bias/high variance; \emph{opposite} of ISLR's budget $C$); \ixc<definition>{degree} (\texttt{svm\_poly}; 1 = linear kernel, L8); \ixc<definition>{rbf\_sigma} ($\uparrow$ wigglier). Set mode; normalize. \texttt{svm\_linear()} defaults to engine \texttt{LiblineaR} (no probabilities)\\
+\ixc<in R>{nearest\_neighbor()}, \texttt{"kknn"} & \ixc<definition>{neighbors} $=k$ ($\uparrow$ smoother); tuned in L4, HW4\\
+\ixc<in R>{k\_means()} (\ixc<in R>{tidyclust}, \texttt{"stats"}) & \ixc<definition>{num\_clusters} $=K$; tuned by \ixc<in R>{tune\_cluster()}; recipe has no outcome\\
+\bottomrule
+\end{tabularx}}
+
+\textbf{Trees} \src{L6} (\texttt{rec\_tree} drops \texttt{region}, \texttt{logwage}):
+\begin{rcode}
+tree_spec <- decision_tree(cost_complexity = tune()) %>% (*@\ixch<in R>{decision\_tree()}\ixch<in R>{cost\_complexity}@*)
+  set_engine("rpart") %>% set_mode("regression") (*@\ixch<in R>{rpart}@*)
+tree_wf <- workflow() %>% add_model(tree_spec) %>%
+  add_recipe(rec_tree)
+tree_grid <- grid_regular(cost_complexity(range = c(-3, -1)), (*@\ixch<in R>{cost\_complexity()}@*)
+                          levels = 10)
+tree_res <- tune_grid(tree_wf, resamples = wage_folds,
+                      grid = tree_grid)
+best_cp <- select_best(tree_res, metric = "rmse") # cp .00278
+tree_fit <- finalize_workflow(tree_wf, best_cp) %>%
+  fit(wage_train)
+tree_fit %>% extract_fit_engine() %>% rpart.plot() (*@\ixch<in R>{extract\_fit\_engine()}\ixch<in R>{rpart.plot()}@*)
+extract_fit_engine(tree_fit)$variable.importance
+\end{rcode}
+\begin{routput}
+n= 2248            node), split, n, deviance, yval; * = leaf
+1) root 2248 3830675.00 111.40
+  2) education_X5..Advanced.Degree< 1.005 1921 2378029 104.86
+  3) education_X5..Advanced.Degree>=1.005  327  886548 149.87
+    6) age< -0.788 47 31934.32 123.49 *
+\end{routput}
+Node $m$ has children $2m$, $2m+1$; \texttt{n} = rows; \texttt{deviance} = RSS (root = TSS); \texttt{yval} = node mean (class for classification);
+cut points are on the \emph{normalized} scale (1.005 separates dummy 0 from 1). \ixc<definition>{extract\_fit\_engine()} = raw engine object (rpart, ranger,
+ksvm) for engine plots/prints; \ixc<comparison>{extract\_fit\_parsnip()} = parsnip wrapper for \texttt{tidy()}, \texttt{vip()}.
+
+\textbf{Random forest and boosting} \src{L7, HW5}:
+\begin{rcode}
+rf_spec <- rand_forest(mtry = tune(), trees = tune(), (*@\ixch<in R>{rand\_forest()}\ixch<in R>{mtry}\ixch<in R>{trees}@*)
+                       min_n = tune()) %>% (*@\ixch<in R>{min\_n}@*)
+  set_engine("ranger", importance = "impurity") %>% (*@\ixch<in R>{ranger}\ixch<in R>{importance}@*)
+  set_mode("regression")
+rf_grid <- grid_regular(mtry(range = c(1, 6)), (*@\ixch<in R>{mtry()}@*)
+  trees(range = c(200, 600)), min_n(range = c(10, 20)), (*@\ixch<in R>{trees()}\ixch<in R>{min\_n()}@*)
+  levels = 5)                                # 125 rows
+bt_spec <- boost_tree(mtry = tune(), trees = tune(), (*@\ixch<in R>{boost\_tree()}@*)
+                      learn_rate = tune()) %>% (*@\ixch<in R>{learn\_rate}@*)
+  set_engine("xgboost") %>% set_mode("classification") (*@\ixch<in R>{xgboost}@*)
+set.seed(3435)                  # ranger/xgboost are random
+final_rf <- finalize_workflow(rf_wf, best_rf) %>%
+  fit(wage_train)
+final_rf %>% extract_fit_parsnip() %>% vip()  # bar chart (*@\ixch<in R>{vip()}\ixch<in R>{extract\_fit\_parsnip()}@*)
+final_rf %>% extract_fit_parsnip() %>% vip::vi() # tibble (*@\ixch<in R>{vi()}@*)
+\end{rcode}
+\begin{routput}
+> show_best(tune_reg, metric = "rmse", n = 1)  # L7 wage RF
+  mtry trees min_n .metric .estimator mean n std_err
+1    4   600    20 rmse    standard   33.7 5    1.06
+> show_best(tune_class, metric = "roc_auc", n = 1)
+1    2   200    10 roc_auc hand_till  1.00 5 0.000152
+\end{routput}
+L7: RF \texttt{mtry} matters most (wage best 3--4), \texttt{trees} curves overlap; boosting \texttt{learn\_rate} dominates (1e-10 to 3e-6: RMSE $\approx$117,
+penguin AUC 0.5, the model never leaves its start; 0.1 best). Impurity \ix<interpretation>{variable importance} (total RSS/Gini drop from splits on a
+variable): wage = advanced degree, age, health insurance; HW5 \texttt{vi()}: attack 31.2, speed 29.2, sp\_atk 27.8, \dots
+
+\textbf{SVM} \src{L8} (predict \texttt{sex}; folds stratified on species):
+\begin{rcode}
+svm_rec <- recipe(sex ~ bill_length_mm + body_mass_g,
+                  data = penguin_train) %>%
+  step_normalize(all_predictors())   # distance-based: scale
+svm_lin <- svm_poly(degree = 1, cost = tune()) %>% # linear (*@\ixch<in R>{svm\_poly()}\ixch<in R>{degree}\ixch<in R>{cost}@*)
+  set_mode("classification") %>% set_engine("kernlab") (*@\ixch<in R>{kernlab}@*)
+svm_rad <- svm_rbf(cost = tune()) %>%   # rbf_sigma: estimated (*@\ixch<in R>{svm\_rbf()}\ixch<in R>{rbf\_sigma}@*)
+  set_mode("classification") %>% set_engine("kernlab")
+svm_wf <- workflow(svm_rec, svm_rad)    # = add_recipe/add_model
+svm_res <- tune_grid(svm_wf, resamples = penguin_folds,
+             grid = grid_regular(cost(), levels = 5)) # NAMED (*@\ixch<in R>{cost()}@*)
+svm_fit <- finalize_workflow(svm_wf,
+             select_best(svm_res, metric = "roc_auc")) %>%
+  fit(penguin_train)
+svm_fit %>% extract_fit_engine() %>% plot()  # 2-D boundary
+augment(svm_fit, penguin_test) %>%
+  roc_auc(sex, .pred_female)                 # .html: 0.915
+\end{rcode}
+L8: linear kernel CV AUC $\approx$0.745 (sexes interleave across species); radial $\approx$0.93; tiny \texttt{cost}: accuracy 0.42 (one class) yet AUC 0.91
+(AUC ranks, accuracy needs the cut); large cost: AUC 0.89 (overfit). Plot: filled contours of the decision value, 0-contour = boundary, filled symbols
+= \ix<interpretation>{support vector}s, axes in SD units.
+
+\textbf{k-means with tidyclust} \src{L8}:
+\begin{rcode}
+library(tidyclust)
+km_spec <- k_means(num_clusters = tune())   # stats::kmeans() (*@\ixch<in R>{k\_means()}\ixch<in R>{num\_clusters}\ixch<in R>{tidyclust}@*)
+km_rec  <- recipe(~ body_mass_g + bill_length_mm,  # no outcome
+                  data = penguin_train) %>%
+  step_normalize(all_predictors())          # lab omitted this
+km_wf  <- workflow(km_rec, km_spec)
+km_res <- tune_cluster(km_wf, resamples = penguin_folds, (*@\ixch<in R>{tune\_cluster()}@*)
+  grid = tibble(num_clusters = 1:10),
+  metrics = cluster_metric_set(sse_within_total, (*@\ixch<in R>{cluster\_metric\_set()}\ixch<in R>{sse\_within\_total}@*)
+                               sse_total, sse_ratio)) (*@\ixch<in R>{sse\_total}\ixch<in R>{sse\_ratio}@*)
+collect_metrics(km_res) %>% filter(.metric == "sse_ratio")
+set.seed(3435)                              # random starts
+km3 <- finalize_workflow(km_wf, tibble(num_clusters = 3)) %>%
+  fit(penguin_train)
+extract_centroids(km3)           # .cluster + feature means (*@\ixch<in R>{extract\_centroids()}@*)
+extract_cluster_assignment(km3)  # .cluster of each train row (*@\ixch<in R>{extract\_cluster\_assignment()}@*)
+predict(km3, new_data = penguin_test)  # .pred_cluster (*@\ixch<in R>{.pred\_cluster}@*)
+\end{rcode}
+\begin{routput}
+  .cluster  body_mass_g bill_length_mm  # lab recipe, UNSCALED:
+1 Cluster_1       3473.          41.16  # 3 body-mass bands,
+2 Cluster_2       4322.          44.22  # species purity 0.65
+3 Cluster_3       5447.          49.26  # (0.82 normalized)
+\end{routput}
+\ixc<definition>{sse\_within\_total} = WSS (\ix<mention>{within-cluster variation}, minimized by k-means); \ixc<definition>{sse\_total} = TSS (same for every $K$);
+\ixc<definition>{sse\_ratio} = WSS/TSS, falls with $K$ (1, 0.288, 0.137, 0.080, \dots): pick the elbow of the \ix<in R>{scree plot} ($K=3$; lab: 2--4). Scored on
+assessment folds; \texttt{predict()} assigns the nearest centroid.
+
+%======================================================================
+\subsection{New recipe steps}
+\begin{rcode}
+library(themis) (*@\ixh<in R>{class imbalance}@*)
+churn_rec <- recipe(churn ~ ., data = mlc_train) %>%
+  step_dummy(all_nominal_predictors()) %>%
+  step_normalize(all_predictors()) %>%
+  step_upsample(churn, over_ratio = 1) (*@\ixch<in R>{step\_upsample()}\ixch<in R>{over\_ratio}\ixch<in R>{themis}@*)
+# step_downsample(churn, under_ratio = 1) (*@\ixch<in R>{step\_downsample()}\ixch<in R>{under\_ratio}@*)
+rec_poly <- recipe(wage ~ age, data = wage_train) %>%
+  step_poly(age, degree = tune())     # tune a recipe arg (*@\ixch<in R>{step\_poly()}\ixch<in R>{degree}@*)
+step_pca(hits, hm_run, runs, rbi, walks, num_comp = 1, (*@\ixch<in R>{step\_pca()}\ixch<in R>{num\_comp}@*)
+         prefix = "first_pc")         # L5
+\end{rcode}
+\begin{itemize}
+\item \ixc<definition>{step\_upsample()} = \ix<in R>{up-sampling} (copy minority rows); \ixc<definition>{over\_ratio} = target minority:majority (L5 demo 0.5: yes
+  530 $\to$ 1609 vs no 3219). \ixc<definition>{step\_downsample()} = \ix<in R>{down-sampling}; \ixc<definition>{under\_ratio} = majority:minority cap (1: all
+  classes cut to the minority count).
+\item Both default to \ixc<definition>{skip}\texttt{ = TRUE}: run only when the recipe is prepped on training/analysis rows (inside each fold), never on
+  assessment/test rows. \texttt{bake(new\_data = NULL)} shows the upsampled training set (HW4: 239/384 $\to$ 384/384).
+\item \ixc<definition>{step\_poly()}\texttt{(age, degree = tune())} + \texttt{degree(range = c(1, 10))}: \ix<in R>{polynomial regression} degree by CV (L6: best 3,
+  one-SE 1). \ixc<definition>{step\_pca()}: correlated columns $\to$ \ixc<definition>{num\_comp} principal components (L5). \texttt{step\_rm()}: drop leaky/constant columns.
+\end{itemize}
+
+%======================================================================
+\subsection{Multiclass metrics, saving results, parallel tuning}
+\begin{rcode}
+res <- augment(final_bt, penguin_test) # .pred_<level> cols (*@\ixh<in R>{AUC}@*)
+roc_auc(res, truth = species, .pred_Adelie:.pred_Gentoo) (*@\ixch<in R>{roc\_auc()}\ixch<in R>{hand\_till}@*)
+roc_auc(res, truth = type_1, all_of(prob_cols), (*@\ixch<in R>{estimator}@*)
+        estimator = "macro")                      # HW5
+roc_curve(res, truth = species, .pred_Adelie:.pred_Gentoo) %>%
+  autoplot()                            # one curve per class
+conf_mat(res, truth = species, estimate = .pred_class) %>%
+  autoplot(type = "heatmap")
+\end{rcode}
+\begin{routput}
+  .metric  .estimator     .estimate  # HW5 RF, test, 7 classes
+1 roc_auc  hand_till          0.696  # default: pairwise AUC
+1 roc_auc  macro              0.703  # mean one-vs-all AUC
+1 roc_auc  macro_weighted     0.691  # weighted by class size
+1 accuracy multiclass         0.427  # no-information rate .415
+\end{routput}
+Pass \emph{all} probability columns (\texttt{.pred\_Adelie:.pred\_Gentoo}); multiclass \texttt{.pred\_class} = argmax probability (no 0.5 cut).
+\begin{rcode}
+tune_reg <- tune_grid(rf_wf, resamples = wage_folds,
+                      grid = rf_grid)       # chunk eval=FALSE
+save(tune_reg, file = "tune_reg.rda")       # L7 (*@\ixch<in R>{save()}@*)
+load("tune_reg.rda")         # recreates object tune_reg (*@\ixch<in R>{load()}@*)
+saveRDS(rf_tune, "rf_tune.rds")                     # HW5 (*@\ixch<in R>{saveRDS()}@*)
+rf_tune <- readRDS("rf_tune.rds")    # you assign the name (*@\ixch<in R>{readRDS()}@*)
+library(future); plan(multisession, workers = 6) # parallel (*@\ixch<in R>{plan()}\ixch<in R>{future}@*)
+plan(sequential)                     # back to one core
+\end{rcode}
+
+%======================================================================
+\subsection{Common bugs / exam traps (final)}
+\begin{trap}[Spot-the-bug checklist (final)]
+\ixh<pitfall>{data leakage}\ixh<pitfall>{hyperparameter tuning}%
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{Unnamed grid silently ignored}: \texttt{tune\_grid(wf, folds, my\_grid)} / \texttt{tune\_cluster(wf, folds, my\_grid)} put \texttt{my\_grid} in
+  \texttt{...} (warning ``The \texttt{...} are not used''); the default 10-point space-filling grid runs instead (L8: 10 irregular costs, no $K=6$).
+  Write \ixc<pitfall>{grid}\texttt{ = my\_grid}. A grid column for a parameter not marked \texttt{tune()} is an error (L8 \texttt{degree} column, \texttt{degree = 1} fixed).
+\item \textbf{No \ixc<pitfall>{tune()}, nothing tuned} \src{PF Q19}: every value in the spec is fixed,
+  \texttt{decision\_tree(cost\_complexity = 0.01, tree\_depth = 8, min\_n = 10)}, so \texttt{tune\_grid()} warns ``No tuning parameters have been detected'' and just resamples that one tree; \texttt{tune\_grid(tree\_spec, resamples = folds)}
+  even errors (bare spec, no preprocessor). Fix: \texttt{= tune()} for each, a workflow, a named \texttt{grid}.
+\item \textbf{Forgetting \ixc<pitfall>{strata}} \src{PF Q20}: with 9{,}720 no and 280 yes, write
+  \texttt{vfold\_cv(train\_data, v = 10, strata = default)}, giving about 28 ``yes'' (2.8\%) in every assessment fold instead of a random number, so fold metrics are comparable and stable (\ix<dealing with>{stratified cross-validation}).
+\item \textbf{Tuning/choosing on the test set} = data leakage. Test once, after selection; to try $k=11$ widen the grid and redo CV \src{L4}. L5 scored churn
+  on \texttt{mlc\_train}: a training AUC, not test.
+\item \textbf{Order}: \texttt{fit()}/\ixc<pitfall>{last\_fit()} on a workflow still holding \texttt{tune()} errors, so \ixc<pitfall>{finalize\_workflow()} first;
+  \texttt{last\_fit()} takes \texttt{ab\_split}, not \texttt{ab\_test}.
+\item \textbf{\texttt{penalty = 0} is not OLS in glmnet} (ridge): predictions use $s=$\,penalty clamped to the smallest $\lambda$ of glmnet's path, and the ridge path
+  stops high ($\approx$27.7 Hitters, 0.20 abalone), so ``penalty 0'' ridge still shrinks; the ridge column is flat across small penalties \src{L5, HW4}.
+\item \textbf{\ixc<pitfall>{penalty()} is log10}: \texttt{range = c(0, 1)} means 1 to 10 unless \texttt{trans = identity\_trans()}; \texttt{autoplot()} drops
+  \texttt{penalty = 0} on its log axis (``infinite values'').
+\item \textbf{Backwards one-SE sort} \src{L5}: the call \texttt{select\_by\_one\_std\_err(res, penalty, mixture)} returns the \emph{least} regularized model; write
+  \texttt{desc(penalty), desc(mixture)}. \texttt{select\_best()} without \texttt{metric =} uses the first metric (warning).
+\item \textbf{\ixc<pitfall>{mtry} above the number of predictors}: parsnip caps it (``20 columns were requested but there were 2 predictors''). Count columns after
+  \texttt{step\_dummy}: HW5 has 8 variables but 12 columns, so \texttt{mtry = 8} is not bagging.
+\item \textbf{Scaling}: \texttt{step\_normalize()} is required for KNN, SVM, k-means, glmnet (distances/penalty depend on units; unscaled L8 k-means split on grams);
+  trees, RF, boosting are scale-invariant (normalizing is harmless).
+\item \textbf{Upsampling outside the recipe} (before \texttt{vfold\_cv()}) copies rows into assessment folds: optimistic CV. Keep \texttt{step\_upsample()} in
+  the recipe, \texttt{skip = TRUE}.
+\item \textbf{Misc.}: once \texttt{metrics =} is given only those are computed (MAE needs \texttt{metric\_set(rmse, rsq, mae)}); \texttt{vip()} on ranger needs
+  \texttt{importance = "impurity"}; \texttt{set.seed()} before \texttt{vfold\_cv()}, \texttt{bootstraps()} and RF/boosting/k-means fits;
+  \ixc<pitfall>{loo\_cv()} does not work with tune.
+\end{itemize}
+\end{trap}

@@ -1,0 +1,129 @@
+%% raw_s7.tex -- Slide Set 7 (Unsupervised learning: k-means, hierarchical clustering, PCA; 70 slides).
+%% Raw transcription, trimmed + compressed: only material not already in Part III
+%% (f4_unsupervised, figs_unsupervised F57-F64, f6_exam) is kept.
+\section{Slide Set 7 --- Unsupervised learning: $k$-means, hierarchical clustering, PCA}
+\ixh<example>{unsupervised learning}
+{\color{figgray}\itshape [Covered in Part III, omitted: S7.1, 4--8, 10--11, 13--15, 17, 19, 21, 23--37, 39--40, 44--54, 60--63, 70.]}
+
+\subsection{$k$-means clustering}
+
+%% ---------------------------------------------------------------- S7.2
+\slide{7}{2}{The (supervised) road so far}
+\ixh<mention>{supervised learning}
+\textbf{Methods.} \emph{Non-parametric}\ixh<example>{non-parametric model}: KNN regression, KNN classifier, decision trees, bagging,
+random forests, boosting trees. \emph{Parametric}\ixh<example>{parametric model}: linear regression (least squares), logistic
+regression, LDA/QDA; extensions: subset selection, regularization methods, generalized additive model.
+\textbf{Evaluation}: training/test, bias-variance tradeoff, cross-validation, bootstrap. (Blue = regression, red = classification,
+magenta = both.)
+
+%% ---------------------------------------------------------------- S7.3
+\slide{7}{3}{Supervised vs.\ unsupervised [same data, two views]}
+\fig{$x_1$ ($-2.5$ to 7.5) vs.\ $x_2$ (0 to 9). Supervised: label vector (red, green, red, \dots, blue) $+$ feature rows
+$(0.5,0.5)$, $(2.5,-0.5)$, $(-2.4,-2.2)$, \dots, $(5.0,5.7)$; blue = upper-right cloud ($x_2\approx3.5$--8.5), red and green overlap in
+the lower-left cloud. Unsupervised: same points all black, feature rows only.}
+
+%% ---------------------------------------------------------------- S7.9, 18
+\slide{7}{9, 18}{$k$-means clustering [$K=2,3,4$; S7.18 repeats it]}
+\ixh<example>{k-means clustering}
+\fig{same $\approx150$ points: a compact upper group and a wide lower cloud. $K=2$: upper vs.\ lower. $K=3$: upper; lower cloud
+split left/right. $K=4$: upper; lower split left/right; 4th cluster (orange) = a few scattered points in the gap and at the top of the
+lower cloud.}
+
+%% ---------------------------------------------------------------- S7.12
+\slide{7}{12}{[Objective in centroid form]}
+\ixh<formula>{within-cluster variation}
+{\color{figgray}\itshape [note: $\frac{1}{|C_k|}\sum_{i,i'\in C_k}\sum_j(x_{ij}-x_{i'j})^2=2\sum_{i\in C_k}\sum_j(x_{ij}-\bar x_{kj})^2$ holds with
+$\sum_{i,i'}$ over \emph{ordered} pairs (each pair counted twice). Check, 2 points at distance $d$: $\frac12(d^2+d^2)=d^2=2\cdot2(d/2)^2$.]}
+
+%% ---------------------------------------------------------------- S7.16
+\slide{7}{16}{Initial cluster assignment}
+\ixh<example>{local optimum}
+\fig{the bad runs: 320.9 = upper group split top/bottom (orange/green), whole lower cloud one cluster (pink); 310.9 = upper group
+split left/right, lower cloud one cluster. Every 235.8 run = upper group $+$ lower cloud split left/right.}
+
+\subsection{Hierarchical clustering}
+
+%% ---------------------------------------------------------------- S7.20, 38
+\slide{7}{20, 38}{[45-leaf dendrogram; toy A--F; cutting]}
+\ixh<example>{dendrogram}
+\fig{height axis 0--10: root fusion $\approx10.6$; right branch fuses at $\approx6.9$; below that fusions at $\approx4.0$ (left
+branch), $\approx4.0$, 3.7 and 2.9 (right); most leaf fusions $<2$. So a cut at 9 (between 6.9 and 10.6) $\to$ 2 clusters, at 5
+(between 4.0 and 6.9) $\to$ 3 (S7.38). Toy plane: A, B close (upper left), C middle, D upper right, E, F close (lower right).}
+
+%% ---------------------------------------------------------------- S7.22
+\slide{7}{22}{An example [$n=9$, $p=2$]}
+\ixh<example>{agglomerative clustering}
+\fig{approximate $(X_1,X_2)$: 1 $(-0.6,-1.0)$, 2 $(0.0,-0.83)$, 3 $(-1.5,-0.35)$, 4 $(-1.35,-1.55)$, 5 $(1.17,-0.27)$,
+6 $(-0.93,-1.15)$, 7 $(1.32,0.0)$, 8 $(0.62,-0.23)$, 9 $(-0.05,0.88)$; start $\{1\},\dots,\{9\}$.}
+
+%% ---------------------------------------------------------------- S7.41-43
+\slide{7}{41--43}{Single / complete / average linkage [ISLR Table 12.3 text]}
+\ixh<definition>{single linkage}\ixh<definition>{complete linkage}\ixh<definition>{average linkage}
+\emph{Minimal} / \emph{maximal} / \emph{mean} intercluster dissimilarity: compute all pairwise dissimilarities between the
+observations in cluster A and in cluster B; record the smallest / largest / average.
+\fig{two groups (blue lower left, red upper right): single = one segment joining the closest blue--red pair; complete = one
+segment joining the farthest pair; average = segments from one red point to every blue point.}
+
+\subsection{Principal component analysis}
+
+%% ---------------------------------------------------------------- S7.55-56
+\slide{7}{55--56}{Visualizing PCs}
+\ixh<example>{principal component}
+\fig{S7.55: correlated centered cloud ($-3$ to 3); a candidate line (here horizontal) through the mean (open circle), red segments from
+each point to its projection; magenta marks at $\approx45^\circ$ = max-variance (PC1) direction; the horizontal line gives less spread of
+projections. S7.56: $X_1$ vs.\ $X_2$ ($-5$ to 5) with two perpendicular red lines (PC1 slope $\approx0.75$, PC2); in $(Z_1,Z_2)$
+coordinates $Z_1$ spans $-5$ to 5, $Z_2$ only $\approx\pm1.5$.}
+
+%% ---------------------------------------------------------------- S7.57
+\slide{7}{57}{Understanding PCs: USArrests data [correlation plot]}
+\ixh<example>{correlation matrix}\ixch<example>{USArrests}
+\fig{corrplot circles (scale $-1$ red to 1 blue): Assault--Rape $\approx0.67$, Murder--Rape $\approx0.56$, UrbanPop--Rape $\approx0.41$,
+UrbanPop--Assault $\approx0.26$; no negative correlations.}
+
+%% ---------------------------------------------------------------- S7.58
+\slide{7}{58}{Understanding PCs: USArrests data [data, loadings, biplot]}
+\begin{routput}
+> USArrests                                   (*@\ixch<R output>{USArrests}@*)
+            Murder Assault UrbanPop Rape
+Alabama       13.2     236       58 21.2
+Alaska        10.0     263       48 44.5
+Arizona        8.1     294       80 31.0
+Arkansas       8.8     190       50 19.5
+California     9.0     276       91 40.6
+Colorado       7.9     204       78 38.7
+Connecticut    3.3     110       77 11.1
+Delaware       5.9     238       72 15.8
+\end{routput}
+Loadings\ixh<example>{loading}{} (Murder, Assault, UrbanPop, Rape): PC1 $=0.5358995$, 0.5831836, 0.2781909, 0.5434321;
+PC2 $=-0.4181809$, $-0.1879856$, 0.8728062, 0.1673186.
+\fig{\ixh<interpretation>{biplot}score axes $-3$ to 3, loading axes $-0.5$ to 0.5. Lower right by the Murder arrow: Georgia, Alabama,
+Alaska, Louisiana, Tennessee (high crime, esp.\ murder; less urban). By the Rape arrow: Colorado, New York, Arizona, Illinois, Texas;
+Michigan, New Mexico, Maryland right of centre. Far left (low crime): New Hampshire, Iowa, Maine, West Virginia, South Dakota.
+Top ($Z_2\approx1.5$): also Rhode Island, Massachusetts.}
+
+%% ---------------------------------------------------------------- S7.59
+\slide{7}{59}{Feature pre-processing [scaled vs.\ unscaled biplots]}
+\ixh<example>{scaling}
+\fig{unscaled: scores spread $\approx-130$ to 165 along PC1 but only $\approx\pm30$ along PC2 (scaled: $\pm3$ on both); Murder and Rape
+arrows short, near the origin; loading axes run to 1.0.}
+
+%% ---------------------------------------------------------------- S7.64
+\slide{7}{64}{[Scree plot example, 10 PCs]}
+\ixh<example>{scree plot}\ixh<example>{proportion of variance explained (PVE)}
+\fig{bars $+$ line, ``Percentage of explained variances'' vs.\ Principal Components 1--10: 41.3, 18.4, 12.4, 8.2, 7.0, 4.2, 3.0, 2.7,
+1.5, 1.2.}
+{\color{figgray}\itshape [note: cumulative 41.3, 59.7, 72.1, 80.3, 87.3, 91.5, 94.5, 97.2, 98.7, 99.9\% $\Rightarrow$ 90\% first reached at
+6 PCs.]}
+
+%% ---------------------------------------------------------------- S7.65
+\slide{7}{65}{Computing PCs: SVD [inset]}
+\ixh<formula>{singular value decomposition (SVD)}
+\fig{generic $2\times2$ case: $M=[\mathbf u_1\ \mathbf u_2]\,\mathrm{diag}(\sigma_1,\sigma_2)\,[\mathbf v_1\ \mathbf v_2]^\top=U\Sigma V^\top$
+($\Sigma$ = the slide's $D$, $\sigma_m=d_m$).}
+
+%% ---------------------------------------------------------------- S7.66-69
+\slide{7}{66--69}{PC use case: Eigenface; first 5 / 50 / 200 PCs}
+\ixh<example>{eigenface}
+\fig{16 grayscale face photos (4$\times$4 grid, 0--1 axes) and their reconstructions. 5 PCs: all the same blurry average face; only
+background light/dark, brightness and face outline differ. 50 PCs: hair, face shape, smiles distinguishable but noisy. 200 PCs:
+recognizable individuals (glasses, hairline, beard), grainy.}

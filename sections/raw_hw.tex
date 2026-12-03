@@ -60,7 +60,7 @@ More cylinders $\to$ less chance of full utilization $\to$ lower efficiency. 4cy
 {\color{figgray}\itshape [Ex6--8: 231 only, from \texttt{homework-1-1.html}; not in my submission. Answers = my recreations, checked in R.]}
 
 \begin{qbox}{HW1 Ex6 (231 only)}
-\textbf{Prompt.} Recreate with \ixc{ggplot()} (hint: \ixc{ggthemes}):
+\textbf{Prompt.} Recreate with \ixc<exam question>{ggplot()} (hint: \ixc{ggthemes}):
 \fig{horizontal boxplots, x = Highway MPG, y = Vehicle Class (2seater \dots\ suv), unfilled boxes, black outlier dots, gray jittered points, Google-Docs-style theme. Pickup, suv lowest ($\approx$17); compact/midsize/subcompact highest (medians $\approx$26--27); subcompact widest.}
 \ans
 \begin{rcode}
@@ -93,7 +93,7 @@ ggplot(mpg, aes(x = displ, y = hwy)) +
 
 %% =====================================================================
 \subsection{Homework 2 -- linear regression and KNN (abalone)}
-\ixch{abalone}\ixh<exam question>{linear regression}\ixh<exam question>{k-nearest neighbors (KNN)}%
+\ixch<exam question>{abalone}\ixh<exam question>{linear regression}\ixh<exam question>{k-nearest neighbors (KNN)}%
 \textbf{Prompt.} UCI abalone data: 4{,}177 abalone (Tasmania). Age (= \textbf{rings + 1.5}) normally needs cutting the shell and counting rings under a microscope; goal: predict age from easier measurements. Codebook:
 {\footnotesize
 \begin{tabular}{@{}l l l l@{}}
@@ -192,7 +192,7 @@ abalone_recipe %>% prep() %>% bake(new_data = NULL) %>% head()  (*@\ixch<in R>{p
 13 longest_shell_x_diameter     -2.79     0.394     -7.06  1.94e-12
 14 shucked_weight_x_shell_weight -0.149   0.201     -0.742 4.58e- 1
 \end{routput}
-\ixh<R output>{coefficient}\ixh<R output>{p-value}\ixh{standard error}\ixh{t-statistic}%
+\ixh<R output>{coefficient}\ixh<R output>{p-value}\ixh<R output>{standard error}\ixh{t-statistic}%
 \begin{routput}
 kknn::train.kknn(formula = ..y ~ ., data = data,
   ks = min_rows(7, data, 5))
@@ -220,7 +220,7 @@ Best k: 7
 \end{qbox}
 
 \begin{qbox}{HW2 Q9}
-\textbf{Prompt.} Which model did better on testing? Why? Surprised?\ixh{model comparison}
+\textbf{Prompt.} Which model did better on testing? Why? Surprised?\ixh<exam question>{model comparison}
 \mine
 \begin{rcode}
 bind_rows(
@@ -265,7 +265,7 @@ embarked: & Port: C = Cherbourg, Q = Queenstown, S = Southampton\\
 \begin{rcode}
 colSums(is.na(titanic_train))  (*@\ixch{is.na()}\ixch{colSums()}@*)
 \end{rcode}
-\ans \ix{missing data}: \texttt{age} 128/623 (20.5\%; \ixc<mention>{step\_impute\_linear()} in Q4), \texttt{cabin} 481 (77\%, too sparse), \texttt{embarked} 2. \texttt{fare} right-skewed (max 512).
+\ans \ix<example>{missing data}: \texttt{age} 128/623 (20.5\%; \ixc<mention>{step\_impute\_linear()} in Q4), \texttt{cabin} 481 (77\%, too sparse), \texttt{embarked} 2. \texttt{fare} right-skewed (max 512).
 \end{qbox}
 
 \begin{qbox}{HW3 Q2}
@@ -309,7 +309,7 @@ cor_titanic <- titanic_train %>%
   select(age, sib_sp, parch, fare) %>%  (*@\ixch<in R>{select()}@*)
   cor(use = "pairwise.complete.obs")  (*@\ixch{cor()}\ixch{use = "pairwise.complete.obs"}@*)
 round(cor_titanic, 3)
-corrplot(cor_titanic, method = "number", type = "lower")  (*@\ixch{corrplot()}@*)
+corrplot(cor_titanic, method = "number", type = "lower")  (*@\ixch<in R>{corrplot()}@*)
 \end{rcode}
 \begin{routput}
           age sib_sp  parch  fare
@@ -347,7 +347,7 @@ baked; sum(is.na(baked$age))
 # i 2 more variables: sex_male_x_fare <dbl>, fare_x_age <dbl>
 [1] 0
 \end{routput}
-\ans Imputation = linear model of \texttt{age} on the other 5 predictors (training rows with age observed). \ixc<interpretation>{step\_dummy()}: \texttt{sex} $\to$ \ixc{sex\_male} (female = \ix{reference level}); \texttt{pclass} $\to$ \ixc{pclass\_X2}, \ixc{pclass\_X3} (class 1 = reference). 1 outcome, 6 inputs $\to$ 9 predictors, no missing age.
+\ans Imputation = linear model of \texttt{age} on the other 5 predictors (training rows with age observed). \ixc<interpretation>{step\_dummy()}: \texttt{sex} $\to$ \ixc{sex\_male} (female = \ix<example>{reference level}); \texttt{pclass} $\to$ \ixc{pclass\_X2}, \ixc{pclass\_X3} (class 1 = reference). 1 outcome, 6 inputs $\to$ 9 predictors, no missing age.
 \end{qbox}
 
 \begin{qbox}{HW3 Q5}
@@ -402,7 +402,7 @@ Minimal misclassification: 0.1990369
 Best kernel: optimal
 Best k: 10
 \end{routput}
-($\approx$80\% leave-one-out training accuracy.) \ix<definition>{KNN} is distance-based, needs comparable scales; recipe has no \ixc<when to use>{step\_normalize()}, but \texttt{kknn} standardizes internally (\texttt{scale = TRUE} default), so \texttt{fare} does not dominate the \ix{Euclidean distance}.\ixh{standardization}
+($\approx$80\% leave-one-out training accuracy.) \ix<definition>{KNN} is distance-based, needs comparable scales; recipe has no \ixc<when to use>{step\_normalize()}, but \texttt{kknn} standardizes internally (\texttt{scale = TRUE} default), so \texttt{fare} does not dominate the \ix{Euclidean distance}.\ixh<when to use>{standardization}
 \end{qbox}
 
 \begin{qbox}{HW3 Q9}
@@ -421,7 +421,7 @@ Extra: training accuracy (default \texttt{type = "class"} $\to$ \ixc<in R>{.pred
 \end{qbox}
 
 \begin{qbox}{HW3 Q10}
-\textbf{Prompt.} Report each model's \textbf{testing} AUC; which is highest? For the best model: \ix<exam question>{confusion matrix} (+ visualize) and ROC curve plot. Compare its training vs.\ testing AUC; why different?\ixh<exam question>{model evaluation}\ixh{testing data}
+\textbf{Prompt.} Report each model's \textbf{testing} AUC; which is highest? For the best model: \ix<exam question>{confusion matrix} (+ visualize) and ROC curve plot. Compare its training vs.\ testing AUC; why different?\ixh<exam question>{model evaluation}\ixh<exam question>{testing data}
 \begin{rcode}
 test_pred <- function(f) predict(f, titanic_test, type = "prob") %>%
   bind_cols(predict(f, titanic_test)) %>%

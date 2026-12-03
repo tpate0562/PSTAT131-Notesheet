@@ -1,0 +1,137 @@
+%% raw_lab7.tex -- RAW (Part IV): Lab 7 "Tree-Based Methods" (random forests and boosted trees on Wage and palmerpenguins),
+%% trimmed to what Part III (f3, f5, f6, f7, atlas F55-F56) lacks, then compressed. Activity answers from the key
+%% (R 4.5.3; the shipped tune_*.rda results). Sources: final/notes/lab7_tree_methods.md; source/labs/lab7/lab-7.{Rmd,html};
+%% final/solutions/labs/lab7_solutions.md.
+\section{Lab 7 --- Random forests and boosted trees: Wage, penguins}
+\ixh<example>{random forest}\ixh<example>{boosting}\ixch<example>{penguins}\ixch<example>{Wage}
+{\color{figgray}\itshape [Covered in Part III, omitted: Wage split, folds, recipe (= Lab 6); RF/boosted specs and grids (\texttt{mtry} 1 2 3 4 6,
+\texttt{learn\_rate} levels, 125 candidates, 625 fits, 250{,}000 trees); \texttt{save()}/\texttt{load()}; wage RF autoplot (F55), parameter ranges,
+best RF (4, 600, 20; 33.74); penguin RF best (\texttt{hand\_till}); boosted autoplot (F56), \texttt{learn\_rate} dominance, 118.3 = predicting 0.5,
+best boosted wage (1, 200, 0.1; 34.07); tiny-rate penguins (AUC 0.5, accuracy 0.4378); model choice; test RMSE 34.4; top VIP values;
+multiclass \texttt{roc\_auc}/\texttt{roc\_curve}/\texttt{conf\_mat} code; argmax 0.528 vs.\ 0.451; predicted-vs-actual shrinkage, top-coding,
+24 workers = 46\% of SSE; \texttt{rsq} = squared correlation.]}
+
+\subsection{Penguin data}
+\ixch<example>{palmerpenguins}%
+Multiclass data set: \ixc<mention>{palmerpenguins} (Allison Horst; replaces \texttt{iris}): 344 penguins, 3 species (Adelie, Chinstrap,
+Gentoo), 3 islands (Biscoe, Dream, Torgersen); 4 size measurements (\texttt{bill\_length\_mm}, \dots), \texttt{sex}, \texttt{year}.
+\begin{rcode}
+penguins <- as_tibble(palmerpenguins::penguins)
+vis_miss(penguins)                 (*@\ixch<in R>{vis\_miss()}@*)
+penguins <- penguins %>% drop_na()  # 344 -> 333 (*@\ixch<dealing with>{drop\_na()}@*)
+set.seed(3435)
+penguin_split <- initial_split(penguins,  (*@\ixch<in R>{initial\_split()}@*)
+                   strata = "species")    # 249 / 84
+penguin_folds <- vfold_cv(penguin_train, v = 5,  (*@\ixch<in R>{vfold\_cv()}\ixch<in R>{strata}@*)
+                          strata = "species")
+ggplot(penguin_train, aes(fill = species,
+    x = forcats::fct_infreq(species),  (*@\ixch<in R>{fct\_infreq()}@*)
+    y = (..count..)/sum(..count..))) + geom_bar() +
+  scale_fill_manual(values = custom_pal)  (*@\ixch<in R>{scale\_fill\_manual()}@*)
+# custom_pal <- c("#fb7504", "#c65ccc", "#047374")
+\end{rcode}
+\fig{\texttt{vis\_miss}\ixh<example>{missing data}: \texttt{sex} 3.2\%, each body measurement 0.58\%, overall 0.7\%; the 2 rows missing measurements also miss
+\texttt{sex}, so \texttt{drop\_na()} loses $\approx0.032\times344=11$. Class shares: Adelie 0.438, Gentoo 0.357, Chinstrap 0.205: not a
+\emph{huge} imbalance $\Rightarrow$ likely no up/down-sampling\ixh<when to use>{class imbalance}. Island (dodged bars): Biscoe Adelie/Gentoo $\approx36/89$; Dream Adelie/Chinstrap
+$\approx38/51$; Torgersen Adelie only $\Rightarrow$ keep \texttt{island}. Flipper (170--230 mm) vs.\ mass (2700--6300 g): positive; Gentoo separate, upper right.}
+
+\textbf{Act.~1.1} \emph{Body mass, flipper length and species: relationship? Do they separate species?}\ixh<exam question>{predictor}\ {\color{keyc}\textbf{Ans.}}
+Strong positive ($r=0.87$; within species 0.43 / 0.61 / 0.70). Gentoo apart (flipper 203--230, mean 217; mass 4150--6300, mean 5096); Adelie and
+Chinstrap overlap (flipper 190 vs.\ 196, mass 3708 vs.\ 3710). So partly: they find Gentoo; Adelie vs.\ Chinstrap needs bill length (38.8 vs.\
+48.6) or island. Multinomial on flipper + mass: CV accuracy 0.81, AUC 0.91.
+\par\textbf{Act.~1.2} \emph{Correlation plot of the numeric variables?}\ixh<exam question>{correlation matrix}\ {\color{keyc}\textbf{Ans.}}
+\begin{rcode}
+penguins %>% select(where(is.numeric)) %>% cor() %>%
+  corrplot(type = "lower", diag = FALSE,  (*@\ixch<in R>{corrplot()}@*)
+           method = "number")
+\end{rcode}
+\begin{routput}
+            bill_len bill_dep flipper  mass  (*@\ixh<R output>{correlation}@*)
+bill_depth    -0.229
+flipper        0.653  -0.578
+body_mass      0.589  -0.472   0.873
+year           0.033  -0.048   0.151  0.022
+\end{routput}
+Size variables move together (flipper--mass 0.87). Bill depth \emph{negative} with size pooled, but positive within each species (with mass
+0.58 / 0.60 / 0.72): \ix<example>{Simpson's paradox} (Gentoo biggest, shallowest bills). \texttt{year} $\approx$ uncorrelated $\Rightarrow$
+\texttt{step\_rm(year)}. Correlated predictors are fine for trees but share VIP importance.
+
+\subsection{Random forests}
+\begin{rcode}
+rec_penguin <- recipe(species ~ .,
+                      data = penguin_train) %>%
+  step_rm(year) %>%        # little information (*@\ixch<in R>{step\_rm()}@*)
+  step_dummy(all_nominal_predictors()) %>%
+  step_normalize(all_predictors())   # 7 predictors
+rf_class_spec <- rand_forest(mtry = tune(),  (*@\ixch<in R>{rand\_forest()}@*)
+    trees = tune(), min_n = tune()) %>%
+  set_engine("ranger") %>%    # no importance here (*@\ixch<in R>{ranger}@*)
+  set_mode("classification")
+\end{rcode}
+Grid also: \texttt{trees} 200, 300, 400, 500, 600; \ixc<example>{min\_n} 10, 12, 15, 17, 20. Wage RF \ix<R output>{R-squared}: $\approx0.314$--0.320
+at \texttt{mtry} 1 (and low at 6), peak 0.330--0.334 at 3--4; lab: \texttt{trees} barely matters, ``and that tends to be the case''.
+\par\textbf{Act.~2.1} \emph{How many RF fits per data set?}\ixh<exam question>{grid search}\ {\color{keyc}\textbf{Ans.}} 625 each (1250 total,
++1 refit per chosen model); each fold's \texttt{.metrics} has $125\times2=250$ rows.
+\par\textbf{Act.~2.2} \emph{Interpret the penguin autoplot.}\ixh<exam question>{random forest}\ {\color{keyc}\textbf{Ans.}} All excellent, tiny
+y-range. CV accuracy by \ixc<interpretation>{mtry} (averaged) 0.987, 0.981, 0.980, 0.977, 0.973 for 1, 2, 3, 4, 6; AUC flat for 1--3, then
+$0.9986\to0.9957$: \texttt{mtry} 6 of 7 $\approx$ \ix<comparison>{bagging}, trees grab the same predictors. \texttt{trees}: lines coincide;
+\texttt{min\_n}: slight edge for 10. Best accuracy \texttt{mtry} 1 (0.988); SEs 0.0002 (AUC), 0.008 (accuracy) $\Rightarrow$ ties.
+\par\textbf{Act.~2.3} \emph{Which hyperparameter matters most?} {\color{keyc}\textbf{Ans.}} \texttt{mtry} for both. Penguin accuracy range over levels:
+\texttt{mtry} 0.0138, \texttt{trees} 0.0008, \texttt{min\_n} 0.0007. Wage: \texttt{mtry} = 1 forces splits onto a random, often useless
+predictor (a race dummy); \texttt{trees} only cuts Monte-Carlo noise.
+
+\subsection{Gradient-boosted trees}
+\ixh<example>{gradient boosting}%
+\begin{routput}
+show_best(tune_bt_class, n = 1)   (*@\ixch<R output>{show\_best()}\ixch<R output>{hand\_till}@*)
+  mtry trees learn_rate .metric .estimator mean n std_err
+1    2   300        0.1 roc_auc hand_till     1 5       0
+wage, learn_rate 0.1, RMSE by trees 200 ... 600:
+  mtry 2: 34.84 35.46 36.07 36.53 37.02
+\end{routput}
+\textbf{Act.~3.1} \emph{Interpret each set of boosted models.}\ixh<exam question>{learning rate}\ {\color{keyc}\textbf{Ans.}} Wage: at rate 0.1
+$R^2$ falls from 0.32 (\texttt{mtry} 1, 200 trees) to 0.21 (\texttt{mtry} 6, 600); constant predictions at 1e-10 give $R^2$ \texttt{NaN}. Best (1,
+200, 0.1) is the grid edge: try fewer trees or a smaller rate. Penguins: at 1e-10 each tree adds $\approx10^{-8}$ to a float32 margin
+of 0.5, too small to register $\Rightarrow$ scores 1/3 each, ties $\to$ first level Adelie. Rate 0.1: AUC 0.9996--1, accuracy up to 0.992. Many settings tie at AUC 1;
+\ixc<pitfall>{select\_best()} takes the first. BT 1 vs.\ RF 0.99985: a meaningless difference.\ixh<interpretation>{AUC}
+
+\subsection{Model selection and final fits}
+\ixh<example>{variable importance}%
+\begin{rcode}
+rf_test <- augment(final_rf_model, wage_test)
+rmse(rf_test, truth = wage, .pred)   (*@\ixch<in R>{rmse()}@*)
+ggplot(rf_test, aes(x = wage, y = .pred)) +
+  geom_point(alpha = 0.5)
+bt_test <- augment(final_bt_model, penguin_test) %>%  (*@\ixch<in R>{augment()}@*)
+  select(species, starts_with(".pred"))  (*@\ixch<in R>{starts\_with()}@*)
+\end{rcode}
+Wage RF test $R^2$ 0.372. VIP (impurity) further down: \texttt{year} 112.6k, HS grad 109.3k, \dots, widowed 1.2k. Penguin VIP
+(xgboost gain) further: body mass $\approx0.13$, Dream $\approx0.13$, Torgersen 0.03, male $\le0.007$. Test ROC curves: all three classes
+reach sensitivity 1 at $1-$specificity 0.\ixh<R output>{ROC curve}
+\begin{routput}
+           Truth                  (*@\ixh<R output>{confusion matrix}@*)
+Prediction  Adelie Chinstrap Gentoo
+  Adelie        36         0      0
+  Chinstrap      1        17      0
+  Gentoo         0         0     30     # 83/84 = 0.988
+\end{routput}
+\textbf{Act.~4.1} \emph{Predicted vs.\ actual wage: over- or underpredict? Exclude extremely high wages: effect? sensible?}\ixh<exam question>{outlier}\
+{\color{keyc}\textbf{Ans.}} Cloud much flatter than 45$^\circ$ (slope 0.31, $r=0.61$); horizontal band of $\approx24$ workers at 270--320 predicted
+$\approx100$--180. Both, by level:
+\begin{routput}
+true wage   n  mean wage  mean pred  (*@\ixh<interpretation>{random forest}@*)
+(0,60]     38     51.0      89.6    over
+(80,100]  190     90.8     102.4
+(100,125] 203    112.0     113.1    ~right
+(150,200]  67    169.6     135.1    under
+(250,400]  24    274.8     144.7    badly under
+\end{routput}
+54.8\% over-predicted, but the largest errors are under. Retraining without wage $>250$: RMSE 25.3 on the rest, 35.5 on the full
+test set (no high wage predictable). Do not drop them to polish metrics: real workers (57\% advanced degree vs.\ 13\%); removal changes the population, must
+apply to the test set too, and be stated. Alternatives: Huber
+loss; a classifier for wage $>250$ plus a regression.\ixh<dealing with>{top-coding}
+\par\textbf{Act.~4.2} \emph{Would another probability threshold classify every penguin correctly? Which threshold was used, how do you
+know?}\ixh<exam question>{threshold}\ {\color{keyc}\textbf{Ans.}} No fixed cutoff: \ixc<definition>{.pred\_class} = argmax of the 3 probabilities for all 84
+(checked); a class can win just above 1/3 (two classes: argmax = 0.5 cutoff). Another rule \emph{could} get all 84: test AUC 1 means every
+class separates (lowest $p$ among members vs.\ highest among others: Adelie 0.451/0.028, Chinstrap 0.778/0.528, Gentoo 0.962/0.197).
+So ``Chinstrap only if $p>0.6$'' gets 84/84, but picking it on the test set is \ix<pitfall>{data leakage} (gain $\le1/84$).

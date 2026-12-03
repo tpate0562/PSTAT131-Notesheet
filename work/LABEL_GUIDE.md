@@ -1,6 +1,6 @@
 # Semantic index labels — guide for labelling agents
 
-Project root: `/Users/tejaspatel/Desktop/LaTeX Projects/PSTAT 131 Midterm Notes` (quote paths: spaces).
+Project root: the repository root (the folder holding `main.tex`; quote paths, they may contain spaces).
 
 The index lists every place a term is mentioned (page + grid cell). Frequent terms are split into
 groups by a 1–2 word **context label** saying what *that particular mention* does with the term,

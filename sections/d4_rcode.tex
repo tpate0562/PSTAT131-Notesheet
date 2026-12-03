@@ -42,7 +42,7 @@ tidymodels_prefer()  # tidymodels wins name conflicts  (*@\ixch{tidymodels\_pref
 \end{enumerate}
 \end{keybox}
 
-\textbf{Regression template} (\ixc<in R>{diamonds} Lab 2, \ixc{abalone} HW2):
+\textbf{Regression template} (\ixc<in R>{diamonds} Lab 2, \ixc<mention>{abalone} HW2):
 \begin{rcode}
 set.seed(3435)                                     (*@\ixch<in R>{set.seed()}@*)
 d_split <- initial_split(diamonds, prop = 0.80, strata = price) (*@\ixch<in R>{initial\_split()}\ixch{prop}\ixch<in R>{strata}@*)
@@ -60,9 +60,9 @@ lm_wf <- workflow() %>% add_model(lm_mod) %>%      (*@\ixch<in R>{workflow()}\ix
   add_recipe(d_rec)                                (*@\ixch<in R>{add\_recipe()}@*)
 lm_fit <- fit(lm_wf, data = d_train)               (*@\ixch<in R>{fit()}@*)
 
-lm_fit %>% extract_fit_parsnip() %>% tidy()  # coef table (*@\ixch{extract\_fit\_parsnip()}\ixch<in R>{tidy()}@*)
+lm_fit %>% extract_fit_parsnip() %>% tidy()  # coef table (*@\ixch<in R>{extract\_fit\_parsnip()}\ixch<in R>{tidy()}@*)
 res <- augment(lm_fit, new_data = d_test)  # test + .pred (*@\ixch<in R>{augment()}\ixch{.pred}@*)
-reg_metrics <- metric_set(rmse, rsq, mae)          (*@\ixch<in R>{metric\_set()}\ixch{rmse()}\ixch{rsq()}\ixch{mae()}@*)
+reg_metrics <- metric_set(rmse, rsq, mae)          (*@\ixch<in R>{metric\_set()}\ixch{rmse()}\ixch<in R>{rsq()}\ixch{mae()}@*)
 reg_metrics(res, truth = price, estimate = .pred)  (*@\ixch{truth}\ixch{estimate}@*)
 \end{rcode}
 
@@ -79,7 +79,7 @@ t_rec <- recipe(survived ~ pclass + sex + age + sib_sp +
   step_impute_linear(age, impute_with = imp_vars(sib_sp, parch, fare)) %>% (*@\ixch<in R>{step\_impute\_linear()}\ixch<in R>{imp\_vars()}@*)
   step_dummy(all_nominal_predictors()) %>%
   step_interact(terms = ~ starts_with("sex"):fare + age:fare) (*@\ixch<in R>{step\_interact()}\ixch<in R>{starts\_with()}@*)
-log_mod <- logistic_reg() %>% set_engine("glm") %>% (*@\ixch{logistic\_reg()}\ixch{glm}@*)
+log_mod <- logistic_reg() %>% set_engine("glm") %>% (*@\ixch<in R>{logistic\_reg()}\ixch{glm}@*)
   set_mode("classification")
 log_fit <- workflow() %>% add_model(log_mod) %>%
   add_recipe(t_rec) %>% fit(t_train)
@@ -88,7 +88,7 @@ res <- augment(log_fit, new_data = t_test)
 res %>% conf_mat(truth = survived, estimate = .pred_class) (*@\ixch<in R>{conf\_mat()}@*)
 res %>% accuracy(truth = survived, estimate = .pred_class) (*@\ixch{accuracy()}@*)
 res %>% roc_auc(truth = survived, .pred_Yes)       (*@\ixch<in R>{roc\_auc()}@*)
-res %>% roc_curve(truth = survived, .pred_Yes) %>% autoplot() (*@\ixch<in R>{roc\_curve()}\ixch{autoplot()}@*)
+res %>% roc_curve(truth = survived, .pred_Yes) %>% autoplot() (*@\ixch<in R>{roc\_curve()}\ixch<in R>{autoplot()}@*)
 \end{rcode}
 To swap models, change only the spec (step 3) and \ixc<in R>{add\_model()}; the recipe is reused \src{Lab 3}.
 Without a recipe use \texttt{add\_formula(y \textasciitilde{} x1 + x2)}\ixh{add\_formula()}.
@@ -131,7 +131,7 @@ abalone %>% summarise(n = n(), mean = mean(age), median = median(age),
 %======================================================================
 \subsection{ggplot2 for EDA}
 \ixch{ggplot2}\ixh<in R>{exploratory data analysis (EDA)}
-Grammar: \ixc{ggplot()}\texttt{(data, }\ixc{aes()}\texttt{(x, y, fill, color))} \textbf{\texttt{+}} \texttt{geom\_*()} \texttt{+} \ixc{labs()} \texttt{+} \texttt{theme\_bw()}.
+Grammar: \ixc<in R>{ggplot()}\texttt{(data, }\ixc{aes()}\texttt{(x, y, fill, color))} \textbf{\texttt{+}} \texttt{geom\_*()} \texttt{+} \ixc{labs()} \texttt{+} \texttt{theme\_bw()}.
 Layers are joined with \texttt{+}, \emph{not} \texttt{\%>\%} (but you may pipe the data \emph{into} \texttt{ggplot()}).
 Map a variable inside \texttt{aes(fill = sex)}; a constant goes outside (\texttt{geom\_point(alpha = 0.2)}).
 Which plot answers which question: see the EDA table in \emph{Linear models}.
@@ -148,7 +148,7 @@ ggplot(t_train, aes(x = survived, fill = sex)) +
 # correlation matrix of numeric columns
 t_train %>% select(where(is.numeric)) %>%
   cor(use = "complete.obs") %>%   # NAs (age) else NA (*@\ixch{cor()}@*)
-  corrplot(type = "lower", diag = FALSE, method = "number") (*@\ixch{corrplot()}@*)
+  corrplot(type = "lower", diag = FALSE, method = "number") (*@\ixch<in R>{corrplot()}@*)
 Smarket %>% select(-Direction) %>% correlate() %>% rplot() (*@\ixch{correlate()}\ixch{rplot()}@*)
 # predicted vs observed (Lab 2, HW2): points on dashed 45-degree line = perfect
 ggplot(res, aes(x = .pred, y = price)) + geom_point(alpha = 0.2) +
@@ -182,24 +182,24 @@ from. Steps run \textbf{in the order written}.\\[1pt]
 {\footnotesize\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\leavevmode}p{0.36\linewidth} >{\raggedright\arraybackslash\leavevmode}X@{}}
 \toprule
 Step & What it does\\\midrule
-\ixc<definition>{step\_dummy()} & usually on \ixc<in R>{all\_nominal\_predictors()}: factor/character with $K$ levels $\to$ $K-1$ 0/1 columns \texttt{var\_level}; first level = \ix{reference level} (no column) \src{S2.45}\\
+\ixc<definition>{step\_dummy()} & usually on \ixc<in R>{all\_nominal\_predictors()}: factor/character with $K$ levels $\to$ $K-1$ 0/1 columns \texttt{var\_level}; first level = \ix<in R>{reference level} (no column) \src{S2.45}\\
 \texttt{step\_dummy(type,} \ixc{one\_hot}\texttt{ = TRUE)} & $K$ columns (\ix{one-hot encoding}) \src{S2.46}: rank-deficient with \texttt{lm} (has intercept), fine for KNN \src{PE Q7, Q13}\\
 \ixc<definition>{step\_normalize()} & $(x-\bar x)/s$ with train mean/SD = \ixc{step\_center()} + \ixc{step\_scale()}\\
 \ixc<definition>{step\_interact()}\texttt{(terms = \textasciitilde{} a:b)} & adds product column \texttt{a\_x\_b}; for factors use the dummy names: \texttt{starts\_with("type\_"):shucked\_weight}\\
 \ixc<definition>{step\_impute\_linear()} & \texttt{(x, impute\_with = }\ixc<in R>{imp\_vars()}\texttt{(a, b))}: fill \texttt{NA}s of \texttt{x} by a linear regression on the listed (complete) columns\\
 \ixc{step\_impute\_mean()} / \texttt{\_median} / \ixc{step\_impute\_mode()} / \ixc{step\_impute\_knn()} / \ixc{step\_impute\_bag()} & other imputations \src{S2.7}; mean/median/mode shrink variance\\
-\ixc{step\_poly()}\texttt{(x, degree = 2)} & orthogonal polynomial columns \texttt{x\_poly\_1}, \texttt{x\_poly\_2}\\
+\ixc<definition>{step\_poly()}\texttt{(x, degree = 2)} & orthogonal polynomial columns \texttt{x\_poly\_1}, \texttt{x\_poly\_2}\\
 \ixc{step\_log()}\texttt{(x)} & $\log(x)$ (natural; \texttt{base =} to change)\\
 \texttt{step\_mutate(new = expr)}\ixch{step\_mutate()} & any new column, e.g.\ \texttt{square\_meters = square\_feet * 0.092903} \src{Sai Q9}\\
-\texttt{step\_rm(id)}\ixh{step\_rm()} & remove a column (IDs, leaky vars)\\
+\texttt{step\_rm(id)}\ixch{step\_rm()} & remove a column (IDs, leaky vars)\\
 \bottomrule
 \end{tabularx}}
 
 \begin{keybox}[Selectors (used inside steps)]
-\ixc{all\_predictors()} (every predictor) $\cdot$ \ixc{all\_numeric\_predictors()} $\cdot$ \ixc<definition>{all\_nominal\_predictors()}
+\ixc<definition>{all\_predictors()} (every predictor) $\cdot$ \ixc{all\_numeric\_predictors()} $\cdot$ \ixc<definition>{all\_nominal\_predictors()}
 (factor/character) $\cdot$ \texttt{all\_outcomes()}\ixh{all\_outcomes()}{} $\cdot$ by name (\texttt{type}, \texttt{age}) $\cdot$ \ixc<in R>{starts\_with()}\texttt{("type\_")}
 $\cdot$ \texttt{contains()}, \texttt{ends\_with()} $\cdot$ exclude with \texttt{-}: \texttt{all\_predictors(), -age}.
-\ixc{all\_predictors()} never touches the outcome, so the outcome is not normalized.
+\ixc<definition>{all\_predictors()} never touches the outcome, so the outcome is not normalized.
 \end{keybox}
 
 \begin{keybox}[Step order that works]
@@ -209,7 +209,7 @@ $\cdot$ \texttt{contains()}, \texttt{ends\_with()} $\cdot$ exclude with \texttt{
 \item Impute first: dummies/products/means cannot be computed from \texttt{NA}s.
 \item Dummy before interact: after \ixc<pitfall>{step\_dummy()} the factor \texttt{sex} no longer exists; it is \texttt{sex\_male},
   hence \texttt{starts\_with("sex")} \src{HW3 Q4}.
-\item Dummy before normalize when normalizing \ixc{all\_predictors()}: centering/scaling needs numeric columns
+\item Dummy before normalize when normalizing \ixc<pitfall>{all\_predictors()}: centering/scaling needs numeric columns
   (a factor would error). With \ixc{all\_numeric\_predictors()} written \emph{after} \texttt{step\_dummy}, the 0/1 dummies get
   normalized too (HW2 centers/scales every predictor, dummies and interactions included).
 \end{itemize}
@@ -260,7 +260,7 @@ predictor: 8
 \toprule
 Model & Spec function & Engine & Mode / package / main args\\\midrule
 \ix<in R>{linear regression} & \ixc<in R>{linear\_reg()} & \texttt{"lm"} & regression only (default); base R \ixc{lm}\\
-\ix<in R>{logistic regression} & \ixc{logistic\_reg()} & \texttt{"glm"} & classification only; base R \ixc{glm} (binomial)\\
+\ix<in R>{logistic regression} & \ixc<in R>{logistic\_reg()} & \texttt{"glm"} & classification only; base R \ixc{glm} (binomial)\\
 \ix<in R>{KNN} & \ixc<in R>{nearest\_neighbor()} & \texttt{"kknn"} & \textbf{must} set mode \texttt{"regression"} or \texttt{"classification"}; \texttt{library(kknn)}; \ixc<definition>{neighbors} = $k$ (default 5)\\
 \ix<in R>{LDA} & \ixc{discrim\_linear()} & \texttt{"MASS"} & classification; \texttt{library(}\ixc{discrim}\texttt{)}, engine pkg \ixc{MASS}\\
 \ix<in R>{QDA} & \ixc{discrim\_quad()} & \texttt{"MASS"} & classification; \texttt{library(discrim)}\\
@@ -328,7 +328,7 @@ predict(smarketlog_fit, new_data = smarket_train, type = "prob") (*@\ixch<in R>{
 \end{itemize}
 
 \begin{topic}{Reading tidy() output}
-\ixc<interpretation>{tidy()} on a fitted workflow (directly, or after \ixc{extract\_fit\_parsnip()}) = coefficient table:
+\ixc<interpretation>{tidy()} on a fitted workflow (directly, or after \ixc<in R>{extract\_fit\_parsnip()}) = coefficient table:
 \begin{routput}
 # A tibble: 24 x 5                     # Lab 2 diamonds, lm
    term        estimate std.error statistic   p.value
@@ -371,7 +371,7 @@ pull the number with \texttt{\$.estimate}. Full outputs and interpretation: see 
 {\footnotesize\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\leavevmode}p{0.38\linewidth} >{\raggedright\arraybackslash\leavevmode}X@{}}
 \toprule
 Call & Needs\\\midrule
-\ixc{rmse()}, \ixc{rsq()}, \ixc{mae()} (\texttt{rsq\_trad()}) & numeric \texttt{truth}, \texttt{estimate = .pred}. No \texttt{mse()} in yardstick: MSE $=$ RMSE$^2$\\
+\ixc{rmse()}, \ixc<in R>{rsq()}, \ixc{mae()} (\texttt{rsq\_trad()}) & numeric \texttt{truth}, \texttt{estimate = .pred}. No \texttt{mse()} in yardstick: MSE $=$ RMSE$^2$\\
 \ixc{accuracy()}, \ixc{sensitivity()}, \ixc{specificity()}, \texttt{precision()}\ixch{precision()} & factor \texttt{truth}, \texttt{estimate = .pred\_class} (same levels)\\
 \ixc<interpretation>{conf\_mat()}\texttt{(truth =, estimate = .pred\_class)} & rows = Prediction, cols = Truth; \texttt{\%>\% autoplot(type = "heatmap")} (or \texttt{"mosaic"})\\
 \ixc<in R>{roc\_auc()}\texttt{(truth, .pred\_Yes)} & factor truth + \textbf{probability} column of the \textbf{event} (first level); 3rd argument is unnamed\\

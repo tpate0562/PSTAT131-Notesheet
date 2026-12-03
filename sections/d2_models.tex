@@ -13,7 +13,7 @@
 \textbf{Iterative loop}: (1) generate questions about your data; (2) search for answers by visualizing, transforming and modeling; (3) use what you learn to refine questions / generate new ones. Not a fixed set of rules --- ``a state of curiosity about data'' \src{HW1}.
 \begin{itemize}
 \item Two questions that are always useful \src{S2.8}: what \textbf{variation} occurs \emph{within} my variables? what \textbf{covariation} occurs \emph{between} my variables? You do not need to look at everything; ask questions, answer them, present the 3--5 most interesting results.
-\item Assess the data \src{S2.5, S2.9}: \# rows/columns; variable types (numeric, categorical, ordered); \ix{missing data} (\% by variable, why, impute?); unusual values --- extremely large/small, impossible, unusual within context. Real data is messy.
+\item Assess the data \src{S2.5, S2.9}: \# rows/columns; variable types (numeric, categorical, ordered); \ix<mention>{missing data} (\% by variable, why, impute?); unusual values --- extremely large/small, impossible, unusual within context. Real data is messy.
 \end{itemize}
 \end{topic}
 
@@ -25,16 +25,16 @@ Shape of one numeric var (skew, modes, outliers) & \ix{histogram}, \ix{density p
 Counts of one categorical var; \ix<mention>{class imbalance} & \ix{bar plot} & \ixc{geom\_bar()}, \ixc{count()}\\
 Numeric vs.\ categorical & \ix<when to use>{boxplot} (+ jitter) & \ixc{geom\_boxplot()}, \texttt{geom\_jitter(alpha=.3)}\\
 Two numeric vars & \ix<when to use>{scatterplot} & \ixc{geom\_point()}, \ixc{geom\_smooth()}\\
-All numeric pairs & \ix<when to use>{correlation matrix} & \ixc{cor()} + \ixc{corrplot()}\\\bottomrule
+All numeric pairs & \ix<when to use>{correlation matrix} & \ixc{cor()} + \ixc<when to use>{corrplot()}\\\bottomrule
 \end{tabularx}}
 \textbf{Boxplot}: box = Q1--Q3 (IQR), line = median, whiskers to the most extreme points within $1.5\,$IQR, dots beyond = potential \ix{outlier}s.
-\textbf{\ix{skewness}}: \emph{right (positive) skew} = mass at low values, long right tail, mean $>$ median: \ixc<example>{diamonds} \texttt{price} (most $<\$10{,}000$) \src{Lab 1}; \ixc{abalone} age (mean 11.4 $>$ median 10.5, max 30.5) \src{HW2 Q1}. Left skew = mirror image. Bimodal: \ixc{mpg} \texttt{hwy} (peaks $\approx$17 and $\approx$26 mpg: trucks/SUVs vs.\ small cars) \src{HW1 Ex1}. Skewed outcome $\to$ stratify the split, consider a \ix{log transformation}.
+\textbf{\ix{skewness}}: \emph{right (positive) skew} = mass at low values, long right tail, mean $>$ median: \ixc<example>{diamonds} \texttt{price} (most $<\$10{,}000$) \src{Lab 1}; \ixc<example>{abalone} age (mean 11.4 $>$ median 10.5, max 30.5) \src{HW2 Q1}. Left skew = mirror image. Bimodal: \ixc{mpg} \texttt{hwy} (peaks $\approx$17 and $\approx$26 mpg: trucks/SUVs vs.\ small cars) \src{HW1 Ex1}. Skewed outcome $\to$ stratify the split, consider a \ix{log transformation}.
 \end{topic}
 
 \begin{rcode}
 diamonds %>% select(where(is.numeric)) %>% cor() %>%   (*@\ixch<in R>{select()}\ixch{cor()}@*)
-  corrplot(type = "lower", diag = FALSE, method = "color")  (*@\ixch{corrplot()}@*)
-ggplot(diamonds, aes(x = price)) + geom_histogram(bins = 60)  (*@\ixch{ggplot()}\ixch{aes()}@*)
+  corrplot(type = "lower", diag = FALSE, method = "color")  (*@\ixch<in R>{corrplot()}@*)
+ggplot(diamonds, aes(x = price)) + geom_histogram(bins = 60)  (*@\ixch<in R>{ggplot()}\ixch{aes()}@*)
 ggplot(diamonds, aes(x = price, y = reorder(cut, price),
                      fill = color)) + geom_boxplot()
 ggplot(mpg, aes(x = factor(cyl), y = hwy)) +
@@ -77,7 +77,7 @@ ggplot(mpg, aes(y = fct_rev(fct_infreq(manufacturer)))) +
 
 % ---------------------------------------------------------------------
 \subsection{Missing data \& imputation}
-\ixh{missing data}\ixh{imputation}
+\ixh<main section>{missing data}\ixh{imputation}
 \begin{topic}{Handling missing values}
 \textbf{Look first} \src{S2.5, Lab 2}: \ixc{vis\_miss()} (\ixc{naniar}) on \ixc{airquality}: 4.8\% of all cells missing; \texttt{Ozone} 24.18\%, \texttt{Solar.R} 4.58\%, others 0\%. Fine to inspect missingness before splitting.
 \textbf{Why missing?} \src{S2.6} (dog eats homework $H$; $H^*$ = observed homework; $A$ = student attribute):
@@ -128,16 +128,16 @@ dim(diamonds_train); dim(diamonds_test)     # verify sizes
 \[ Y=\beta_0+X_1\beta_1+\dots+X_p\beta_p+\varepsilon,\quad E[\varepsilon]=0,\ \varepsilon \perp (X_1,\dots,X_p) \]
 $\Rightarrow E[Y\mid X=\mathbf x_0]=\beta_0+x_{01}\beta_1+\dots+x_{0p}\beta_p$: the conditional expectation is \textbf{linear in the parameters}. \ix{simple linear regression}: $p=1$, data $\{(x_1,y_1),\dots,(x_n,y_n)\}$; \ix{multiple linear regression}: $p>1$, $\mathbf x_i=(x_{i1},\dots,x_{ip})$. $\varepsilon$ = catch-all for what the simple model misses, mean zero, independent of everything else \src{S2.24}. A \ix<example>{parametric model}: estimate $p+1$ numbers instead of a whole function.
 \textbf{Assumptions} \src{S2.48, S2.58--61}\,\fref{14}: (1) \textbf{linear} and \textbf{additive} in the predictors; (2) errors $\varepsilon_1,\dots,\varepsilon_n$ \textbf{uncorrelated}; (3) \textbf{constant variance} $\mathrm{Var}(\varepsilon_i)=\sigma^2$; plus no influential outliers / severe collinearity (diagnostics below).
-\textbf{Picture} \src{S2.15--18}: $y$ = confirmed COVID cases, $x$ = county population. \ix{intercept} $\beta_0$ = mean $y$ when $x=0$; \ix{slope} $\beta_1$ = change in mean $y$ per one-unit increase in $x$ (+10{,}000 people $\Rightarrow +10000\beta_1$ cases). Different $(\beta_0,\beta_1)$ give different lines ($y=8000+0.057x$ vs.\ $5000+0.061x$); \ix{residual} for Riverside $=y_{RS}-\beta_0-\beta_1x_{RS}$ = observed $-$ predicted.
+\textbf{Picture} \src{S2.15--18}: $y$ = confirmed COVID cases, $x$ = county population. \ix<interpretation>{intercept} $\beta_0$ = mean $y$ when $x=0$; \ix{slope} $\beta_1$ = change in mean $y$ per one-unit increase in $x$ (+10{,}000 people $\Rightarrow +10000\beta_1$ cases). Different $(\beta_0,\beta_1)$ give different lines ($y=8000+0.057x$ vs.\ $5000+0.061x$); \ix{residual} for Riverside $=y_{RS}-\beta_0-\beta_1x_{RS}$ = observed $-$ predicted.
 \end{topic}
 
 \begin{keybox}[Least squares estimates (S2.20--29)]
-Choose $\hat\beta$'s to minimize the sum of squared residuals\ixh{residual sum of squares (RSS)}\ixh{least squares}
+Choose $\hat\beta$'s to minimize the sum of squared residuals\ixh{residual sum of squares (RSS)}\ixh<main section>{least squares}
 \[ \mathrm{SSR}=\sum_{i=1}^n\big(y_i-\hat\beta_0-\hat\beta_1x_{i1}-\dots-\hat\beta_px_{ip}\big)^2\quad(\text{ISLR: RSS}) \]
 \[ \hat\beta_1=\frac{\sum_i(x_i-\bar x)(y_i-\bar y)}{\sum_i(x_i-\bar x)^2},\qquad \hat\beta_0=\bar y-\hat\beta_1\bar x \]
 (the line passes through $(\bar x,\bar y)$). We cannot get $\hat\beta=\beta$ exactly: the data are random, so $\hat\beta_0,\hat\beta_1$ are random variables (new sample $\to$ new line, S2.25).
 \textbf{Unbiased}: $E(\hat\beta_1)=\beta_1$, $E(\hat\beta_0)=\beta_0$, i.e.\ $\mathrm{Bias}=0$ \src{S2.27}.\ixh<example>{bias}
-\textbf{Variance} ($\sigma^2=\mathrm{Var}(\varepsilon)$)\ixh{standard error}:
+\textbf{Variance} ($\sigma^2=\mathrm{Var}(\varepsilon)$)\ixh<formula>{standard error}:
 \[ \mathrm{SE}(\hat\beta_1)^2=\frac{\sigma^2}{\sum_i(x_i-\bar x)^2},\quad \mathrm{SE}(\hat\beta_0)^2=\sigma^2\Big[\frac1n+\frac{\bar x^2}{\sum_i(x_i-\bar x)^2}\Big] \]
 $\sigma^2$ unknown $\to$ $\hat\sigma^2=\mathrm{SSR}/(n-2)$ and plug in ($\widehat{\mathrm{SE}}$). More spread in $x$ and larger $n$ $\Rightarrow$ smaller SE. Approx.\ 95\% \ix{confidence interval}: $\hat\beta_j\pm2\,\mathrm{SE}(\hat\beta_j)$ (ISLR).
 \end{keybox}
@@ -158,7 +158,7 @@ Under $H_0$ both numerator and denominator $\approx\sigma^2\Rightarrow F\approx1
 \begin{topic}{Reading lm / tidy() output}
 \src{Lab 2}: \ixc<example>{diamonds}, \texttt{price \textasciitilde{} .}, \ixc<in R>{step\_dummy()} on all nominal predictors, \ixc<in R>{linear\_reg()} + \ixc<in R>{set\_engine()}\texttt{("lm")}.
 \begin{routput}
-lm_fit %>% extract_fit_parsnip() %>% tidy()  (*@\ixch{extract\_fit\_parsnip()}\ixch<R output>{tidy()}@*)
+lm_fit %>% extract_fit_parsnip() %>% tidy()  (*@\ixch<in R>{extract\_fit\_parsnip()}\ixch<R output>{tidy()}@*)
   term        estimate std.error statistic   p.value
 1 (Intercept)  5317.      496.      10.7   8.54e- 27
 2 carat       11282.       54.3    208.    0
@@ -186,7 +186,7 @@ lm_fit %>% extract_fit_parsnip() %>% tidy()  (*@\ixch{extract\_fit\_parsnip()}\i
 \textbf{2 levels} (Credit: balance vs.\ gender): $x_i=1$ if female, $0$ if male $\Rightarrow$
 $y_i=\beta_0+\beta_1+\varepsilon_i$ (female), $\beta_0+\varepsilon_i$ (male). $\beta_0$ = mean balance of males (baseline); $\beta_1$ = average difference female $-$ male.
 \textbf{Coding is not unique}: $1$=male/$0$=female flips the sign of $\beta_1$ and $\beta_0$ becomes the female mean; $\pm1$ coding ($1$ male, $-1$ female) gives $\beta_0$ = average of the two group means, $\beta_1$ = half the male$-$female difference. Same fitted values, different interpretation.
-\textbf{$m$ levels $\Rightarrow m-1$ dummies.} Ethnicity \{African American, Asian, Caucasian\}: $x_{i1}=1$ if Asian, $x_{i2}=1$ if Caucasian; African American = \textbf{baseline}\ixh{reference level}{} (no dummy).
+\textbf{$m$ levels $\Rightarrow m-1$ dummies.} Ethnicity \{African American, Asian, Caucasian\}: $x_{i1}=1$ if Asian, $x_{i2}=1$ if Caucasian; African American = \textbf{baseline}\ixh<definition>{reference level}{} (no dummy).
 \[ y_i=\beta_0+\beta_1x_{i1}+\beta_2x_{i2}+\varepsilon_i=\begin{cases}\beta_0+\beta_1+\varepsilon_i&\text{Asian}\\ \beta_0+\beta_2+\varepsilon_i&\text{Caucasian}\\ \beta_0+\varepsilon_i&\text{Afr.\ American}\end{cases} \]
 $\beta_0$ = mean of the baseline; $\beta_j$ = difference between level $j$ and the baseline. Coding and choice of baseline are arbitrary but change the interpretation of $\beta_0,\beta_1,\beta_2$.
 \src{PE Q11}: only categorical variables (\texttt{Major}, \texttt{Dorm}) need dummy encoding; numeric ones (\texttt{HS\_GPA}, \texttt{CreditsCompleted}) do not.
@@ -194,17 +194,17 @@ $\beta_0$ = mean of the baseline; $\beta_j$ = difference between level $j$ and t
 
 \begin{keybox}[step\_dummy() vs one-hot (S2.45--46)]
 \begin{rcode}
-recipe(age ~ type, data = abalone_train) %>%   # type: F, I, M  (*@\ixch<in R>{recipe()}\ixch{abalone}@*)
+recipe(age ~ type, data = abalone_train) %>%   # type: F, I, M  (*@\ixch<in R>{recipe()}\ixch<in R>{abalone}@*)
   step_dummy(type)            # -> type_I, type_M  (F = reference)  (*@\ixch<in R>{step\_dummy()}@*)
 recipe(age ~ type, data = abalone_train) %>%
   step_dummy(type, one_hot = TRUE)  # -> type_F, type_I, type_M  (*@\ixch{one\_hot}@*)
 \end{rcode}
-New columns are named \texttt{var\_level}. Default = $m-1$ \textbf{dummy coding}; the \ix{reference level} is the \emph{first factor level} (alphabetical for characters): a row with \texttt{type\_I = 0, type\_M = 0} is F. Change it with \texttt{step\_relevel(type, ref\_level = "M")} or \texttt{fct\_relevel()}. \ixc{one\_hot}\texttt{ = TRUE} = \ix{one-hot encoding}: one 0/1 column per level. Usually \ixc<in R>{step\_dummy()}\texttt{(}\ixc<in R>{all\_nominal\_predictors()}\texttt{)} \src{Lab 2}.
+New columns are named \texttt{var\_level}. Default = $m-1$ \textbf{dummy coding}; the \ix<in R>{reference level} is the \emph{first factor level} (alphabetical for characters): a row with \texttt{type\_I = 0, type\_M = 0} is F. Change it with \texttt{step\_relevel(type, ref\_level = "M")} or \texttt{fct\_relevel()}. \ixc{one\_hot}\texttt{ = TRUE} = \ix{one-hot encoding}: one 0/1 column per level. Usually \ixc<in R>{step\_dummy()}\texttt{(}\ixc<in R>{all\_nominal\_predictors()}\texttt{)} \src{Lab 2}.
 \end{keybox}
 
 \begin{trap}[one\_hot = TRUE + intercept = rank deficient (PE Q13)]
 \texttt{salary \textasciitilde{} experience + department} (Sales, IT, HR) with \texttt{step\_dummy(department, one\_hot = TRUE)} and \ixc<pitfall>{linear\_reg()}: R reports the model matrix is \textbf{rank-deficient}\ixh{rank deficiency}, a coefficient cannot be identified (\texttt{NA}, ``prediction from a rank-deficient fit may be misleading'').
-(a) Cause: one-hot makes 3 indicators, one per level. (b) For every row they sum to 1 = the \ix{intercept} column (a column of ones) $\Rightarrow$ perfect linear dependency, design matrix not full rank (``dummy-variable trap''). (c) Fix: \texttt{one\_hot = FALSE} (the default). (d) Then \textbf{2} indicators are created ($m-1$).
+(a) Cause: one-hot makes 3 indicators, one per level. (b) For every row they sum to 1 = the \ix<pitfall>{intercept} column (a column of ones) $\Rightarrow$ perfect linear dependency, design matrix not full rank (``dummy-variable trap''). (c) Fix: \texttt{one\_hot = FALSE} (the default). (d) Then \textbf{2} indicators are created ($m-1$).
 One-hot is \textbf{fine for KNN} (no intercept, no linear dependency problem) \src{PE Q7}.
 \end{trap}
 
@@ -245,8 +245,8 @@ step_interact(terms = ~ starts_with("type_"):shucked_weight +  (*@\ixch<in R>{st
 \ixc<pitfall>{step\_interact()} needs numeric columns: after \ixc<pitfall>{step\_dummy()} the factor \texttt{type} no longer exists, so refer to its dummies with \ixc<dealing with>{starts\_with()}\texttt{("type\_")}. Slope of \texttt{shucked\_weight} for infants $=\hat\beta_{\text{shucked}}+\hat\beta_{\text{type\_I\_x\_shucked}}$; for females (reference) $=\hat\beta_{\text{shucked}}$.
 
 \begin{keybox}[Polynomials and transformations (S2.55--56)]
-\ix{polynomial regression} of degree $d$\,\fref{13}: $Y=\beta_0+\beta_1X+\beta_2X^2+\dots+\beta_dX^d+\varepsilon$. $Y$ is no longer linear in $X$, \textbf{but it is still a linear model}: let $Z_k=X^k$, then $Y=\beta_0+\beta_1X+\beta_2Z_2+\dots+\beta_dZ_d+\varepsilon$ is linear in $X,Z_2,\dots,Z_d$ (linear in the parameters). Figure: linear vs.\ degree 2 vs.\ degree 5 fits to a curved cloud --- degree 2 follows the curve, degree 5 wiggles at the edges (more flexible $\to$ overfitting risk).
-\ix{transformation}s: \ixc{step\_poly()}\texttt{(x, degree = 2)}, \ixc{step\_log()}; a \ix{log transformation} tames right skew and funnel-shaped residuals. Transform the \emph{outcome} with \ixc<when to use>{mutate()} (e.g.\ \texttt{log(price)}) before splitting rather than in the recipe.
+\ix<definition>{polynomial regression} of degree $d$\,\fref{13}: $Y=\beta_0+\beta_1X+\beta_2X^2+\dots+\beta_dX^d+\varepsilon$. $Y$ is no longer linear in $X$, \textbf{but it is still a linear model}: let $Z_k=X^k$, then $Y=\beta_0+\beta_1X+\beta_2Z_2+\dots+\beta_dZ_d+\varepsilon$ is linear in $X,Z_2,\dots,Z_d$ (linear in the parameters). Figure: linear vs.\ degree 2 vs.\ degree 5 fits to a curved cloud --- degree 2 follows the curve, degree 5 wiggles at the edges (more flexible $\to$ overfitting risk).
+\ix{transformation}s: \ixc<in R>{step\_poly()}\texttt{(x, degree = 2)}, \ixc{step\_log()}; a \ix{log transformation} tames right skew and funnel-shaped residuals. Transform the \emph{outcome} with \ixc<when to use>{mutate()} (e.g.\ \texttt{log(price)}) before splitting rather than in the recipe.
 \end{keybox}
 
 % =====================================================================
@@ -271,7 +271,7 @@ Status is model-specific \src{S2.65}. What to do: 1.\ check for a data-entry err
 
 \begin{topic}{Collinearity (S2.73--75)}
 \ix<definition>{collinearity}: two or more predictors closely related. If they rise and fall together it is hard to separate how each is associated with $Y$ $\Rightarrow$ \textbf{variances (SEs) of the estimates increase} $\to$ large $p$-values and unstable or flipped signs (diamonds $x$: $-970$).
-\textbf{Detect}: (1) \ix<when to use>{correlation matrix} of $X_1,\dots,X_p$ (diamonds: carat--$x$ 0.98, carat--$y,z$ 0.95, $x$--$y$ 0.97); (2) \ix{variance inflation factor (VIF)} $\mathrm{VIF}_j=1/(1-R^2_{X_j\mid X_{-j}})$, where $R^2$ comes from regressing $X_j$ on the other predictors (ISLR: $>5$--10 is a problem; also catches \ix{multicollinearity} among 3+ variables that pairwise correlations miss).
+\textbf{Detect}: (1) \ix<when to use>{correlation matrix} of $X_1,\dots,X_p$ (diamonds: carat--$x$ 0.98, carat--$y,z$ 0.95, $x$--$y$ 0.97); (2) \ix{variance inflation factor (VIF)} $\mathrm{VIF}_j=1/(1-R^2_{X_j\mid X_{-j}})$, where $R^2$ comes from regressing $X_j$ on the other predictors (ISLR: $>5$--10 is a problem; also catches \ix<dealing with>{multicollinearity} among 3+ variables that pairwise correlations miss).
 \textbf{\ix{structural collinearity}} = created by us from other predictors ($X$ and $X^2$, interaction terms, a ratio plus its components); \textbf{data-based} = present in the observed data (carat vs.\ $x,y,z$).
 \textbf{Handle} (``it depends''): 1.\ drop variables; 2.\ combine variables; 3.\ feature extraction (PCA); 4.\ regularization (ridge, lasso). Collinearity mainly hurts interpretation and inference; predictions can still be fine.
 \end{topic}
@@ -291,7 +291,7 @@ Status is model-specific \src{S2.65}. What to do: 1.\ check for a data-entry err
 \end{topic}
 
 \begin{topic}{Centering, scaling, normalization}
-\ix{centering} $x-\bar x$ (\ixc{step\_center()}); \ix{scaling} $x/s$ (\ixc{step\_scale()}); both = \ix{normalization} / \ix{standardization} $z=(x-\bar x_{\text{train}})/s_{\text{train}}$ (\ixc<definition>{step\_normalize()}): mean 0, SD 1.
+\ix{centering} $x-\bar x$ (\ixc{step\_center()}); \ix{scaling} $x/s$ (\ixc{step\_scale()}); both = \ix{normalization} / \ix<formula>{standardization} $z=(x-\bar x_{\text{train}})/s_{\text{train}}$ (\ixc<definition>{step\_normalize()}): mean 0, SD 1.
 \begin{itemize}
 \item \textbf{Required for KNN} (distance-based): an unscaled large-variance variable (income) dominates the distance \src{PE Q6, Q7}.
 \item \textbf{Linear regression}: fitted values, $R^2$, RMSE unchanged; coefficients become ``per 1 SD''. With all predictors centered the \textbf{intercept $=\bar y_{\text{train}}$} (HW2: \texttt{(Intercept)} 11.5 $\approx$ mean age).
@@ -302,7 +302,7 @@ Status is model-specific \src{S2.65}. What to do: 1.\ check for a data-entry err
 
 \begin{keybox}[HW2 pipeline: abalone age, LR + KNN]
 \begin{rcode}
-abalone <- read_csv("data/abalone.csv") %>%       (*@\ixch{read\_csv()}\ixch{abalone}@*)
+abalone <- read_csv("data/abalone.csv") %>%       (*@\ixch{read\_csv()}\ixch<in R>{abalone}@*)
   mutate(age = rings + 1.5, type = factor(type))  (*@\ixch<in R>{mutate()}@*)
 abalone_recipe <- recipe(age ~ type + longest_shell + diameter +
     height + whole_weight + shucked_weight + viscera_weight +
@@ -310,7 +310,7 @@ abalone_recipe <- recipe(age ~ type + longest_shell + diameter +
   step_dummy(all_nominal_predictors()) %>%  (*@\ixch<in R>{all\_nominal\_predictors()}@*)
   step_interact(terms = ~ starts_with("type_"):shucked_weight +
      longest_shell:diameter + shucked_weight:shell_weight) %>%
-  step_center(all_predictors()) %>%  (*@\ixch{step\_center()}\ixch{all\_predictors()}@*)
+  step_center(all_predictors()) %>%  (*@\ixch{step\_center()}\ixch<in R>{all\_predictors()}@*)
   step_scale(all_predictors())   # = step_normalize(all_predictors())  (*@\ixch{step\_scale()}\ixch<in R>{step\_normalize()}@*)
 lm_model  <- linear_reg() %>% set_engine("lm")  (*@\ixch<in R>{linear\_reg()}\ixch<in R>{set\_engine()}\ixch{lm}@*)
 knn_model <- nearest_neighbor(neighbors = 7) %>%  (*@\ixch<in R>{nearest\_neighbor()}\ixch<in R>{neighbors}@*)
@@ -319,13 +319,13 @@ lm_wflow <- workflow() %>% add_model(lm_model) %>%  (*@\ixch<in R>{workflow()}\i
   add_recipe(abalone_recipe)                        (*@\ixch<in R>{add\_recipe()}@*)
 lm_fit <- fit(lm_wflow, data = abalone_train)  # preps recipe  (*@\ixch<in R>{fit()}@*)
 predict(lm_fit, new_data = new_abalone)     # one row -> .pred  (*@\ixch<in R>{predict()}@*)
-abalone_metrics <- metric_set(rsq, rmse, mae)  (*@\ixch<in R>{metric\_set()}\ixch{rsq()}\ixch{rmse()}\ixch{mae()}@*)
+abalone_metrics <- metric_set(rsq, rmse, mae)  (*@\ixch<in R>{metric\_set()}\ixch<in R>{rsq()}\ixch{rmse()}\ixch{mae()}@*)
 augment(lm_fit, new_data = abalone_test) %>%   # adds .pred  (*@\ixch<in R>{augment()}@*)
   abalone_metrics(truth = age, estimate = .pred)  (*@\ixch{truth}\ixch{estimate}@*)
 \end{rcode}
 \textbf{Q7}: the new observation must be a tibble with \emph{every} predictor the recipe uses and the same types (\texttt{type = factor("F", levels = levels(abalone\$type))}); the workflow applies the recipe automatically $\to$ \texttt{.pred} = 21.8.
 \textbf{Q8 results (test)}: LR $R^2$ 0.585, RMSE 1.95, \ix<example>{MAE} 1.44; KNN ($k=7$) $R^2$ 0.483, RMSE 2.21, MAE 1.62. Training: KNN $R^2$ 0.811 vs.\ LR 0.552 $\Rightarrow$ KNN overfits (each training point is its own nearest neighbor); LR generalizes better.
-Interpretation: $R^2=0.585$ $\Rightarrow$ 58.5\% of the variability in test-set age is explained by the model. (\texttt{yardstick} \ixc{rsq()} = squared correlation of truth and \texttt{.pred}; \texttt{rsq\_trad()} $=1-\mathrm{SSR}/\mathrm{SST}$.)
+Interpretation: $R^2=0.585$ $\Rightarrow$ 58.5\% of the variability in test-set age is explained by the model. (\texttt{yardstick} \ixc<definition>{rsq()} = squared correlation of truth and \texttt{.pred}; \texttt{rsq\_trad()} $=1-\mathrm{SSR}/\mathrm{SST}$.)
 \end{keybox}
 
 % =====================================================================
@@ -335,7 +335,7 @@ Interpretation: $R^2=0.585$ $\Rightarrow$ 58.5\% of the variability in test-set 
 {\small\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
 \toprule \textbf{Linear regression} (\ix<comparison>{parametric model}) & \textbf{KNN regression} (\ix<comparison>{non-parametric model})\\\midrule
 assume $f(X)=\beta_0+\beta_1X_1+\dots+\beta_pX_p$ & $f(X)$ can have any functional form\\
-no need to tune & \ix{tuning parameter} $K$ (\ixc<definition>{neighbors})\\
+no need to tune & \ix<comparison>{tuning parameter} $K$ (\ixc<definition>{neighbors})\\
 performs well when the true $f$ is close to linear & much more general-purpose\\
 interpretable; statistical inference (SE, $p$-values) & not very interpretable\\
 extends to very large $p$ (ridge, lasso) & \ix{curse of dimensionality}\\\bottomrule

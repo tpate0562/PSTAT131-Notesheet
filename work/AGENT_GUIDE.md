@@ -1,5 +1,9 @@
 # Agent guide — PSTAT 131 midterm sheet (LaTeX)
 
+> **Final-sheet update:** the document is now the cumulative final sheet. The conventions below still
+> apply. For the final material (Parts III–IV: `sections/f*.tex`, `raw_s4`–`raw_s7`, `raw_lab4`–`raw_lab8`,
+> `raw_hw45`, `figs_*.tex`), also read `work/FINAL_SHEET_GUIDE.md` and `work/FINAL_RAW_GUIDE.md`.
+
 Project root: `/home/user/PSTAT131-Notesheet`
 (quote paths — they contain spaces). The document is `main.tex` + `cheatsheet.sty`;
 each agent writes ONE OR TWO fragment files in `sections/` (named in your task) and nothing else

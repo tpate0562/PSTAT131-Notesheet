@@ -80,7 +80,7 @@
 \renewcommand{\headrulewidth}{0.3pt}
 \fancyhead[L]{\scriptsize\sffamily\color{black!70}\csname cs@partname\endcsname\enspace\textbar\enspace\nouppercase{\leftmark}}
 \fancyhead[R]{\small\sffamily\bfseries Page \thepage}
-\fancyhead[C]{\scriptsize\sffamily\color{black!55}PSTAT 131 Midterm Sheet}
+\fancyhead[C]{\scriptsize\sffamily\color{black!55}PSTAT 131 Final Sheet}
 \renewcommand{\sectionmark}[1]{\markboth{\thesection\ #1}{}}
 \fancypagestyle{plain}{\fancyhf{}\fancyhead[R]{\small\sffamily\bfseries Page \thepage}\renewcommand{\headrulewidth}{0pt}}
 
@@ -390,6 +390,9 @@
         \exp_args:NNV \iow_shipout_e:Nn \cs@ixfile \l__cs_entry_tl
         \exp_args:NNe \iow_shipout:Nn \cs@ixcfile
           { \c_backslash_str ixseen \c_left_brace_str \l__cs_hash_str \c_right_brace_str }
+        % a hidden tag on its own line (vertical mode, e.g. right after a heading) must not
+        % create a legal page/column break between the heading and what follows
+        \mode_if_vertical:T { \nobreak }
       }
   }
 
@@ -453,11 +456,11 @@
    Columns A--H run left$\to$right across the sheet (A--D $\approx$ left text column,
    E--H $\approx$ right text column); rows 1--11 run top$\to$bottom, one inch each.
    The small grey letters/numbers in the page margins mark the grid.
-   Terms with many locations are split by \emph{context} (\ixctxfmt{definition}, \ixctxfmt{explained},
-   \ixctxfmt{example}, \ixctxfmt{dealing with}, \ixctxfmt{comparison}, \ixctxfmt{interpreting}, \ixctxfmt{code},
-   \ixctxfmt{R output}, \ixctxfmt{pitfall}, \ixctxfmt{debugging}, \ixctxfmt{exam tips}, \ixctxfmt{practice exam},
-   \ixctxfmt{past midterm}, \ixctxfmt{homework}, \ixctxfmt{lab}, \ixctxfmt{slides}, \ixctxfmt{reading}, \ixctxfmt{figure}),
-   so you can jump straight to the kind of mention you need.\par}
+   Terms with many locations are split by \emph{context}, i.e.\ what that mention does with the term:
+   \ixctxfmt{main section} (learn it here first), \ixctxfmt{definition}, \ixctxfmt{formula}, \ixctxfmt{example},
+   \ixctxfmt{interpretation}, \ixctxfmt{comparison}, \ixctxfmt{choosing}, \ixctxfmt{when to use}, \ixctxfmt{dealing with},
+   \ixctxfmt{pitfall}, \ixctxfmt{in R}, \ixctxfmt{R output}, \ixctxfmt{exam question}, and \ixctxfmt{mention} (passing reference; skip),
+   so you can jump straight to the kind of mention you need. Pages from \pageref{part:final} on are final (post-midterm) material.\par}
   \vspace{3pt}%
   \begingroup
   \footnotesize

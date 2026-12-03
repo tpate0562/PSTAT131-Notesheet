@@ -1,0 +1,105 @@
+%% raw_lab4.tex -- RAW (Part IV): Lab 4 "Resampling" (source/labs/lab4/lab-4.Rmd + knitted .html), trimmed to what
+%% Part III (f1_resampling, f5_rcode, f6_exam) lacks, then compressed. Notes: final/notes/lab4_resampling.md;
+%% activity answers: final/solutions/labs/lab4_solutions.md ("key").
+\section{Lab 4 --- Resampling}
+{\color{figgray}\itshape [Covered in Part III, omitted: package roles; split (272/120); validation split, \texttt{fit\_resamples()} and its
+metrics; tuning ingredients, folds, grid, \texttt{tune\_grid()}, CV RMSE by $k$, one-SE pick, finalize/refit/test 3.50; bootstrap code
+and SEs; headline answers to Act.~2--5, 7.]}
+\ixh<example>{resampling}\ixch<example>{Auto}
+
+\subsection{Introduction, data, initial split}
+Course default: \textbf{stratified $k$-fold CV}\ixh<mention>{stratified cross-validation}; other techniques (bootstrap) useful in other cases.
+\begin{rcode}
+tidymodels_prefer() # same-name functions: tidyverse version wins (*@\ixch<definition>{tidymodels\_prefer()}@*)
+Auto <- tibble(ISLR::Auto) %>%           # library(ISLR) (*@\ixch<in R>{ISLR}@*)
+  mutate(origin = factor(origin))        # categorical (*@\ixch<dealing with>{factor()}@*)
+\end{rcode}
+\textbf{Act.~1} (\texttt{?Auto}) key: 392 cars (408 originally, 16 with missing values removed). \texttt{mpg} = outcome (9--46.6,
+mean 23.45, median 22.75); \texttt{cylinders} 4--8, \texttt{displacement}, \texttt{horsepower}, \texttt{weight} (lbs), \texttt{acceleration}
+(sec 0--60 mph), \texttt{year} 70--82, \texttt{origin} (1 American, 2 European, 3 Japanese), \texttt{name} (ID, not a predictor).
+Numeric \texttt{origin} would make Japanese ``$3\times$'' American; \ixc<example>{step\_dummy()}\texttt{(origin)} $\to$ \texttt{origin\_X2},
+\texttt{origin\_X3} (American = \ix<example>{reference level}).
+\par Evaluating on the fitting data $\Rightarrow$ overly optimistic. \ixc<definition>{initial\_split()} returns an \texttt{rsplit}\ixh<definition>{rsplit}{} object
+(prints \texttt{<Training/Testing/Total> <272/120/392>}); discrete \ixc<definition>{strata}: each part gets about the same share of every
+level. Not in the course: \textbf{time series}\ixh<when to use>{time series}{} (autocorrelation): random splitting is not sufficient; train on earlier
+days/years, test on a later period.
+
+\subsection{Validation set approach}
+\ixh<example>{validation set approach}%
+Predict \texttt{mpg} from 4 predictors: linear regression vs.\ KNN with $k=5$ (default).
+\begin{rcode}
+Auto_recipe <- recipe(mpg ~ horsepower + displacement + (*@\ixch<in R>{recipe()}@*)
+    weight + origin, data = Auto_train) %>% step_dummy(origin)
+knn_mod <- nearest_neighbor(neighbors = 5) %>% (*@\ixch<in R>{nearest\_neighbor()}\ixch<in R>{neighbors}@*)
+  set_mode("regression") %>% set_engine("kknn") (*@\ixch<in R>{kknn}@*)
+\end{rcode}
+{\color{figgray}\itshape [note: prose says ``simple linear regression'', ``predicting \texttt{mpg} with \texttt{horsepower}''; the recipe has 4 predictors.]}
+Text: lm RMSE 4.57, $R^2$ 0.72 (vary with the seed). Caveats: $k=5$ arbitrary (maybe 3 is better); only one estimate. 5-NN on the test set:
+\begin{rcode}
+final_val_fit <- fit(knn_wkflow, Auto_train) (*@\ixch<in R>{fit()}@*)
+augment(final_val_fit, new_data = Auto_test) %>% (*@\ixch<in R>{augment()}@*)
+  rmse(truth = mpg, estimate = .pred)  # 3.75 (*@\ixch<in R>{rmse()}@*)
+\end{rcode}
+\textbf{Act.~2--3} key, horsepower only: $R^2$ linear 0.572, KNN(5) 0.685; KNN loses most from dropping 3 predictors (3.31 $\to$ 4.98).
+
+\subsection{$k$-fold cross-validation}
+\ixh<example>{k-fold cross-validation}%
+\begin{rcode}
+Auto_folds[[1]][[1]]  # first split: <Analysis/Assess/Total>
+                      #              <244/28/272>
+testing(Auto_folds[[1]][[1]])  # its 28 assessment rows (*@\ixch<in R>{testing()}\ixh<in R>{assessment set}@*)
+tune_grid(object = knn_wkflow_cv, resamples = Auto_folds, (*@\ixch<in R>{tune\_grid()}@*)
+  grid = neighbors_grid, control = control_grid(verbose = TRUE)) (*@\ixch<in R>{control\_grid()}@*)
+\end{rcode}
+\begin{routput}
+i Fold01: preprocessor 1/1
+v Fold01: preprocessor 1/1, model 1/1
+i Fold01: preprocessor 1/1, model 1/1 (predictions)  ... Fold10
+\end{routput}
+Range 1--10 for \texttt{neighbors()} is ``fairly arbitrary''. {\color{figgray}\itshape [note: prose says ``values in \texttt{degree\_grid}''; the grid is \texttt{neighbors\_grid}.]}
+\begin{routput}
+# collect_metrics(tune_res), rsq rows  (*@\ixh<R output>{R-squared}@*)
+k      1     2     3     4     5     6     7     8     9    10
+mean .680  .708  .724  .734  .739  .742  .745  .747  .748  .749
+SE  .0473 .0389 .0350 .0328 .0314 .0303 .0292 .0284 .0278 .0273
+\end{routput}
+\ixc<interpretation>{autoplot()}: rmse (falling) and rsq (rising) vs.\ ``\# Nearest Neighbors''; the gain with $k$ ``could represent overfitting'',
+but the danger is smaller with CV. \ixc<R output>{show\_best()}: $k=10,9,8,7,6$; $k=6$ only $\approx0.06$ worse than 10: worth it? Another rule:
+\ixc<mention>{select\_by\_pct\_loss()}. Printed \texttt{final\_fit}: \texttt{kknn::train.kknn(..., ks = min\_rows(10L, data, 5))}\ixch<R output>{train.kknn()};
+minimal mean absolute error 2.734259; minimal MSE 15.45017; best kernel optimal; best $k$ 10.
+
+\subsubsection{Act.~4--5 (key)}
+Key folds $\ne$ .html folds: tune 2.1.0 restores the RNG state after \texttt{fit\_resamples()}, the 2023 tune did not (CV RMSE at $k=10$:
+3.74 vs.\ 3.92; bootstraps differ too).\ixh<pitfall>{random seed}
+\begin{rcode}
+grid_regular(neighbors(range = c(5, 20)), levels = 16) (*@\ixch<in R>{grid\_regular()}\ixch<in R>{neighbors()}@*)
+tune_grid(..., metrics = metric_set(rmse, rsq, mae)) (*@\ixch<in R>{metric\_set()}\ixch<in R>{mae()}@*)
+\end{rcode}
+CV for $k=5,\dots,20$: \ixh<R output>{RMSE}RMSE 3.78 3.76 3.74 3.73 3.73 3.74 3.75 3.75 3.77 3.78 3.78 3.79 3.80 3.80 3.81 3.82 (SE .322 $\to$ .285);
+\ixh<R output>{MAE}MAE 2.69 2.69 2.69 2.69 2.70 2.71 2.72 2.73 2.74 2.75 2.76 2.77 2.78 2.78 2.79 2.80 (SE .195 $\to$ .176);
+best rsq .768 ($k=7,8$). Five other fold seeds: best-RMSE $k=15,13,20,13,11$, $k=10$ within 0.04 each time, one-SE always 20.
+Test RMSE (reference only; choosing on it = leakage): $k=8$ 3.58, $k=20$ 3.31. MAE favours smaller $k$ (5--8): a large $k$ smooths over
+a few extreme cars, which RMSE punishes more. Other yardstick metrics: \texttt{rsq\_trad}, \texttt{mape}, \texttt{huber\_loss}, \texttt{ccc}.
+
+\subsection{Bootstrap illustration}
+\ixh<example>{bootstrap}%
+{\color{figgray}\itshape [note: prose says resamples ``of the training data'', but \texttt{bootstraps(Auto)} uses all 392 cars; \texttt{summarise()}
+said to apply \texttt{mean()} and \texttt{var()}, code uses \texttt{sd()}.]} \texttt{unnest(models)}\ixch<in R>{unnest()}: 25 rows $\to$ 50 (intercept,
+slope); \texttt{group\_by(term)} prints \texttt{Groups: term [2]}. Cost: computation (here only 25 simple fits).
+\begin{routput}
+  splits            id          term        estimate std.error
+1 <split [392/150]> Bootstrap01 (Intercept)   41.1    0.725
+2 <split [392/150]> Bootstrap01 horsepower    -0.168  0.00646
+# Boot02 [392/145] 41.1, -0.164; Boot03 [392/154] 39.9, -0.155;
+# Boot04 [392/142] 40.2, -0.163; Boot05 [392/146] 40.3, -0.161
+\end{routput}
+\begin{rcode}
+... filter(term == "(Intercept)") %>% ggplot(aes(x = estimate)) +
+  geom_density() + geom_vline(xintercept = 40.1722523) (*@\ixch<in R>{geom\_density()}\ixch<in R>{geom\_vline()}@*)
+\end{rcode}
+\fig{density (y 0--0.5) over $x\approx38.7$--41.9, choppy (25 resamples): peak $\approx0.51$ at $\approx40.2$, shoulder near 39.1; line at 40.17.}
+\textbf{Act.~6} key: slope version (\texttt{term == "horsepower"}, line at the computed mean): one bumpy hump over $-0.18$ to $-0.145$;
+key's 25 slopes min $-0.1771$, median $-0.1603$, mean $-0.1602$, max $-0.1487$; key SDs 0.981 / 0.00812 (.html 0.849 / 0.00715).\ixh<example>{sampling distribution}
+\par\textbf{Act.~7} key: \texttt{lm(mpg \textasciitilde{} horsepower, data = Auto\_train)}\ixch<in R>{lm()}: 40.31 (SE \textbf{0.895}), $-0.1626$ (SE \textbf{0.00809}),
+a bit \emph{above} the .html bootstrap SDs, mostly because of $n$: $\sqrt{392/272}\approx1.20$. Formula $\text{SE}=\sqrt{\hat\sigma^2/\sum_i(x_i-\bar x)^2}$\ixh<formula>{standard error}{}
+assumes a correct linear model, constant variance, fixed $x_i$; with a quadratic fit bootstrap and formula SEs agree closely.

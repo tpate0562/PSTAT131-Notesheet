@@ -1,0 +1,490 @@
+%% f4_unsupervised.tex -- DISTILLED (Part III): Slide Set 7 (k-means, hierarchical clustering, PCA; S7.1-70),
+%% Lab 8 (k-means with tidyclust; linear/radial SVM with kernlab) + its answer key. SVMs appear only in Lab 8:
+%% anything beyond the lab is marked ISLR background. The practice final has no unsupervised/SVM questions.
+\section{Unsupervised learning and support vector machines}
+\ixh<main section>{unsupervised learning}\ixh<main section>{clustering}\ixh<main section>{k-means clustering}\ixh<main section>{hierarchical clustering}\ixh<main section>{principal component analysis (PCA)}\ixh<main section>{support vector machine (SVM)}
+
+{\small Sources: Slide Set 7 (S7.1--18 $k$-means, S7.19--44 hierarchical, S7.45--70 PCA), Lab 8 (\ixc<mention>{penguins}:
+$k$-means on body mass $+$ bill length; SVMs predicting \texttt{sex}). Not on the practice final, but fair game on the final.}
+
+%======================================================================
+\subsection{Supervised vs.\ unsupervised; what clustering is}
+\ixh<main section>{supervised learning}
+\begin{topic}{No response, only $X$ \src{S7.2--8}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{\ix<comparison>{supervised learning}} & \textbf{\ix<comparison>{unsupervised learning}}\\\midrule
+Response $Y$ known (labels) & Only the $n\times p$ matrix $x_{ij}$ (row = observation, column = feature); no $y_i$\\
+Goal: predict / infer $Y$ & Goal: find structure (subgroups; informative low-dim views)\\
+Checked with test error / CV & ``No way to check our work'': subjective, no test error\\
+KNN, trees, RF, boosting, linear/logistic reg., LDA/QDA, SVM & \leavevmode\ix<example>{clustering} ($k$-means, hierarchical), PCA\\\bottomrule
+\end{tabularx}
+\begin{itemize}
+\item S7.3: the same scatter coloured by 3 known classes vs.\ all black; unlabelled, it looks like 2 groups (red and green
+  overlap): clustering finds structure, not necessarily the true classes.
+\item \ix<definition>{clustering} = divide the observations into groups so that points in a group are similar and points in different
+  groups differ. ``Similar'' must be defined (often domain-specific). Uses: pre-processing for supervised learning,
+  summarizing, discovery (cancer subtypes, market segments) \src{S7.6}.
+\item Clustering $\ne$ \ix<comparison>{classification}: classes are \emph{known} (labels in training data); clusters are \emph{unknown} \src{S7.7}.
+\item Two approaches \src{S7.8}: \textbf{$k$-means}\ixh<comparison>{k-means clustering} (pre-specify $K$) and \textbf{hierarchical}\ixh<comparison>{hierarchical clustering}
+  (no $K$ up front; a \ix<mention>{dendrogram} gives every number of clusters $1..n$). PCA instead reduces the \emph{columns}.
+\end{itemize}
+\end{topic}
+
+%======================================================================
+\subsection{$k$-means clustering}
+\ixh<main section>{k-means clustering}
+\begin{keybox}[Objective: minimize total within-cluster variation \src{S7.10--12}]
+Clusters $C_1,\dots,C_K$ = sets of observation indices forming a \textbf{partition}: $C_1\cup\dots\cup C_K=\{1,\dots,n\}$ (every point
+in some cluster) and $C_j\cap C_k=\varnothing$ for $j\ne k$ (no overlap). E.g.\ $n=9$: $C_1=\{1,6,7\}$, $C_2=\{2,3,5,9\}$, $C_3=\{4,8\}$.
+\[ \min_{C_1,\dots,C_K}\Big\{\sum_{k=1}^K W(C_k)\Big\} \]\vspace{-8pt}
+\[ W(C_k)=\frac{1}{|C_k|}\sum_{i,i'\in C_k}\sum_{j=1}^p(x_{ij}-x_{i'j})^2=2\sum_{i\in C_k}\sum_{j=1}^p(x_{ij}-\bar x_{kj})^2 \]
+\begin{itemize}
+\item \ix<formula>{within-cluster variation} $W(C_k)$ = ``the amount by which the observations within $C_k$ differ from each other'':
+  sum over all pairs of squared \ix<formula>{Euclidean distance}s, divided by the cluster size $|C_k|$.
+\item $\bar x_{kj}=\frac{1}{|C_k|}\sum_{i\in C_k}x_{ij}$ = mean of feature $j$ in cluster $k$; $(\bar x_{k1},\dots,\bar x_{kp})$ = the
+  \ix<definition>{centroid}. Second form: $2\times$ the squared distances of points to their own centroid.
+\item Software reports $\text{WSS}=\sum_k\sum_{i\in C_k}\lVert x_i-\bar x_k\rVert^2$ (\ix<formula>{within-cluster sum of squares (WSS)}) $=\frac12\sum_kW(C_k)$:
+  same minimizer. R: \texttt{tot.withinss}; tidyclust: \ixc<definition>{sse\_within\_total}.
+\item Almost $K^n$ possible partitions $\Rightarrow$ cannot search them all; use a greedy algorithm (local optimum).
+\end{itemize}
+\end{keybox}
+
+\begin{keybox}[Algorithm 10.1 (Lloyd's algorithm) \src{S7.13--14}\,\fref{57}]
+\begin{enumerate}\setlength\itemsep{0pt}
+\item Randomly assign a number $1..K$ to each observation (initial clusters).
+\item Iterate until the cluster assignments stop changing:
+  \begin{enumerate}\setlength\itemsep{0pt}
+  \item[(a)] For each cluster compute the centroid (vector of the $p$ feature means). (= minimize over cluster centres)
+  \item[(b)] Assign each observation to the cluster whose centroid is closest in Euclidean distance:
+    $i\to\arg\min_k\sum_j(x_{ij}-\bar x_{kj})^2$. (= minimize over $C_1,\dots,C_K$)
+  \end{enumerate}
+\end{enumerate}
+Each of (a), (b) can only \emph{decrease} the objective $\Rightarrow$ it converges, but to a \textbf{\ix<definition>{local optimum}}, not
+necessarily the global one. Results depend on the random start in Step 1.
+\end{keybox}
+
+\begin{trap}[$k$-means properties to know \src{S7.9, S7.15--18}]
+\begin{itemize}
+\item \textbf{Run it many times}: six random starts gave objectives 320.9, 235.8, 235.8, 235.8, 235.8, 310.9 \src{S7.16}\,\fref{58}.
+  Keep the lowest (235.8). R: \rc{kmeans(x, centers = K, nstart = 20)}\ixch<dealing with>{nstart}; \ixc<dealing with>{set.seed()} for reproducibility.
+\item Cluster \emph{labels/colours are arbitrary}: four runs at 235.8 are the same clustering with permuted labels.
+\item You must pick $K$, and $k$-means \emph{always returns exactly $K$ clusters}, whether or not they exist (S7.9: $K=2,3,4$ on one data set).
+\item Uses means and Euclidean distance: sensitive to \ix<pitfall>{scaling} of the features and to outliers; hard, flat partition (each point
+  in exactly one cluster).
+\item Also called \ix<definition>{Lloyd's algorithm} (vector quantization): replacing pixel blocks by the nearest of $K$ centroids compresses an
+  image; $K=200$ looks like the original, $K=4$ is posterized but recognizable \src{S7.17}.
+\end{itemize}
+\end{trap}
+
+\begin{topic}{Choosing $K$: the elbow (scree) plot \src{S7.44, Lab 8}}
+\ixh<main section>{elbow method}
+\begin{itemize}
+\item WSS always falls as $K$ grows (0 at $K=n$) $\Rightarrow$ you \emph{cannot} pick $K$ by minimizing it. Plot WSS (or WSS/TSS) vs.\ $K$; choose
+  the \ix<choosing>{elbow method} point where adding a cluster stops buying much. Domain knowledge also counts.
+\item \ixc<definition>{sse\_total} = $\text{TSS}=\sum_i\lVert x_i-\bar x\rVert^2$ (\ix<definition>{total sum of squares (TSS)}; constant in $K$);
+  \ixc<definition>{sse\_ratio} $=$ WSS/TSS = share of variation left \emph{within} clusters (like $1-R^2$): 1 at $K=1$, $\to0$.
+\item Lab 8 elbow plot (penguins, unscaled, mean WSS/TSS over 5 folds, knitted .html):
+\end{itemize}
+{\small\begin{tabular}{@{}lccccccccc@{}}
+$K$ & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10\\\midrule
+WSS/TSS & .275 & .128 & .073 & .054 & .038 & .033 & .023 & .020 & .022\\
+\end{tabular}}
+\par Drops: $1\to2$ removes 71\%, $2\to3$ 15\%, $3\to4$ only $\approx6\%$ $\Rightarrow$ elbow at $K=3$ (matches the 3 species); lab: ``anywhere
+from 2 to 4 clusters''. The uptick at $K=10$: fold averages $+$ local optima, so observed WSS is not guaranteed monotone.
+\end{topic}
+
+\textbf{Lab 8 code} (tidyclust; the two fixes are marked):
+\begin{rcode}
+kmeans_spec <- k_means(num_clusters = tune())   # k (*@\ixch<in R>{k\_means()}\ixch<in R>{num\_clusters}\ixch<in R>{tune()}@*)
+kmeans_rec <- recipe(~ body_mass_g + bill_length_mm, (*@\ixch<in R>{recipe()}@*)
+                     data = penguin_train) %>%  # no outcome
+  step_normalize(all_numeric_predictors())   # FIX 1 (*@\ixch<dealing with>{step\_normalize()}@*)
+kmeans_wflow <- workflow(kmeans_rec, kmeans_spec) (*@\ixch<in R>{workflow()}@*)
+clust_grid <- grid_regular(num_clusters(), levels = 10) (*@\ixch<in R>{grid\_regular()}\ixch<in R>{levels}@*)
+kmeans_res <- tune_cluster(kmeans_wflow,    (*@\ixch<in R>{tune\_cluster()}@*)
+  resamples = penguin_folds,
+  grid = clust_grid,         # FIX 2: lab passed it unnamed
+  metrics = cluster_metric_set(sse_within_total, (*@\ixch<in R>{cluster\_metric\_set()}@*)
+                               sse_total, sse_ratio))
+autoplot(kmeans_res)         # each metric vs # clusters (*@\ixch<in R>{autoplot()}@*)
+collect_metrics(kmeans_res)  # fold means per (k, .metric) (*@\ixch<in R>{collect\_metrics()}@*)
+\end{rcode}
+\rc{workflow(rec, spec)} = \rc{workflow() \%>\% add\_recipe(rec) \%>\% add\_model(spec)}. Grid $k=1..10$ (\rc{num\_clusters()} default range).
+\ixc<definition>{tune\_cluster()} = \ixc<mention>{tidyclust}'s version of \ixc<comparison>{tune\_grid()}; metrics are computed on each fold's
+\emph{assessment} set using centroids learned on its analysis set. After fitting one $K$: \ixc<mention>{extract\_centroids()},
+\ixc<mention>{extract\_cluster\_assignment()}; \ixc<mention>{predict()} assigns new points to the nearest centroid \src{Lab 8 key}.
+
+\begin{trap}[Lab 8 trap 1: unscaled $k$-means --- body mass dominates \src{Lab 8 key A4}]
+The lab's recipe has \textbf{no} \ixc<pitfall>{step\_normalize()}. SD(body mass) $\approx809$ g vs.\ SD(bill length) $\approx5.5$ mm, so
+\ix<pitfall>{Euclidean distance} is essentially body mass: $K=3$ cuts the penguins into three \emph{mass bands} (centroids 3473 / 4322 / 5447 g).
+Adelie and Chinstrap have the same mass (3708 vs.\ 3710 g) and differ only in bill length (38.8 vs.\ 48.6 mm), so they cannot
+be separated. \textbf{Species purity 0.65 unscaled vs.\ 0.82 normalized} (Adelie cluster 99/104 pure). The plot looks like
+``three fairly distinct clusters'' only because of its axis scaling; $k$-means sees raw distances. \textbf{Standardize before
+any distance-based method} ($k$-means, hierarchical, KNN, SVM) unless the variables share a scale.
+\end{trap}
+
+\begin{trap}[Lab 8 trap 2: the tuning grid is silently ignored \src{Lab 8 key A5, B2}]
+The lab calls \rc{tune\_cluster()} and \rc{tune\_grid()} as \rc{f(wflow, folds, my\_grid)}: the grid is passed
+\emph{positionally}. The third argument is \texttt{...}, so \texttt{my\_grid} is swallowed (warning: ``The \texttt{...} are not used in this function but 1 unnamed object
+was passed'') and the \textbf{default \texttt{grid = 10}} (10-point space-filling grid) is used. Evidence: the knitted SVM autoplots show
+10 irregular cost values, not 5; the key's $k$-means run got $k=1,2,3,4,5,7,8,9,10$ (no 6). \textbf{Fix: name it}, \rc{grid = my\_grid}.
+With the intended grid the conclusions do not change (elbow still at 3). Extra: named, the lab's
+\rc{grid\_regular(cost(), degree(), levels = 5)} would \emph{error} (``1 parameter column (\texttt{degree}) that has not been marked for
+tuning''): a grid column for a parameter not set to \rc{tune()} is an error.
+\end{trap}
+
+%======================================================================
+\subsection{Hierarchical clustering}
+\ixh<main section>{hierarchical clustering}\ixh<main section>{dendrogram}
+\begin{topic}{Reading a dendrogram \src{S7.20, S7.36--38}}
+\begin{itemize}
+\item Each \textbf{leaf} = one observation; moving up, leaves fuse into branches, branches fuse with each other; the top (root) holds all $n$.
+\item The \textbf{height of a fusion} (vertical axis) = dissimilarity between the two groups merged: low fusion = similar,
+  high fusion = very different. S7.20 toy: E--F and A--B fuse first, then D joins \{E,F\}, then C, then \{A,B\} at the top.
+\item \ix<interpretation>{dendrogram} similarity is read from the height where two leaves' branches \textbf{first fuse}, \emph{not} from
+  horizontal closeness (left--right order is arbitrary; branches can be swivelled).
+\item \textbf{Cutting} horizontally at a height: the groups below the cut are the clusters; \# vertical lines crossed = \# clusters.
+  Lower cut $\to$ more clusters; top $\to1$, height 0 $\to n$. The cut height plays the role of $K$ \src{S7.37}\,\fref{59}.
+  45-point example: cut at 9 $\to$ 2 clusters, cut at 5 $\to$ 3 \src{S7.38}. Clusterings are \textbf{nested}. R: \ixc<in R>{cutree()}.
+\end{itemize}
+\end{topic}
+
+\begin{trap}[Adjacent leaves are not necessarily similar \src{S7.36}]
+In the 9-point dendrogram, 9 sits next to 2, but 9 is \emph{no more similar to 2 than to 8, 5, 7}: it joins the whole group
+$\{2,5,7,8\}$ at one height. Also: ``hierarchical'' assumes nested structure; if the best 2 groups split by gender and the best
+3 by nationality (not nested), hierarchical can do worse than $k$-means for that $K$ \src{ISLR}.
+\end{trap}
+
+\begin{keybox}[Agglomerative algorithm (Algorithm 12.3) \src{S7.21, S7.39}]
+\ix<definition>{agglomerative clustering} = \textbf{bottom-up}: start with each point as its own cluster, repeatedly merge the
+least dissimilar pair, end with one group (the one covered). \ix<comparison>{divisive clustering} = top-down: start with one cluster,
+split where dissimilarity is largest, end with one cluster per point.
+\begin{enumerate}\setlength\itemsep{0pt}
+\item Start with $n$ observations, a dissimilarity measure (e.g.\ Euclidean distance) and all $\binom n2=n(n-1)/2$ pairwise
+  dissimilarities ($n=9$: 36). Each observation is its own cluster.
+\item For $i=n,n-1,\dots,2$:
+  (a) examine all pairwise inter-cluster dissimilarities among the $i$ clusters; fuse the least dissimilar pair; their
+  dissimilarity is the \textbf{height} of that fusion in the dendrogram.
+  (b) Compute the new pairwise inter-cluster dissimilarities among the $i-1$ remaining clusters (uses the \textbf{linkage}).
+\end{enumerate}
+Always $n-1$ fusions. Deterministic given the dissimilarity and the linkage (no random starts).
+\end{keybox}
+
+{\raggedright\textbf{9-point worked sequence} (Euclidean, complete linkage) \src{S7.22--36}:
+$\{5,7\}\to\{1,6\}\to\{5,7,8\}\to\{1,4,6\}\to\{1,3,4,6\}\to\{2,5,7,8\}\to\{2,5,7,8,9\}\to$ all (clusters $9\to8\to\dots\to1$).
+Leaf order 3, 4, 1, 6 $|$ 9, 2, 8, 5, 7. Cutting below the fusion of 2 gives $\{1,3,4,6\},\{2\},\{5,7,8\},\{9\}$.\par}
+
+\begin{keybox}[Linkage: dissimilarity between two groups $G$, $H$ \src{S7.40--43}\,\fref{60}]
+\ixh<main section>{linkage}
+Point dissimilarity $d_{ij}=\lVert X_i-X_j\rVert_2=\sqrt{\sum_{k=1}^p(x_{ik}-x_{jk})^2}$. Once a cluster has $>1$ point, the
+\ix<definition>{linkage} says how far it is from another cluster.\\[2pt]
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Linkage & $d(G,H)$ & Behaviour\\\midrule
+single\ixh<formula>{single linkage} & $\min_{i\in G,j\in H}d_{ij}$ (closest pair) & extended, trailing clusters; points fused one at a time (chaining); unbalanced\\
+complete\ixh<formula>{complete linkage} & $\max_{i\in G,j\in H}d_{ij}$ (farthest pair) & compact, balanced \\
+average\ixh<formula>{average linkage} & $\frac{1}{|G||H|}\sum_{i\in G,j\in H}d_{ij}$ & balanced; between the two\\
+centroid\ixh<formula>{centroid linkage} {\scriptsize(ISLR)} & distance between the mean vectors & \leavevmode\ix<pitfall>{inversion}s: a fusion \emph{below} its children\\\bottomrule
+\end{tabularx}
+\par Average and complete are generally preferred (more balanced dendrograms) \src{ISLR}. Different linkages can give different
+dendrograms on the same data.
+\end{keybox}
+
+\begin{qbox}{Worked (own example): 1-D points $A=1$, $B=2$, $C=4$, $D=8$}
+Distances: $AB=1$, $AC=3$, $AD=7$, $BC=2$, $BD=6$, $CD=4$. Fuse $\{A,B\}$ at height 1 (all linkages). Then:
+\par\noindent{\small\begin{tabular}{@{}l@{\ }c@{\ \ }c@{\ \ }l@{}}
+\toprule
+ & $d(AB,C)$ & $d(AB,D)$ & then (heights)\\\midrule
+single & $\min(3,2)=2$ & 6 & $ABC$ at 2; $D$ at $\min(7,6,4)=4$\\
+complete & $\max(3,2)=3$ & 7 & $ABC$ at 3 ($<CD=4$); $D$ at 7\\
+average & 2.5 & 6.5 & $ABC$ at 2.5; $D$ at $17/3\approx5.67$\\\bottomrule
+\end{tabular}}
+\par Same tree shape here, different heights; single linkage keeps heights low (chaining), complete high.
+\end{qbox}
+
+\begin{rcode}
+d  <- dist(scale(x))                  # Euclidean, scaled x (*@\ixch<in R>{dist()}\ixch<in R>{scale()}@*)
+hc <- hclust(d, method = "complete")  # or single/average (*@\ixch<in R>{hclust()}@*)
+plot(hc); cutree(hc, k = 4)           # or cutree(hc, h = 5) (*@\ixch<in R>{cutree()}@*)
+km <- kmeans(scale(x), centers = 3, nstart = 20) (*@\ixch<in R>{kmeans()}\ixch<in R>{nstart}@*)
+km$cluster; km$centers; km$tot.withinss  # labels, centroids, WSS
+\end{rcode}
+{\scriptsize (Base-R / ISLR-lab syntax, not in Lab 8. tidyclust equivalent: \ixc<in R>{hier\_clust()}\texttt{(linkage\_method = "complete")}.)}
+
+%======================================================================
+\subsection{$k$-means vs.\ hierarchical; practical issues}
+\begin{keybox}[Comparison \src{S7.8--44}]
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.62cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & \leavevmode$k$-means\ixh<comparison>{k-means clustering} & \leavevmode hierarchical\ixh<comparison>{hierarchical clustering} (agglomerative)\\\midrule
+\# clusters & pre-specify $K$ & not needed; cut the dendrogram afterwards\\
+Output & one flat partition & dendrogram: nested clusterings for every $1..n$\\
+Procedure & minimize $\sum_kW(C_k)$: alternate centroid / reassign steps & greedily fuse the 2 least dissimilar clusters, $n-1$ times\\
+Randomness & random start $\Rightarrow$ local optima $\Rightarrow$ many starts & deterministic (given dissimilarity $+$ linkage)\\
+Choices & $K$, \# starts, scaling & dissimilarity, linkage, cut height, scaling\\
+Distance & Euclidean, centroids & any dissimilarity (Euclidean, correlation)\\
+Assumes & flat structure & nested structure\\\bottomrule
+\end{tabularx}
+\end{keybox}
+
+\begin{topic}{Practical considerations \src{S7.44; details ISLR 12.4}}
+\begin{itemize}
+\item \textbf{Standardize?} Variables with large variance (or large units) dominate Euclidean distance; \ix<dealing with>{standardization}
+  (SD 1) gives each equal weight. Depends on the application (ISLR: socks bought often vs.\ computers rarely). Lab 8 = the cautionary case.
+\item \textbf{Which $K$} ($k$-means)? Elbow, domain knowledge.
+\item \textbf{Which \ix<choosing>{dissimilarity}} (hierarchical)? Euclidean vs.\ \ix<when to use>{correlation-based distance}: two observations are close if
+  their feature profiles are highly correlated even if far apart in Euclidean distance (shape, not magnitude).
+\item \textbf{Which linkage? Where to cut?} Each choice can change the result: try several and keep patterns that recur.
+\item Clustering is not robust (subsets of the data can give different clusters) and forces every point into a cluster, so
+  outliers distort it. Treat clusters as a starting point for hypotheses, not truth \src{ISLR}.
+\end{itemize}
+\end{topic}
+
+%======================================================================
+\subsection{Principal component analysis (PCA)}
+\ixh<main section>{principal component analysis (PCA)}\ixh<main section>{principal component}
+\begin{topic}{Idea \src{S7.45--47}}
+\ix<definition>{dimension reduction}: map $\mathbf X$ ($n\times p$) to $\mathbf Z$ ($n\times d$), $d\ll p$; rows (observations) kept. PCA ``finds a small
+number of dimensions that are as interesting as possible'', where interesting = \textbf{the amount the observations vary along
+the dimension} (variance). Each \ix<definition>{principal component} $Z_1,\dots,Z_d$ is a \textbf{linear combination} of the original features
+$\Rightarrow$ linear dimension reduction. Unsupervised: $Y$ is never used. Uses: visualization, exploration, pre-processing
+(principal components regression).
+\end{topic}
+
+\begin{keybox}[First and second PC: loadings and scores \src{S7.48--54}]
+\[ z_{i1}=\phi_{11}x_{i1}+\phi_{21}x_{i2}+\dots+\phi_{p1}x_{ip}\qquad\text{($\phi_{jm}$: $j$ = feature, $m$ = PC)} \]
+\begin{itemize}
+\item \ix<definition>{loading}s of PC1: $\phi_{11},\dots,\phi_{p1}$ (loading vector $\phi_1$ = a direction in feature space). ``Computing
+  the first PC is equivalent to finding'' them.
+\item \ix<definition>{principal component score}s of PC1: $z_{11},\dots,z_{n1}$ (first column of $\mathbf Z$) = projections of the points onto $\phi_1$.
+\item Optimization (columns of $\mathbf X$ \textbf{centered} to mean 0):
+\[ \max_{\phi_{11},\dots,\phi_{p1}}\ \frac1n\sum_{i=1}^n\Big(\sum_{j=1}^p\phi_{j1}x_{ij}\Big)^2\ \ \text{s.t.}\ \sum_{j=1}^p\phi_{j1}^2=1 \]
+  The objective is $\frac1n\sum_iz_{i1}^2$ = the \textbf{sample variance} of the scores. The constraint (unit length,
+  ``normalized'') is needed, else making the loadings huge makes the variance arbitrarily large.
+\item \textbf{PC2}: $z_{i2}=\sum_j\phi_{j2}x_{ij}$ with maximal variance among all normalized combinations \textbf{uncorrelated with $Z_1$}
+  $\Leftrightarrow$ $\phi_2\perp\phi_1$ (orthogonal). PC $m$: max variance, unit length, orthogonal to all earlier PCs.
+\item At most $\min(n-1,p)$ distinct PCs. Loadings are unique only \textbf{up to sign} (flipping all signs = same direction).
+\end{itemize}
+\end{keybox}
+
+\textbf{Geometry} \src{S7.55--56}: the PC1 direction maximizes the variance of the projected points $\Leftrightarrow$ minimizes the sum of
+squared \emph{perpendicular} distances to the line (the line closest to the data). PCA \textbf{rotates} the axes: in $(Z_1,Z_2)$
+coordinates the correlated cloud becomes horizontal, wide along $Z_1$, narrow along $Z_2$, and $Z_1,Z_2$ are uncorrelated;
+dropping $Z_2$ loses little.
+
+\begin{topic}{USArrests: reading loadings and the biplot \src{S7.57--58}\,\fref{61}}
+\ixch<example>{USArrests}
+50 states; Murder, Assault, Rape (arrests per 100{,}000) and UrbanPop (\% urban); $n=50$, $p=4$; scaled. Correlations: crimes
+inter-correlated (Murder--Assault $\approx0.8$), UrbanPop weakly related (UrbanPop--Murder $\approx0.07$).\\[2pt]
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & PC1 & PC2\\\midrule
+Murder & 0.536 & $-0.418$\\
+Assault & 0.583 & $-0.188$\\
+UrbanPop & 0.278 & 0.873\\
+Rape & 0.543 & 0.167\\\bottomrule
+\end{tabular}\hfill
+\begin{minipage}[b]{0.52\linewidth}\raggedright\small
+Check: $0.536^2+0.583^2+0.278^2+0.543^2\approx1$.\\
+PC1 $\approx$ equal weight on the 3 crimes $\Rightarrow$ \textbf{overall serious crime}.\\
+PC2 $\approx$ UrbanPop $\Rightarrow$ \textbf{urbanization}.
+\end{minipage}
+\begin{itemize}
+\item \ix<definition>{biplot} = scores (state names; bottom/left axes) $+$ loading vectors (arrows; top/right axes) in one plot.
+\item Right (large PC1 score) = high crime: California, Nevada, Florida. Left = low crime: N.\ Dakota, Vermont. Top = urban:
+  California, Hawaii, NJ. Bottom = rural: Mississippi, N.\ and S.\ Carolina. Near 0 on both (Indiana, Virginia) = average.
+\item Arrows close together = correlated variables (the 3 crimes); UrbanPop's arrow points elsewhere.
+\end{itemize}
+\end{topic}
+
+\begin{trap}[Scaling: centering required, scaling depends \src{S7.59, S7.70}\,\fref{62}]
+Unscaled, USArrests variances are Murder 18.97, Rape 87.73, Assault 6945.16, UrbanPop 209.5 \src{ISLR}: PC1 is essentially Assault
+(loading $\approx1$) and PC2 essentially UrbanPop, only because of units. Results then change with arbitrary units.
+\textbf{Always center; scale to SD 1} (\ix<dealing with>{scaling}) when variables are in different units or have very different variances;
+if all share one unit you might not scale. R: \rc{prcomp(x, scale = TRUE)}; tidymodels: \ixc<in R>{step\_normalize()} then \ixc<in R>{step\_pca()}.
+\end{trap}
+
+\begin{keybox}[Proportion of variance explained \src{S7.60--65}\,\fref{63}]
+\ixh<main section>{proportion of variance explained (PVE)}
+\[ \text{PVE}_m=\frac{\frac1n\sum_{i=1}^nz_{im}^2}{\sum_{j=1}^p\frac1n\sum_{i=1}^nx_{ij}^2}=\frac{d_m^2}{\sum_{j=1}^pd_j^2},\qquad
+   \text{cPVE}_k=\sum_{m=1}^k\text{PVE}_m \]
+Numerator = variance explained by PC $m$; denominator = total variance $\sum_j\operatorname{Var}(X_j)$ (centered data).
+\begin{itemize}
+\item \ix<formula>{proportion of variance explained (PVE)}: positive, decreasing in $m$; over all $\min(n-1,p)$ PCs the PVEs \textbf{sum to 1}. Scaled data:
+  total variance $=p$, so $\text{PVE}_m=\operatorname{Var}(Z_m)/p$.
+\item Worked (USArrests, ISLR \texttt{prcomp}): sdev $=1.575, 0.995, 0.597, 0.416$ $\Rightarrow$ variances $2.480, 0.990, 0.357, 0.173$ (sum $=4=p$)
+  $\Rightarrow$ PVE $=2.480/4=$ \textbf{0.620}, 0.247, 0.089, 0.043; \ix<example>{cumulative PVE} 0.62, \textbf{0.87}, 0.96, 1.00.
+  First 2 PCs $\approx87\%$ $\Rightarrow$ the biplot is a good 2-D summary.
+\item \ix<definition>{scree plot} = PVE vs.\ PC number (looks like a slope of loose rocks, ``scree'') \src{S7.62}.
+\end{itemize}
+\end{keybox}
+
+\begin{topic}{How many PCs? \src{S7.62--64}}
+\begin{itemize}
+\item \ix<choosing>{elbow method}: the PC after which the scree plot flattens (each later PC adds little). S7.64 (10 PCs: 41.3, 18.4, 12.4,
+  8.2, 7.0, 4.2, \dots, 1.2\%): steep to PC 3, then flat.
+\item Cumulative-PVE threshold: smallest $k$ with $\text{cPVE}_k\ge$ e.g.\ 90\%. USArrests: ``the first 3 PCs explain more than
+  90\%'' (2 PCs = 87\%, just under) \src{S7.63}.
+\item No single simple answer (ISLR): look at successive PCs until no new interesting pattern appears.
+\item If PCs feed a supervised model (principal components regression\ixh<choosing>{principal components regression}), treat the number of PCs as a
+  \ix<choosing>{tuning parameter} chosen by \ix<choosing>{cross-validation} (e.g.\ tune \ixc<in R>{num\_comp} in \rc{step\_pca()}).
+\end{itemize}
+\end{topic}
+
+\begin{topic}{Computing PCs: SVD; eigenfaces \src{S7.65--70}}
+\ixh<main section>{singular value decomposition (SVD)}
+\begin{itemize}
+\item \ix<formula>{singular value decomposition (SVD)} of centered $\mathbf X$:
+  \[ \underset{n\times p}{\mathbf X}=\underset{n\times p}{U}\ \underset{p\times p}{D}\ \underset{p\times p}{V^T} \]
+  Columns of $V$ = \textbf{loadings} ($\phi_m=v_m$); columns of $U$ = \textbf{normalized scores} ($z_m=\mathbf Xv_m=d_mu_m$);
+  $D$ = diagonal, singular values $d_1\ge\dots\ge d_p\ge0$. $\operatorname{Var}(Z_m)=d_m^2/n$, so $\text{PVE}_m=d_m^2/\sum_jd_j^2$.
+  Equivalently: loadings = eigenvectors of $\mathbf X^T\mathbf X$ (ISLR).
+\item \ixc<in R>{prcomp()}: \texttt{\$rotation} = loadings $V$, \texttt{\$x} = scores, \texttt{\$sdev} = SDs of the PCs.
+\item \ix<example>{eigenface}s: each face image = an observation, each pixel = a feature. Reconstruct
+  $x_{ij}\approx\sum_{m=1}^Mz_{im}\phi_{jm}$ (exact at $M=\min(n-1,p)$): 5 PCs = blurry generic faces, 50 = individuals distinguishable,
+  200 = close to the originals. More PCs $\Rightarrow$ higher cPVE, better reconstruction, less compression.
+\item Summary (S7.70): standard linear dimension reduction; PCs explain as much variance as possible and are orthogonal to all
+  previous PCs; computed with SVD; centering required, scaling depends; choose a good number of PCs.
+\end{itemize}
+\end{topic}
+
+\begin{rcode}
+pr <- prcomp(USArrests, scale = TRUE)  # center + scale (*@\ixch<in R>{prcomp()}\ixch<in R>{USArrests}@*)
+pr$rotation                 # loadings phi (columns = PCs)
+head(pr$x)                  # scores z_im
+pve <- pr$sdev^2 / sum(pr$sdev^2)   # .620 .247 .089 .043
+biplot(pr, scale = 0)       # scores + loading arrows (*@\ixch<in R>{biplot()}@*)
+# recipes: step_normalize(all_predictors()) %>%
+#          step_pca(all_predictors(), num_comp = 2) (*@\ixch<in R>{step\_pca()}\ixch<in R>{num\_comp}@*)
+\end{rcode}
+{\scriptsize (ISLR-lab / recipes syntax; Lab 8 has no PCA code.)}
+
+\begin{trap}[PCA pitfalls]
+\begin{itemize}
+\item Loadings ($\phi$, one per feature per PC, describe the \emph{direction}) $\ne$ scores ($z$, one per observation per PC).
+\item A loading vector with all signs flipped is the same PC: do not read meaning into the overall sign.
+\item PVE can only decrease from PC1 onward; the PVEs of all PCs sum to 1; PCs are mutually uncorrelated.
+\item PCA ignores $Y$: the high-variance directions need not be the ones that predict $Y$ (hence tune \# PCs by CV in PCR).
+\item Forgetting to scale $\Rightarrow$ the largest-unit variable takes PC1 (USArrests: Assault).
+\end{itemize}
+\end{trap}
+
+%======================================================================
+\subsection{Support vector machines (Lab 8; theory = ISLR Ch.\,9 background)}
+\ixh<main section>{support vector machine (SVM)}\ixh<main section>{support vector classifier}
+\begin{keybox}[Hyperplanes, margins, support vectors {\scriptsize(ISLR 9.1--9.3 background)}]
+\begin{itemize}
+\item \ix<definition>{hyperplane}: $\beta_0+\beta_1X_1+\dots+\beta_pX_p=0$; classify $x$ by the sign of $f(x)=\beta_0+\beta^Tx$
+  (classes coded $y_i=\pm1$); $|f(x)|$ = distance from the boundary (confidence). kernlab's decision value.
+\item \ix<definition>{maximal margin classifier} (separable data): the separating hyperplane with the largest \ix<definition>{margin} $M$
+  (smallest distance from the training points to it): $\max M$ s.t.\ $\sum_j\beta_j^2=1$, $y_i f(x_i)\ge M$ for all $i$.
+\item \ix<definition>{support vector}s: the points on (or, below, inside / on the wrong side of) the margin; \textbf{only they determine
+  the boundary}; moving any other point (without crossing the margin) changes nothing.
+\item \ix<definition>{support vector classifier} (soft margin; overlapping classes): slack $\epsilon_i\ge0$,
+  $y_if(x_i)\ge M(1-\epsilon_i)$, $\sum_i\epsilon_i\le C$. $\epsilon_i=0$: correct side of margin; $0<\epsilon_i\le1$: inside the
+  margin; $\epsilon_i>1$: misclassified.
+\item \ix<definition>{support vector machine (SVM)} = support vector classifier $+$ a \ix<definition>{kernel}: $f(x)=\beta_0+\sum_{i\in\mathcal S}\alpha_iK(x,x_i)$,
+  $\mathcal S$ = support vectors. Kernels give nonlinear boundaries in the original features.
+\item Multiclass: one-versus-one ($\binom K2$ SVMs, majority vote; kernlab) or one-versus-all. Lab 8: SVMs ``all support multiclass''.
+\end{itemize}
+\end{keybox}
+
+\begin{trap}[``Cost'' vs.\ ISLR's $C$: opposite directions \src{Lab 8 key B1}]
+\ixh<pitfall>{cost}
+\begin{itemize}
+\item tidymodels/kernlab \ix<definition>{cost} = ``the cost of predicting a sample within or on the wrong side of the margin'' = a
+  \textbf{penalty} (minimize $\frac12\lVert\beta\rVert^2+\text{cost}\sum\epsilon_i$). \textbf{Large cost} $\to$ violations expensive $\to$ narrow
+  margin, few support vectors, boundary hugs the data: \textbf{low bias, high variance}. \textbf{Small cost} $\to$ wide margin, many support
+  vectors, smoother: high bias, low variance.
+\item ISLR's $C$ is a \textbf{budget} for violations: large $C$ $\to$ \emph{wide} margin. Same idea, reversed sign.
+\item Lab 8 radial: cost $\approx24$--31 $\to$ CV AUC falls to $\approx0.89$--0.90 (overfit); cost $\le0.015$ $\to$ accuracy 0.42.
+\end{itemize}
+\end{trap}
+
+\begin{keybox}[Kernels and their tidymodels specs]
+\ixh<main section>{kernel}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Kernel & $K(x_i,x_{i'})$ {\scriptsize(ISLR)} & tidymodels (engine \ixc<in R>{kernlab})\\\midrule
+linear\ixh<formula>{linear kernel} & $\sum_jx_{ij}x_{i'j}$ & \leavevmode\ixc<in R>{svm\_poly()}\texttt{(degree = 1, cost)} (Lab 8) or \ixc<in R>{svm\_linear()}\texttt{(cost)}\\
+polynomial\ixh<formula>{polynomial kernel} & $\big(1+\sum_jx_{ij}x_{i'j}\big)^d$ & \texttt{svm\_poly(cost, \ixc<in R>{degree}, scale\_factor)}\\
+radial (RBF)\ixh<formula>{radial kernel} & $\exp\!\big(-\gamma\sum_j(x_{ij}-x_{i'j})^2\big)$ & \leavevmode\ixc<in R>{svm\_rbf()}\texttt{(cost, \ixc<in R>{rbf\_sigma})}; $\gamma$ = kernlab \texttt{sigma}\\\bottomrule
+\end{tabularx}
+\begin{itemize}
+\item Radial: larger $\gamma$ (\texttt{rbf\_sigma}) $\to$ more local, wigglier boundary (higher variance); far-away training points have
+  almost no influence. Not tuned in Lab 8: kernlab estimates $\sigma$ from the data ($\approx1.6$ in the key's run).
+\item \textbf{Tune} by CV: \rc{cost = tune()} (\ixc<choosing>{cost()} default range $2^{-10}$ to $2^5$, i.e.\ 0.00098--32, \textbf{log2 scale}),
+  plus \rc{rbf\_sigma = tune()} or \rc{degree = tune()}; \ixc<in R>{tune\_grid()} with a \emph{named} grid, then \ixc<in R>{select\_best()}.
+\item Always \ixc<dealing with>{step\_normalize()} first: margins and kernels are distance-based. \ixc<in R>{set\_mode()}\texttt{("classification")} is
+  required (SVMs also do regression; \texttt{margin} arg is regression-only). Note \texttt{svm\_linear()}'s default engine is
+  \texttt{LiblineaR} (no class probabilities); set \texttt{"kernlab"} for ROC AUC.
+\end{itemize}
+\end{keybox}
+
+\textbf{Lab 8 SVM code} (predict \texttt{sex} from bill length $+$ body mass; 249 train / 84 test; 5-fold CV; grid named here):
+\begin{rcode}
+svm_rec <- recipe(sex ~ bill_length_mm + body_mass_g,
+                  data = penguin_train) %>%
+  step_normalize(all_predictors())   # SVMs use distances (*@\ixch<in R>{step\_normalize()}\ixch<in R>{all\_predictors()}@*)
+svm_linear_spec <- svm_poly(degree = 1, cost = tune()) %>% (*@\ixch<in R>{svm\_poly()}\ixh<in R>{cost}@*)
+  set_mode("classification") %>% set_engine("kernlab") (*@\ixch<in R>{set\_mode()}\ixch<in R>{set\_engine()}\ixch<in R>{kernlab}@*)
+svm_rbf_spec <- svm_rbf(cost = tune()) %>%   # radial (*@\ixch<in R>{svm\_rbf()}@*)
+  set_mode("classification") %>% set_engine("kernlab")
+svm_rbf_wkflow <- workflow() %>% add_recipe(svm_rec) %>%
+  add_model(svm_rbf_spec)
+svm_rbf_res <- tune_grid(svm_rbf_wkflow,    (*@\ixch<in R>{tune\_grid()}@*)
+  resamples = penguin_folds,
+  grid = grid_regular(cost(), levels = 5))  # NAMED grid
+autoplot(svm_rbf_res)   # accuracy, roc_auc vs cost (log2)
+best <- select_best(svm_rbf_res, metric = "roc_auc") (*@\ixch<in R>{select\_best()}@*)
+svm_fit <- finalize_workflow(svm_rbf_wkflow, best) %>% (*@\ixch<in R>{finalize\_workflow()}@*)
+  fit(penguin_train)                         (*@\ixch<in R>{fit()}@*)
+svm_fit %>% extract_fit_engine() %>% plot()  # 2-D only (*@\ixch<in R>{extract\_fit\_engine()}@*)
+res <- augment(svm_fit, penguin_test)  (*@\ixch<in R>{augment()}@*)
+roc_auc(res, sex, .pred_female)  # female = 1st level (*@\ixch<in R>{roc\_auc()}\ixch<in R>{.pred\_female}@*)
+conf_mat(res, sex, .pred_class)  # rows = Prediction (*@\ixch<in R>{conf\_mat()}@*)
+\end{rcode}
+No \texttt{metrics} given $\Rightarrow$ accuracy and roc\_auc. \ixc<definition>{extract\_fit\_engine()} returns the raw \texttt{ksvm} object (vs.\ \ixc<comparison>{extract\_fit\_parsnip()}, the parsnip wrapper);
+its \texttt{plot()} shades the decision value (red $<0<$ blue), the 0-contour is the boundary, filled symbols = support vectors,
+axes in standardized units \fref{64}.
+
+\begin{topic}{Lab 8 SVM results \src{Lab 8, key B2--B5}\,\fref{64}}
+\begin{itemize}
+\item Males are heavier with longer bills \emph{within} each species, but a female Gentoo outweighs a male Adelie: the ``male''
+  region is three separate pieces $\Rightarrow$ no straight line separates the sexes.
+\item \textbf{Linear}: CV ROC AUC $\approx0.745$ (flat 0.737--0.745 over cost), accuracy $\approx0.58$--0.63. Key: 180 of 249 training points are
+  support vectors; test AUC 0.757, accuracy 0.583. Boundary = straight line, splitting mostly on body mass.
+\item \textbf{Radial}: CV ROC AUC peaks $\approx0.93$ at moderate cost (0.15--1.4), accuracy $\approx0.88$; boundary = curved islands.
+\item \textbf{Test} (radial): ROC AUC \textbf{0.915} (.html; key 0.919). Confusion matrix (rows = prediction): female/female 32,
+  female-pred/male 8, male-pred/female 7, male/male 37 $\Rightarrow$ accuracy $69/84=0.821$, sensitivity (female) $32/39=0.82$,
+  specificity $37/45=0.82$. Test $\approx$ CV $\Rightarrow$ no overfitting.
+\item Accuracy and \ix<interpretation>{AUC} can disagree: radial at tiny cost had accuracy 0.42 but AUC $\approx0.91$. Labels come from the
+  \emph{sign} of $f(x)$ (badly placed offset); probabilities come from a separate Platt (logistic) fit that still \emph{ranks} well. AUC
+  depends only on the ranking.
+\item Best single improvement: add \texttt{species} as a predictor (radial: AUC 0.964, accuracy 0.90), or tune \texttt{rbf\_sigma} with cost.
+\end{itemize}
+\end{topic}
+
+\begin{trap}[Lab 8 trap 3: the text disagrees with its own plots \src{Lab 8 key B2--B3}]
+Linear kernel: the lab text says the best CV ROC AUC is ``about 0.76''; its autoplot peaks at $\approx$\textbf{0.745}.
+Radial kernel: the text says ``about 0.906''; its autoplot peaks at $\approx$\textbf{0.929} (the text seems to come from a different run).
+Quote the \emph{plotted/printed} values; either way radial $\gg$ linear. Also from trap 2: the plotted costs are the default
+10-point grid, not \rc{grid\_regular(cost(), levels = 5)}.
+\end{trap}
+
+\begin{keybox}[Knobs: what happens when it goes up]
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.95cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Increase & Effect\\\midrule
+$K$ ($k$-means) & WSS and WSS/TSS fall (0 at $K=n$); TSS unchanged; smaller clusters $\Rightarrow$ pick $K$ at the elbow\ixh<choosing>{k-means clustering}\\
+\texttt{nstart} & more random starts: lower (better) local optimum found, more compute\ixh<dealing with>{local optimum}\\
+cut height & fewer clusters (top $=1$, bottom $=n$)\ixh<interpretation>{dendrogram}\\
+\# PCs $M$ & cPVE $\uparrow$ to 1, better reconstruction, less dimension reduction\ixh<choosing>{principal component}\\
+one feature's units (unscaled) & that feature dominates the distances / PC1\ixh<pitfall>{scaling}\\
+\texttt{cost} & narrower margin, fewer support vectors, lower bias, higher variance\ixh<choosing>{cost}\\
+ISLR budget $C$ & wider margin, more support vectors, higher bias, lower variance\\
+\texttt{rbf\_sigma} ($\gamma$) & more local, wigglier radial boundary; higher variance\ixh<choosing>{radial kernel}\\
+\texttt{degree} $d$ & more flexible polynomial boundary (\texttt{degree = 1} = linear)\ixh<choosing>{polynomial kernel}\\\bottomrule
+\end{tabularx}
+\end{keybox}

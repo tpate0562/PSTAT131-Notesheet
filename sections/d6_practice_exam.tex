@@ -1,36 +1,36 @@
 % d6_practice_exam.tex -- DISTILLED: practice exam (Fall 2026), all 20 questions with full worked answers.
 \section{Practice exam (Fall 2026): all 20 questions, full worked answers}
-\ixh{practice exam}\ixh<exam question>{model evaluation}\ixh{model comparison}
+\ixh{practice exam}\ixh<exam question>{model evaluation}\ixh<exam question>{model comparison}
 {\small Official key = \texttt{source/practice\_exam} solutions. Each block: question in full, choices, \textbf{Answer}, why right, why each other choice is wrong. Free-response: model answer. \src{PE}\par}
 
 %% ---------------------------------------------------------------- Q1
 \begin{qbox}{PE Q1}
-\ixh<exam question>{KNN}\ixh<exam question>{overfitting}\ixh{tuning parameter}
+\ixh<exam question>{KNN}\ixh<exam question>{overfitting}\ixh<exam question>{tuning parameter}
 1.~A \ix<exam question>{KNN} classifier has excellent performance on the \ix{training data} but noticeably worse performance on new data. Which change would be most likely to help?
 (a) Decrease $k$ \quad (b) Increase $k$ \quad (c) Give variables with larger variances more weight \quad (d) Include an interaction term
 \ans (b) Increase $k$.\par
 \textbf{Why right:} excellent train but worse new-data performance is \ix<dealing with>{overfitting}; small $k$ = very flexible (low \ix<example>{bias}, high \ix<dealing with>{variance}), so a larger $k$ smooths the \ix<example>{decision boundary} and lowers variance. \src{S1}
 \begin{itemize}[leftmargin=1em,itemsep=0pt]
 \item (a) wrong: smaller $k$ is more flexible, making overfitting worse ($k=1$ gives training error 0).
-\item (c) wrong: KNN is distance-based\ixh{Euclidean distance}; up-weighting high-variance variables lets them dominate distances (the cure is \ix{standardization}, i.e.\ equal weight).
+\item (c) wrong: KNN is distance-based\ixh{Euclidean distance}; up-weighting high-variance variables lets them dominate distances (the cure is \ix<dealing with>{standardization}, i.e.\ equal weight).
 \item (d) wrong: an \ix<when to use>{interaction term} is a linear-model device; KNN is \ix<example>{non-parametric model}, already adapts locally, and adding terms is not a KNN fix.
 \end{itemize}
 \end{qbox}
 
 %% ---------------------------------------------------------------- Q2
 \begin{qbox}{PE Q2}
-\ixh<exam question>{flexibility}\ixh{interpretability}\ixh{inference}
+\ixh<exam question>{flexibility}\ixh<exam question>{interpretability}\ixh{inference}
 2.~A student says, ``The most flexible model is always preferable because it can represent more complicated relationships.'' Explain what is wrong with this reasoning.
 \ans False: flexibility is not always good.\par
-\textbf{Model answer.} (i) More flexible models are less \ix{interpretability}-friendly, so if the goal is \ix{inference} (understanding), a simpler model is preferable. (ii) A very flexible model can fit patterns in the \ix{training data} that are noise and absent in the population: \ix<definition>{overfitting}, i.e.\ low \ix<interpretation>{training error} but high \ix<interpretation>{testing error}. Best flexibility minimizes test error (\ix<definition>{bias-variance tradeoff}: bias falls, variance rises with flexibility). \src{S1}
+\textbf{Model answer.} (i) More flexible models are less \ix<comparison>{interpretability}-friendly, so if the goal is \ix{inference} (understanding), a simpler model is preferable. (ii) A very flexible model can fit patterns in the \ix{training data} that are noise and absent in the population: \ix<definition>{overfitting}, i.e.\ low \ix<interpretation>{training error} but high \ix<interpretation>{testing error}. Best flexibility minimizes test error (\ix<definition>{bias-variance tradeoff}: bias falls, variance rises with flexibility). \src{S1}
 \end{qbox}
 
 %% ---------------------------------------------------------------- Q3
 \begin{qbox}{PE Q3}
-\ixh<exam question>{accuracy}\ixh<exam question>{overfitting}\ixh{testing data}
+\ixh<exam question>{accuracy}\ixh<exam question>{overfitting}\ixh<exam question>{testing data}
 3.~Models A, B, C (training / testing accuracy): A 71\% / 70\%; B 86\% / 82\%; C 100\% / 68\%. Which model would you prefer based only on this information? What appears to be happening with Model C?
 \ans Prefer \textbf{Model B}; Model C is \ix<example>{overfitting}.\par
-\textbf{Why:} choose by \emph{testing} \ix<interpretation>{accuracy} (honest estimate of new-data performance): B has the highest (82\%). C's 100\% training vs.\ 68\% testing (32-point gap) = memorizing noise. \textbf{Why not A:} train $\approx$ test (71/70) is little overfitting but accuracy is lower (70\% $<$ 82\%): it underfits\ixh{underfitting}. \textbf{Why not C:} best training accuracy but lowest test accuracy. (B overfits a little too, gap 4 points, but far less than C.) \src{S1}
+\textbf{Why:} choose by \emph{testing} \ix<interpretation>{accuracy} (honest estimate of new-data performance): B has the highest (82\%). C's 100\% training vs.\ 68\% testing (32-point gap) = memorizing noise. \textbf{Why not A:} train $\approx$ test (71/70) is little overfitting but accuracy is lower (70\% $<$ 82\%): it underfits\ixh<example>{underfitting}. \textbf{Why not C:} best training accuracy but lowest test accuracy. (B overfits a little too, gap 4 points, but far less than C.) \src{S1}
 \end{qbox}
 
 %% ---------------------------------------------------------------- Q4
@@ -56,10 +56,10 @@
 
 %% ---------------------------------------------------------------- Q6
 \begin{qbox}{PE Q6}
-\ixh{standardization}\ixh<exam question>{KNN}\ixh{distance metric}
+\ixh<exam question>{standardization}\ixh<exam question>{KNN}\ixh{distance metric}
 6.~A student standardizes age but forgets to standardize annual income before fitting KNN. Explain why this is a problem even though both variables are numeric.
 \ans KNN is distance-based; unscaled income dominates the distance.\par
-\textbf{Model answer.} \ix<pitfall>{KNN} uses \ix{Euclidean distance}, $d=\sqrt{\sum_j (x_j-x_{0j})^2}$, so a variable's influence depends on its units/variance. Income (tens of thousands) has a \emph{much} larger variance than standardized age (about $\pm1$), so differences in income swamp age and the neighbors are chosen essentially by income alone. Fix: \ix{standardization}/\ix{scaling} of \emph{all} numeric predictors (\ixc<dealing with>{step\_normalize()}). \src{S1}
+\textbf{Model answer.} \ix<pitfall>{KNN} uses \ix{Euclidean distance}, $d=\sqrt{\sum_j (x_j-x_{0j})^2}$, so a variable's influence depends on its units/variance. Income (tens of thousands) has a \emph{much} larger variance than standardized age (about $\pm1$), so differences in income swamp age and the neighbors are chosen essentially by income alone. Fix: \ix<dealing with>{standardization}/\ix{scaling} of \emph{all} numeric predictors (\ixc<dealing with>{step\_normalize()}). \src{S1}
 \end{qbox}
 
 %% ---------------------------------------------------------------- Q7
@@ -88,7 +88,7 @@ Variables: \texttt{application\_id}, \texttt{age}, \texttt{income}, \texttt{empl
 \item \textbf{Recipe never used.} \texttt{loan\_recipe} is defined, but \ixc<pitfall>{fit()} is called on the bare model with a formula and raw \texttt{loans}. \emph{Fix:} \texttt{workflow() \pipe{} add\_recipe(loan\_recipe) \pipe{} add\_model(loan\_model) \pipe{} fit(data = loans)}.
 \item \textbf{Consequently \texttt{employment\_type} is not dummy-encoded}\ixh<pitfall>{dummy variable} in the fitted model (categorical predictor reaches the engine unencoded). \emph{Fix:} same as 3 (use the recipe's \ixc<dealing with>{step\_dummy()}).
 \end{enumerate}
-\textbf{Not a bug:} \texttt{one\_hot = TRUE} is fine for KNN (no \ix{intercept}, so no linear dependency; contrast Q13). Also check: \texttt{defaulted} must be a factor for classification mode. \src{HW1, Lab 2}
+\textbf{Not a bug:} \texttt{one\_hot = TRUE} is fine for KNN (no \ix<pitfall>{intercept}, so no linear dependency; contrast Q13). Also check: \texttt{defaulted} must be a factor for classification mode. \src{HW1, Lab 2}
 \end{qbox}
 
 %% ---------------------------------------------------------------- Q8
@@ -101,7 +101,7 @@ Variables: \texttt{application\_id}, \texttt{age}, \texttt{income}, \texttt{empl
 \begin{itemize}[leftmargin=1em,itemsep=0pt]
 \item (a) wrong: they are strongly related, just nonlinearly.
 \item (b) wrong: a U-shape with $r\approx0$ is entirely consistent; the plot is not suspect.
-\item (d) wrong: X predicts Y well in a nonlinear model (e.g.\ \ixc{step\_poly()}).
+\item (d) wrong: X predicts Y well in a nonlinear model (e.g.\ \ixc<when to use>{step\_poly()}).
 \item (e) wrong: ``Both C and D'' needs D true; D is false.
 \end{itemize}
 \src{S2 EDA}
@@ -177,8 +177,8 @@ salary_fit <- fit(salary_workflow, data = employees)    (*@\ixch<exam question>{
 \ans (a) one-hot encoding; (b) the indicators sum to the intercept column; (c) \texttt{one\_hot = FALSE}; (d) two.
 \begin{itemize}[leftmargin=1em,itemsep=0pt]
 \item (a) \texttt{one\_hot = TRUE} makes \emph{three} indicators (Sales, IT, HR), one per level, which are linearly dependent.
-\item (b) \ix<pitfall>{linear regression} with an \ix{intercept} has a column of ones; for every row exactly one indicator is 1, so Sales$+$IT$+$HR $=1=$ the intercept column. The design matrix\ixh{design matrix} is not full rank, so \ix{least squares} ($(X^\top X)^{-1}$) has no unique solution; \ixc{lm} returns \texttt{NA} for an aliased coefficient. (Not a problem for KNN, Q7.)
-\item (c) Use \texttt{step\_dummy(department, one\_hot = FALSE)} (the default): drops the first level as the \ix{reference level}.
+\item (b) \ix<pitfall>{linear regression} with an \ix<pitfall>{intercept} has a column of ones; for every row exactly one indicator is 1, so Sales$+$IT$+$HR $=1=$ the intercept column. The design matrix\ixh{design matrix} is not full rank, so \ix<when to use>{least squares} ($(X^\top X)^{-1}$) has no unique solution; \ixc{lm} returns \texttt{NA} for an aliased coefficient. (Not a problem for KNN, Q7.)
+\item (c) Use \texttt{step\_dummy(department, one\_hot = FALSE)} (the default): drops the first level as the \ix<in R>{reference level}.
 \item (d) $K-1=3-1=2$ indicators (e.g.\ \texttt{department\_IT}, \texttt{department\_Sales}, with HR the reference, alphabetical); each coefficient is the difference from the reference.
 \end{itemize}
 \src{S2, Lab 2}

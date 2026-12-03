@@ -1,0 +1,376 @@
+% f6_exam.tex -- DISTILLED (Part III): final-exam prep. Question patterns P1-P15 for the post-midterm topics
+% (ordered by what the practice final tests), 60-second facts, Labs 4-8 + HW 4-5 answers at a glance (with the
+% traps the keys found and the mistakes in my own HW4/HW5 submissions), and pointers back to Part I.
+% Full worked practice final: f7_practice_final.tex. Sources: final/notes/*.md, final/solutions/**/*.md. No figures.
+\section{Final exam prep: question patterns, quick facts, lab and HW answers}
+\ixh<main section>{exam patterns}\ixh<mention>{model selection}\ixh<mention>{hyperparameter tuning}
+
+{\small Final: Tue Dec 8, 7:30--10:30 pm, cumulative, emphasis on Slide Sets 4--7, Labs 4--8, HW 4--5. Practice final = 30 questions,
+multiple choice + short explain/code (read code, fix code, count fits). It tests CV mechanics, stratification, imbalance, the test set's
+role, preprocessing leakage (Q1, 2, 11, 13, 14, 16, 18, 20, 22, 28); ridge/lasso/elastic net and $\lambda$ (Q3, 4, 10, 12, 21, 23, 30);
+trees, random forests, boosting, tuning code (Q5--9, 15, 17, 19, 24--27, 29). \emph{No} PCA, clustering or SVM question, but they are
+examinable (P13--P15). Every practice-final question, worked: next section.\par}
+
+%======================================================================
+\subsection{Question patterns and how to answer them}
+
+\begin{topic}{P1. ``What happens when $X$ increases?'' \src{PF Q3, Q5, Q7, Q24, Q30; S5.15--16; S6.11, S6.33; Lab 8}}
+\ixh<main section>{flexibility}\ixh<definition>{bias-variance tradeoff}
+\textbf{Recipe.} Does the knob let the fit follow the training data more closely? More flexible $\Rightarrow$ \ix<definition>{bias}
+$\downarrow$, \ix<definition>{variance} $\uparrow$, training error $\downarrow$, test error U-shaped.\par
+{\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash\leavevmode}p{0.3\linewidth} c c c >{\raggedright\arraybackslash\leavevmode}X@{}}
+\toprule
+Increase \ldots & flex & bias & var & note\\ \midrule
+\ixc<definition>{penalty} $\lambda$ (ridge, lasso) & $\downarrow$ & $\uparrow$ & $\downarrow$ & coefficients $\to0$; $\lambda=0$: OLS; $\lambda\to\infty$: intercept only, test error $\uparrow$ (bias)\\
+\ixc<definition>{mixture} $\alpha$ & & & & more L1 $\Rightarrow$ more exact zeros (sparser)\\
+KNN \ixc<definition>{neighbors} $k$ & $\downarrow$ & $\uparrow$ & $\downarrow$ & $k=1$: training error 0\\
+polynomial \ixc<definition>{degree} & $\uparrow$ & $\downarrow$ & $\uparrow$ & wiggles at the data edges\\
+\ixc<definition>{cost\_complexity} $\alpha$ & $\downarrow$ & $\uparrow$ & $\downarrow$ & fewer leaves; $\alpha=0$: full tree\\
+\ixc<definition>{tree\_depth} & $\uparrow$ & $\downarrow$ & $\uparrow$ & more splits, more interactions\\
+\ixc<definition>{min\_n} & $\downarrow$ & $\uparrow$ & $\downarrow$ & node needs $\ge$ \texttt{min\_n} cases to split: fewer leaves\\
+\ixc<definition>{mtry} (RF) & & $\downarrow$ & $\uparrow$ & stronger, more correlated trees; $\texttt{mtry}=p$: bagging\\
+\ixc<definition>{trees} $B$ (bagging, RF) & -- & -- & $\downarrow$ & levels off; never overfits; costs time\\
+\texttt{trees} $B$ (boosting) & $\uparrow$ & $\downarrow$ & $\uparrow$ & can overfit (slowly): choose by CV\\
+\ixc<definition>{learn\_rate} $\lambda$ & $\uparrow$ & $\downarrow$ & $\uparrow$ & needs fewer trees; $\le10^{-6}$ never learns\\
+SVM \ixc<definition>{cost} (penalty) & $\uparrow$ & $\downarrow$ & $\uparrow$ & narrower margin, fewer SVs; ISLR's budget $C$: reverse\\
+\ixc<definition>{rbf\_sigma} $\gamma$ & $\uparrow$ & $\downarrow$ & $\uparrow$ & more local, wigglier boundary\\ \bottomrule
+\end{tabularx}}
+Not flexibility: CV folds $k\uparrow$ $\Rightarrow$ bias of the CV estimate $\downarrow$, its variance $\uparrow$; clusters $K\uparrow$
+$\Rightarrow$ WSS always $\downarrow$; more PCs $\Rightarrow$ cumulative PVE $\uparrow$ to 1.
+\par\textbf{Example.} Hitters \ix<example>{ridge regression}, CV RMSE vs.\ $\lambda$: 326 ($\lambda\le30$), 324 (60), 336 (400), 360
+(1000) \src{Lab 5}. Lasso-heavy fits at a huge $\lambda$: every slope 0 $\Rightarrow$ ROC AUC exactly 0.5 \src{HW4, HW5}.
+\end{topic}
+
+\begin{topic}{P2. Count the model fits; how one observation is used \src{PF Q2, Q12, Q15; HW4 Q3; Lab 5, Lab 7}}
+\ixh<formula>{grid search}\ixh<definition>{k-fold cross-validation}
+\textbf{Recipe.} Candidates per model $=$ product of the numbers of levels of the \emph{tuned} parameters (\ixc<definition>{grid\_regular()}
+with \ixc<definition>{levels} $=L$ and $p$ tuned parameters: $L^p$); an untuned model is 1. Fits $=$ (candidates summed over models)
+$\times$ $v$ folds, $+1$ final refit per chosen model if asked. In $v$-fold CV each observation is assessed exactly once and is in the
+analysis set $v-1$ times; each fit uses $n(v-1)/v$ rows. \texttt{mixture} 0 \emph{is} ridge and 1 \emph{is} lasso, so a 0--1 mixture grid
+already contains both.
+\par\textbf{Example.} HW4: KNN (10 $k$) + linear regression (1) + elastic net ($10\times10$), 5 folds $\Rightarrow 5\times111=555$ fits.
+Lab 7: \texttt{mtry}, \texttt{trees}, \texttt{min\_n} at 5 levels $=125$ candidates $\times$ 5 folds $=625$ forests.
+\end{topic}
+
+\begin{topic}{P3. Read a CV metrics table: best value vs.\ one-SE rule \src{PF Q10, Q13; Lab 4, Lab 5; HW4 Q5, Q11}}
+\ixh<interpretation>{one-standard-error rule}\ixch<R output>{collect\_metrics()}
+\textbf{Recipe.} (1) RMSE/MAE: lower is better; ROC AUC/accuracy/$R^2$: higher. (2) \texttt{mean} = average over the $v$ assessment
+folds; \texttt{std\_err} $=$ SD$/\sqrt v$; a large SD means unstable across folds. (3) A gap under about one SE is a tie.
+(4) \ixc<definition>{select\_best()} = best mean; \ixc<definition>{select\_by\_one\_std\_err()} = \emph{simplest} candidate within one SE
+of the best. Simpler $=$ larger \texttt{penalty}, $k$, \texttt{cost\_complexity}, \texttt{min\_n}; smaller \texttt{tree\_depth}, degree:
+write \texttt{desc(penalty)}. (5) Metric vs.\ $\lambda$ is U-shaped: tiny $\lambda\approx$ OLS (variance), huge $\lambda$ = heavy
+shrinkage (bias). Best value at the grid edge $\Rightarrow$ extend the grid.
+\par\textbf{Example.} Lab 4 KNN: best $k=8$, RMSE 3.73, SE 0.316 $\Rightarrow$ bound 4.05; all $k$ in 5--20 lie inside (3.73--3.82)
+$\Rightarrow$ the \ix<example>{one-standard-error rule} picks $k=20$ (edge: widen). HW4: elastic net 2.1615 vs.\ linear regression 2.1622
+(SE 0.033) = tie; best KNN 2.277 is 3.5 SE worse = real.
+\end{topic}
+
+\begin{topic}{P4. What is the test set for? Why CV? \src{PF Q14, Q18; S4.4--6, S4.11, S4.18--21; HW4 Q2, Q6}}
+\ixh<when to use>{cross-validation}\ixh<definition>{testing data}
+\textbf{Recipe.} Training data: fitting and \ix<definition>{model selection} by CV. Test data: one final \ix<definition>{model assessment} of
+the chosen model. Choosing on the test set biases its score optimistically and leaves no honest estimate; training error rewards the most
+flexible model. The \ix<comparison>{validation set approach}: one split, noisy, no SE, overestimates error. LOOCV\ixh<comparison>{leave-one-out cross-validation (LOOCV)}{}:
+lowest bias, highest variance (fits share $n-2$ rows); $k=5$ or 10 is the compromise. Test vs.\ CV within $\approx2$ SE is expected; test
+much worse = overfit while tuning; much better = lucky/easy test set.
+\par\textbf{Example.} HW4: 1-NN training RMSE 0.000, CV RMSE 2.909 (worst model). Test 2.208 vs.\ CV 2.1615 (SE 0.0325): fine.
+\end{topic}
+
+\begin{topic}{P5. Why (and how) to stratify \src{PF Q1, Q20; S4.24--25; HW4 Q7; HW5 Ex3}}
+\ixh<when to use>{stratified cross-validation}\ixch<in R>{vfold\_cv()}\ixch<in R>{strata}\ixch<in R>{v}
+\textbf{Recipe.} \texttt{vfold\_cv(train, v = 10, strata = y)} (same in \texttt{initial\_split()}): every fold keeps the outcome's class
+proportions $\Rightarrow$ no assessment fold is short of, or missing, the minority class, and fold metrics vary less. It does \emph{not}
+make classes equally common (that is P6). Numeric outcome: quartile bins. Expected minority per fold $=$ minority count$/v$.
+\par\textbf{Example.} Titanic (38.4\% survived): training, test and all 5 folds 38.2--38.4\% Yes \src{HW4 Q7}.
+\textbf{Trap:} rsample's \texttt{pool = 0.1}: a class with $<10\%$ of the rows is not its own stratum (HW5 Fire: 2--12 per fold).
+\end{topic}
+
+\begin{topic}{P6. Class imbalance: up- vs.\ down-sampling, and where \src{PF Q16, Q22; S4.26--29; HW4 Q8; Lab 5}}
+\ixh<dealing with>{class imbalance}\ixch<in R>{themis}
+\textbf{Recipe.} \ix<definition>{up-sampling} = duplicate minority rows (with replacement) until minority $=$ \ixc<definition>{over\_ratio}
+$\times$ majority; risk: overfitting the repeated minority points. \ix<definition>{down-sampling} = drop majority rows to
+\ixc<definition>{under\_ratio} $\times$ minority; cost: lost information. (Not moving test rows, not a threshold change.)
+\textbf{Where:} last recipe step, \texttt{step\_upsample(y, over\_ratio = 1)}\ixch<in R>{step\_upsample()}; default \texttt{skip = TRUE}
+$\Rightarrow$ only training/analysis data are resampled; assessment folds and the test set keep the real balance. Resampling before the
+split or \texttt{vfold\_cv()} puts copies in both analysis and assessment sets $\Rightarrow$ optimistic CV. Effect: sensitivity
+$\uparrow$, $\hat p$ inflated toward 50/50, AUC about the same.
+\par\textbf{Example.} Counts 10/20/30/40/50, \texttt{over\_ratio = 0.5} $\to$ 25/25/30/40/50; \texttt{step\_downsample(under\_ratio =
+1)}\ixch<in R>{step\_downsample()} $\to$ all 10 \src{S4.28--29}. HW4: training 239/384 $\to$ 384/384; test stays 103/165.
+\end{topic}
+
+\begin{topic}{P7. Leakage: preprocessing and target \src{PF Q28; S4.13; Lab 6; HW4}}
+\ixh<dealing with>{data leakage}
+\textbf{Recipe.} Anything \emph{estimated from data} (normalization means/SDs, imputation model, PCA loadings, up-sampling) must be learned
+on the analysis set only; normalizing on the whole training set and \emph{then} folding lets assessment rows shape it $\Rightarrow$
+optimistic CV. Fix: steps in a recipe inside a \ixc<dealing with>{workflow()}; \ixc<definition>{tune\_grid()} and
+\ixc<definition>{fit\_resamples()} re-\texttt{prep()} it on each analysis set. \ix<definition>{target leakage}: predictor computed from the
+outcome or unknown at prediction time $\Rightarrow$ \texttt{step\_rm()}; near-perfect metrics are a red flag.
+\par\textbf{Example.} Lab 6 tree keeping \texttt{logwage}: CV $R^2$ 0.99, test RMSE 3.47 (35.8 without); abalone: drop \texttt{rings}
+(\texttt{age = rings + 1.5}).
+\end{topic}
+
+\begin{topic}{P8. Accuracy vs.\ ROC AUC for choosing a model \src{PF Q11; Lab 5; Lab 8; HW5 Ex8, Ex10}}
+\ixh<choosing>{AUC}\ixh<pitfall>{accuracy}
+\textbf{Recipe.} (1) Compute the \ix<definition>{no-information rate} (majority share): ``always majority'' gets that accuracy with
+sensitivity 0, AUC 0.5. (2) Accuracy near or below it $\Rightarrow$ useless at its cutoff. (3) ROC AUC = P(random positive scores above
+random negative): threshold-free ranking; 0.5 = no ranking (constant predictions). (4) Imbalanced $\Rightarrow$ choose by AUC (or
+sens/spec). Accuracy depends on one cutoff, so the two can disagree.
+\par\textbf{Example.} Lab 5 churn (14\% yes): CV \ix<example>{AUC} 0.826, \ix<example>{accuracy} 0.77 $<$ NIR 0.86 (up-sampled model
+says ``yes'' more). Lab 8 radial SVM, tiny cost: accuracy 0.42, AUC 0.91. HW5 test: accuracy 0.427, NIR 0.415, AUC 0.696.
+\end{topic}
+
+\begin{topic}{P9. Ridge vs.\ lasso vs.\ elastic net; correlated predictors \src{PF Q3, Q4, Q12, Q21, Q23, Q30; S5.12--31; Lab 5}}
+\ixh<comparison>{ridge regression}\ixh<comparison>{lasso}\ixh<comparison>{elastic net}
+{\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{@{}l *{3}{>{\raggedright\arraybackslash\leavevmode}X}@{}}
+\toprule
+ & ridge (\texttt{mixture = 0}) & lasso (\texttt{mixture = 1}) & elastic net ($0<\alpha<1$)\\ \midrule
+penalty & \ix<formula>{L2 penalty} $\lambda\sum_j\beta_j^2$ & \ix<formula>{L1 penalty} $\lambda\sum_j|\beta_j|$ & $\lambda[(1-\alpha)\|\beta\|_2^2/2+\alpha\|\beta\|_1]$\\
+exact zeros & never ($\lambda<\infty$) & yes: selection, sparse & yes (L1 part)\\
+correlated $X$s & shrinks them together, shares weight & keeps one, zeros the other (arbitrary) & keeps or drops groups\\
+best when & many small effects; collinearity; $p>n$ & few real effects, many irrelevant & unsure: tune $\alpha$ by CV\\ \bottomrule
+\end{tabularx}}
+\textbf{Recipe.} Correlated predictors $\Rightarrow$ OLS coefficients have high variance (unstable, wild $\pm$); ridge trades a little bias
+for a big variance cut. Neither always predicts better $\Rightarrow$ CV. Standardize first (\ixc<in R>{step\_normalize()}): penalties are
+not scale-equivariant. Intercept not penalized.
+\par\textbf{Example.} Hitters career totals ($r=0.995$, \texttt{c\_at\_bat}--\texttt{c\_hits}): ridge best, CV RMSE 325.6 vs.\ OLS 330
+\src{Lab 5}.
+\end{topic}
+
+\begin{topic}{P10. Single tree vs.\ bagging vs.\ random forest vs.\ boosting \src{PF Q6--9, Q17, Q25--27; S6.20--35; Lab 7}}
+\ixh<comparison>{bagging}\ixh<comparison>{random forest}\ixh<comparison>{boosting}
+{\footnotesize\setlength{\tabcolsep}{2pt}
+\begin{tabularx}{\linewidth}{@{}l *{4}{>{\raggedright\arraybackslash\leavevmode}X}@{}}
+\toprule
+ & single tree & bagging & random forest & boosting\\ \midrule
+data & all rows & $B$ bootstraps & $B$ bootstraps & all rows, refit to residuals\\
+per split & all $p$ & all $p$ & random $m$ (\texttt{mtry}) & all $p$ (or \texttt{mtry})\\
+trees & large, pruned & deep, independent & deep, independent & small ($d$ splits), sequential\\
+combine & -- & average/vote & average/vote & $\sum_b\lambda\hat f^b$\\
+$B\uparrow$ overfits? & -- & no & no & yes (slowly)\\
+mainly cuts & -- & variance & variance (more) & bias\\ \bottomrule
+\end{tabularx}}
+\textbf{Recipe.} RF's extra randomness = a fresh random subset of \texttt{mtry} predictors at \emph{each split}, decorrelating the trees:
+$\mathrm{Var}(\bar V)=\rho\sigma^2+\frac{1-\rho}{B}\sigma^2$, so disagreeing trees (low $\rho$) are the point; all $B$ are averaged.
+Boosted trees are dependent: tree $b$ is fit to the residuals of trees $1,\dots,b-1$; each small tree adds a little (shrunk by
+\texttt{learn\_rate}) and the sequence builds the complex model.
+\par\textbf{Example.} Lab 7 wage: RF CV RMSE 33.74 (SE 1.06) vs.\ boosted 34.07 (SE 1.02): tie, RF chosen. ISLR gene data: boosted
+stumps 0.08 test error, RF 0.13, one tree 0.24 \src{S6.34}.
+\end{topic}
+
+\begin{topic}{P11. Read a tree; a predictor missing from the tree \src{PF Q29; S6.5--17; Lab 6}}
+\ixh<interpretation>{decision tree}\ixh<interpretation>{terminal node}
+\textbf{Recipe.} At ``$X_j<s$'' cases that satisfy it go \emph{left}. Leaf: regression = mean $y$; classification = majority class (leaf
+proportions = $\hat p$). Leaves $=$ splits $+1$. Splits are greedy (largest RSS/Gini drop): the root split is the single best split. A
+predictor absent from the tree was never chosen (weak, masked by a correlated predictor, or pruned away), not proven unrelated. rpart
+print: \texttt{node), split, n, deviance, yval}; \texttt{*} = leaf.
+\par\textbf{Example.} Hitters (log salary): \texttt{Years < 4.5} $\to$ 5.11; else \texttt{Hits < 117.5} $\to$ 6.00, else 6.74.
+\ix<example>{Gini index} $2p(1-p)$: 0.5 at $p=0.5$, 0.18 at $p=0.9$. Lab 6: \texttt{education\_X5 < 1.005} on a normalized dummy means
+``dummy $=0$''.
+\end{topic}
+
+\begin{topic}{P12. Spot the bug in tidymodels tuning code \src{PF Q19, Q20; Labs 4--8; HW4--5}}
+\ixh<pitfall>{hyperparameter tuning}
+\textbf{(1)} Only arguments set to \ixc<pitfall>{tune()} are searched; numbers stay fixed. \textbf{(2)} Grid passed by position,
+\texttt{tune\_grid(wf, folds, my\_grid)}, falls into \texttt{...} and is ignored (default 10-point grid): name \texttt{resamples =} and
+\texttt{grid =} \src{Lab 8}. \textbf{(3)} A grid column for a parameter not marked \texttt{tune()}: error. \textbf{(4)} No \texttt{strata
+= y} in \ixc<pitfall>{vfold\_cv()}/\texttt{initial\_split()} for an imbalanced outcome. \textbf{(5)} Preprocessing or up-sampling before
+splitting/folding; no \texttt{step\_normalize()} for KNN, glmnet, SVM, $k$-means. \textbf{(6)} \ixc<pitfall>{penalty},
+\texttt{cost\_complexity}, \texttt{learn\_rate} ranges are $\log_{10}$: \texttt{penalty(range = c(0.01, 3))} means $10^{0.01}$--$10^3$
+unless \texttt{trans = identity\_trans()}; \texttt{cost()} is $\log_2$. \textbf{(7)} \texttt{mtry()} needs \texttt{range = c(1, p)}.
+\textbf{(8)} \ixc<pitfall>{select\_by\_one\_std\_err()} sorted the wrong way (Lab 5: \texttt{penalty, mixture}); use \texttt{desc(penalty),
+desc(mixture)}. \textbf{(9)} \ixc<pitfall>{select\_best()} without \texttt{metric =}. \textbf{(10)} No \ixc<pitfall>{finalize\_workflow()}
+before the final \texttt{fit()}; scoring training data (Lab 5 scored \texttt{mlc\_train}); tuning on the test set. \textbf{(11)}
+\texttt{roc\_auc()} needs the event's probability column (\texttt{.pred\_Yes}), not \texttt{.pred\_class}.
+\end{topic}
+
+\begin{topic}{P13. Clustering: choose $K$, read a dendrogram, scale first \src{S7.9--44; Lab 8}}
+\ixh<choosing>{k-means clustering}\ixh<interpretation>{dendrogram}
+\textbf{Recipe.} $k$-means: total \ix<definition>{within-cluster variation} (WSS) always falls as $K$ grows $\Rightarrow$ pick $K$ at the
+\emph{elbow} of WSS (or WSS/TSS) vs.\ $K$. Local optimum $\Rightarrow$ seed, several starts (\texttt{nstart}); labels arbitrary.
+\ix<interpretation>{hierarchical clustering}: leaves = observations; fusion \emph{height} = dissimilarity of the merged groups (not
+horizontal closeness); a horizontal cut gives as many clusters as lines it crosses (higher cut, fewer); nested. Linkage:
+\ix<definition>{complete linkage} max, \ix<definition>{single linkage} min (chaining), \ix<definition>{average linkage} mean (complete and
+average preferred), \ix<definition>{centroid linkage} (inversions). Unscaled distances are dominated by the largest-variance variable.
+\par\textbf{Example.} Lab 8, WSS/TSS for $K=1..5$: 1, 0.288, 0.137, 0.080, 0.063 $\Rightarrow$ elbow $K=3$. Unscaled mass (SD 809 g)
+vs.\ bill length (SD 5.5 mm): clusters = mass bands, species purity 0.65; normalized 0.82.
+\end{topic}
+
+\begin{topic}{P14. Interpret PCA loadings, scores and PVE \src{S7.46--65}}
+\ixh<interpretation>{principal component analysis (PCA)}\ixh<interpretation>{loading}
+\textbf{Recipe.} Score $z_{im}=\sum_j\phi_{jm}x_{ij}$ ($x$ centered), $\sum_j\phi_{jm}^2=1$. PC1 = maximum-variance direction; PC2 = maximum
+variance uncorrelated with PC1. Name a PC by its large-$|\phi|$ variables and their signs (overall sign arbitrary).
+PVE$_m$\ixh<formula>{proportion of variance explained (PVE)}{} = var$(z_m)$/total variance; PVEs sum to 1; choose the number of PCs at the
+\ix<choosing>{scree plot} elbow or a cumulative-PVE target. Different units $\Rightarrow$ scale (else the largest-variance variable is PC1).
+\par\textbf{Example.} USArrests: PC1 $=0.536$ Murder $+\,0.583$ Assault $+\,0.543$ Rape $+\,0.278$ UrbanPop = overall crime; PC2 mainly
+UrbanPop (0.873) = urbanization. PVE 62.0, 24.7, 8.9, 4.3\% $\Rightarrow$ 2 PCs keep 86.7\%.
+\end{topic}
+
+\begin{topic}{P15. SVM: \texttt{cost} and the kernel \src{Lab 8; ISLR Ch.~9 background}}
+\ixh<choosing>{support vector machine (SVM)}\ixh<choosing>{kernel}
+\textbf{Recipe.} \ix<definition>{support vector classifier} = widest-\ix<definition>{margin} hyperplane allowing violations; only the
+\ix<definition>{support vector}s (on/inside the margin or misclassified) set it. kernlab/tidymodels \ixc<definition>{cost} = penalty per
+violation: large $\Rightarrow$ narrow margin, few SVs, high variance; small $\Rightarrow$ wide margin, smooth. ISLR's $C$ is a
+\emph{budget} (reverse). Kernel: linear (\ixc<in R>{svm\_linear()}, \texttt{svm\_poly(degree = 1)}); \ix<definition>{polynomial kernel}
+(\ixc<in R>{svm\_poly()}); \ix<when to use>{radial kernel} (\ixc<in R>{svm\_rbf()}, $e^{-\gamma\|x-x'\|^2}$) for curved boundaries or
+classes in separate regions. Normalize first. Labels from the sign of $f(x)$, probabilities from a Platt fit $\Rightarrow$ accuracy and
+AUC can disagree.
+\par\textbf{Example.} Sex from bill length + mass: linear CV AUC 0.745 (accuracy 0.58); radial 0.930 at cost 0.154; cost 9--31: 0.89
+(overfit) \src{Lab 8}.
+\end{topic}
+
+%======================================================================
+\subsection{60-second facts}
+\begin{keybox}[High-yield one-liners (post-midterm)]
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item \ix<definition>{model selection} = choose model/hyperparameters (CV on training data); \ix<definition>{model assessment} = test
+error of the chosen model (test set, once).
+\item $\mathrm{CV}_{(k)}=\frac1k\sum_{i=1}^k\mathrm{MSE}_i$\ixh<formula>{k-fold cross-validation}{} (or $\mathrm{Err}_i$, any metric);
+\texttt{std\_err} $=\mathrm{SD}/\sqrt k$. rsample's $v$ = ISLR's $k$ (not KNN's $k$).
+\item Validation set\ixh<comparison>{validation set approach}: 1 split, high variance, overestimates test error.
+LOOCV\ixh<definition>{leave-one-out cross-validation (LOOCV)}: $k=n$, $n$ fits, no randomness, lowest bias, highest variance.
+\item $k\uparrow$: bias of the CV estimate $\downarrow$, variance $\uparrow$, cost $\uparrow$; use 5 or 10. CV may misjudge the
+\emph{level} of test error but usually finds the right minimizer.
+\item \ix<definition>{bootstrap}: $n$ draws \emph{with} replacement ($\approx63.2\%$ distinct; $(1-1/n)^n\to e^{-1}=0.368$ left out);
+$\mathrm{SE}_B$ = SD of the $B$ estimates; 99\% percentile CI = 0.005/0.995 quantiles. CV folds: \emph{without} replacement.
+\item Ridge $\mathrm{RSS}+\lambda\sum\beta_j^2$, lasso $\mathrm{RSS}+\lambda\sum|\beta_j|$; glmnet\ixh<formula>{elastic net}{}
+$\lambda[(1-\alpha)\|\beta\|_2^2/2+\alpha\|\beta\|_1]$, \ixc<definition>{penalty} $=\lambda$, \ixc<definition>{mixture} $=\alpha$ = share
+of L1.
+\item Budget form $\sum\beta_j^2\le s$ (circle) vs.\ $\sum|\beta_j|\le s$ (diamond: corners $\Rightarrow$ exact zeros); large $\lambda$ =
+small $s$. Lasso = convex relaxation of \ix<comparison>{best subset selection}. No p-values for penalized fits.
+\item Tree: greedy top-down \ix<definition>{recursive binary splitting} minimizing RSS $=\sum_j\sum_{i\in R_j}(y_i-\hat y_{R_j})^2$;
+\ix<formula>{cost-complexity pruning} adds $\alpha|T|$ ($|T|$ = leaves), $\alpha$ by CV.
+\item Gini\ixh<formula>{Gini index}{} $\sum_k\hat p_{mk}(1-\hat p_{mk})$, \ix<formula>{entropy} $-\sum_k\hat p_{mk}\log\hat p_{mk}$, error
+$1-\max_k\hat p_{mk}$: 0 for a pure node; Gini/entropy to grow, error rate to prune.
+\item Trees: explainable, handle categorical predictors, no scaling; but high variance and weaker accuracy.
+\item \ix<definition>{bagging}: $B$ deep unpruned bootstrap trees, averaged/voted; independent: Var $=\sigma^2/B$; correlated:
+$\rho\sigma^2+\frac{1-\rho}{B}\sigma^2$.
+\item \ix<definition>{out-of-bag (OOB) error}: each row is OOB for $\approx B/3$ trees; predict it with those $\Rightarrow$ free test-error
+estimate ($\approx$ LOOCV for large $B$).
+\item \ix<definition>{random forest}: $m$ of $p$ predictors per split ($m\approx\sqrt p$ classification, $p/3$ regression); $m=p$ =
+bagging; \texttt{mtry} is the key knob, \texttt{trees} just ``enough''.
+\item \ix<formula>{boosting}: $\hat f\leftarrow\hat f+\lambda\hat f^b$, $r_i\leftarrow r_i-\lambda\hat f^b(x_i)$; tune $B$ (CV), $\lambda$
+(0.01, 0.001), $d$ ($d=1$ stumps = additive).
+\item \ix<definition>{variable importance}: total RSS/Gini drop from splits on a variable, averaged over trees; impurity importance favours
+continuous variables.
+\item Unsupervised: no $Y$ (\texttt{recipe(\textasciitilde{} x1 + x2)}), no test error. $k$-means\ixh<formula>{k-means clustering}{}
+minimizes $\sum_kW(C_k)$, $W(C_k)=\frac{1}{|C_k|}\sum_{i,i'\in C_k}\|x_i-x_{i'}\|^2$: alternate centroids / reassign; local optimum.
+\item Hierarchical\ixh<definition>{hierarchical clustering}{} (agglomerative, bottom-up) needs no $K$: one dendrogram gives 1 to $n$
+clusters. PCA\ixh<definition>{principal component analysis (PCA)}: orthogonal max-variance combinations; center, scale if units differ;
+$\le\min(n-1,p)$ PCs; via SVD.
+\item SVM chain: \ix<definition>{maximal margin classifier} (separable) $\to$ support vector classifier (soft margin) $\to$ SVM (kernels).
+\item \ixc<definition>{last\_fit()} on the split = fit on training + score test once. yardstick \texttt{rsq} = squared correlation
+(\texttt{rsq\_trad} = $1-$SSE/SST); multiclass \texttt{.pred\_class} = argmax; multiclass \texttt{roc\_auc} = Hand--Till.
+\end{itemize}
+\end{keybox}
+
+%======================================================================
+\subsection{Labs 4--8 and HW 4--5 answers at a glance}
+\ixh<main section>{homework}\ixh<main section>{lab}
+
+\begin{topic}{Lab 4 --- resampling on \texttt{Auto} (mpg) \src{Lab 4 key}}
+\ixch<example>{Auto}
+\textbf{Validation set} (202/70): multiple regression RMSE 4.56, KNN(5) 3.31; horsepower only: linear 5.46, KNN 4.98 (curved
+relationship); \texttt{n = 1}, \texttt{std\_err = NA}. \textbf{10-fold CV}, $k=5..20$: RMSE flat 3.73--3.82 (SE $\approx0.3$); best $k=8$,
+one-SE (\texttt{desc(neighbors)}) $k=20$ = edge; other seeds give 8--20, so $k=10$ is as good as any. \textbf{MAE} via \texttt{metrics =
+metric\_set(rmse, rsq, mae)}: 2.69 $<$ RMSE 3.7 (MAE $\le$ RMSE). \textbf{\ix<example>{bootstrap}} slope mean $-0.160$, SD 0.007--0.008 =
+SE; on the same data it exceeds the \texttt{lm} formula SE (0.0073 vs.\ 0.0064) because the formula assumes a correct linear model.
+\textbf{Traps:} \texttt{origin} needs \texttt{factor()}; lab compares bootstraps of 392 cars with \texttt{lm} on 272; 25 resamples is too few.
+\end{topic}
+
+\begin{topic}{Lab 5 --- elastic net: Hitters salary, telecom churn \src{Lab 5 key}}
+\ixch<example>{Hitters}\ixch<in R>{glmnet}
+\texttt{penalty} 0--1 (\texttt{identity\_trans()}) $\times$ \texttt{mixture} 0--1, \texttt{levels = 10}: $100\times10$ folds = 1{,}000
+models per data set. \textbf{Hitters}: only the outcome \texttt{salary} is missing (59) $\Rightarrow$ better drop than impute; career
+totals $r\approx0.99$; ridge best: CV RMSE 325.6 (SE 37.1) $\to$ test 387.6 ($R^2$ 0.28; small, skewed data). \textbf{Churn} (14\% yes,
+up-sampled): CV AUC $\approx0.826$ at penalty 0, falling with penalty; once penalty $\times$ mixture $\gtrsim0.15$ all coefficients are 0
+$\Rightarrow$ AUC 0.500 (ridge only slips to 0.814). Test AUC 0.830, accuracy 0.779. \textbf{Traps:} ``penalty 0'' ridge is \emph{not}
+OLS (clamped to glmnet's smallest path $\lambda$, 27.7); the lab's one-SE sort is backwards (\texttt{desc(penalty), desc(mixture)} gives
+(1, 1) and (0.667, 0)); 0--1 is far too small a penalty range for salary in \$1000s; \texttt{autoplot()} drops penalty 0 (log axis); the
+last chunk scored \texttt{mlc\_train}; accuracy $<$ NIR 0.86 $\Rightarrow$ use AUC.
+\end{topic}
+
+\begin{topic}{Lab 6 --- \texttt{Wage}: polynomial degree, pruned regression tree \src{Lab 6 key}}
+\ixch<example>{Wage}
+\texttt{region} has one observed level $\Rightarrow$ zero variance, useless (\texttt{step\_rm()}/\texttt{step\_zv()}). Wage rises with
+education (84 $\to$ 151); a cell mean of 278 was one person. \textbf{Polynomial} (\texttt{step\_poly(age, degree =
+tune())}\ixch<in R>{step\_poly()}, 1--10): CV RMSE 40.4 $\to$ 39.4 at degree 2, then flat; best 3 (one-SE 1); CV 39.3 $\approx$ train $\to$
+test 41.5, $R^2$ 0.07 = \emph{underfit}, not overfit; degree 10 same RMSE, wiggly at the edges. \textbf{Tree} (\texttt{cost\_complexity(range
+= c(-3, -1))} = 0.001--0.1): best cp 0.00278, 22 leaves, test RMSE 35.8, $R^2$ 0.307; root split and top \ix<example>{variable importance}
+= advanced degree. Unpruned: 2{,}043 leaves, train $R^2$ 0.95, test 0.13\ixh<example>{cost-complexity pruning}. \textbf{Traps:}
+\texttt{logwage} = leakage; low $R^2\ne$ overfitting.
+\end{topic}
+
+\begin{topic}{Lab 7 --- random forest and boosting: \texttt{Wage}, penguins \src{Lab 7 key}}
+\ixch<example>{penguins}\ixch<in R>{ranger}\ixch<in R>{xgboost}
+$125\times5=625$ fits per data set. \textbf{RF wage}: best \texttt{mtry} 4, 600 trees, \texttt{min\_n} 20; CV 33.74 $\to$ test 34.38;
+\texttt{mtry} matters most (36.5 at 1, 33.8 at 3--4), \texttt{trees} not at all. \textbf{RF penguins}: AUC $>0.99$; smaller \texttt{mtry}
+better (6 of 7 $\approx$ bagging). \textbf{Boosted wage}: \texttt{learn\_rate} dominates; $\le3\times10^{-6}$ never leaves the start
+(RMSE 118.3); 0.1 best, and \emph{more trees are worse} (34.07 $\to$ 34.87: \ix<example>{boosting} overfits in $B$). BT 34.07 vs.\ RF
+33.74, within 1 SE $\Rightarrow$ RF. Penguins: BT AUC 1 vs.\ RF 0.99985 (meaningless); test AUC 1, 83/84. RF over-predicts low wages,
+under-predicts high (shrinks to the mean); the 3\% top-coded earners give 46\% of test SSE: log the outcome, don't delete them.
+\textbf{Traps:} multiclass \texttt{.pred\_class} = argmax; changing the cutoff to fix a test penguin = test-set tuning; \texttt{rsq} =
+squared correlation; Simpson's paradox\ixh<example>{Simpson's paradox}{} in bill depth vs.\ mass.
+\end{topic}
+
+\begin{topic}{Lab 8 --- $k$-means and SVM on penguins \src{Lab 8 key}}
+\ixch<in R>{tidyclust}\ixch<in R>{kernlab}
+\textbf{$k$-means} on body mass + bill length, \ixc<in R>{tune\_cluster()} with \texttt{sse\_within\_total}, \texttt{sse\_total},
+\texttt{sse\_ratio}: elbow $K=3$ (2--4 defensible). \textbf{SVM} (sex from the same two, normalized): linear CV AUC $\approx0.745$, accuracy
+0.58, 180/249 support vectors (no line separates sexes across 3 species). Radial: cost 0.154, CV AUC 0.930; test AUC 0.919 (.html 0.915),
+accuracy 0.833 (\texttt{female} = event). Adding \texttt{species}: 0.964. \textbf{Traps:} no \texttt{step\_normalize()} in the $k$-means
+recipe (purity 0.65 vs.\ 0.82); all three tuning calls pass the grid by position $\Rightarrow$ ignored ($k=6$ missing); a named linear grid
+with \texttt{degree()} would error; \texttt{cost} is a penalty (ISLR: budget).
+\end{topic}
+
+\begin{topic}{HW4 --- resampling: abalone age, Titanic \src{HW4 key}}
+\ixch<example>{abalone}\ixch<example>{titanic}
+\textbf{Abalone} (drop \texttt{rings}; 5 folds, \texttt{strata = age}). \textbf{Q2} CV = fit on $k-1$ folds, score the held-out one,
+\emph{average} the $k$ scores; one split = validation set approach. \textbf{Q3} $5\times(10+1+100)=555$. \textbf{Q5} elastic net
+(penalty $10^{-10}$, mixture 0.222) 2.1615 vs.\ \texttt{lm} 2.1622: tie (that penalty is OLS); KNN $k=10$ 2.277, still falling.
+\textbf{Q6} test RMSE 2.208 (1.4 SE above CV). \textbf{Titanic} (\texttt{step\_upsample(survived, over\_ratio = 1)}). \textbf{Q11} EN
+logistic (penalty 0.006, mixture 0.111) CV AUC 0.837 $\approx$ logistic 0.834 $>$ KNN 0.814. \textbf{Q12} test AUC 0.884, accuracy 0.836:
+2 SE above CV = small-test-set luck. \textbf{Q13--14 (231)} $\hat\beta=\bar y$; LOOCV $\mathrm{Cov}=(n-2)\sigma^2/(n-1)^2$, correlation
+$\approx1$ $\Rightarrow$ high variance. \textbf{Traps:} flat ridge column (glmnet clamping); penalty 1, mixture $\ge0.333$ $\Rightarrow$
+AUC 0.5; glm coefficients are for the \emph{second} level (\texttt{"No"}).
+\end{topic}
+
+\begin{topic}{HW5 --- Pok\'emon type: multinomial elastic net vs.\ random forest \src{HW5 key}}
+\ixch<example>{Pokemon}\ixch<in R>{multinom\_reg()}
+\textbf{Ex1--5} \texttt{clean\_names()}; 18 types, \texttt{fct\_lump\_n(type\_1, n = 6)} $\Rightarrow$ Other 42.8\% (majority); 559/241,
+stratified folds; \texttt{total} = sum of the stats (collinear); dummy then normalize: 12 columns. \textbf{Ex6} penalty 0.01--3 needs
+\texttt{identity\_trans()}. \textbf{Ex7} \texttt{mtry} 0: nothing to split on; $>8$: more than the predictors that exist; 8 = bagging (intended answer; literally only without dummies: the recipe gives 12 columns);
+$8^3=512$ candidates. \textbf{Ex8} EN best penalty 0.01 (edge), mixture 0.111, AUC 0.690; larger penalties with mixture $\ge0.333$ give
+AUC 0.5. RF best \texttt{mtry} 8, 100 trees, \texttt{min\_n} 27, AUC 0.719; \texttt{mtry = 1} worst; 321/512 within 1 SE; RF wins all 5
+folds (paired $t=4.5$). \textbf{Ex9--10} test AUC 0.696, accuracy 0.427 vs.\ NIR 0.415; best Normal, Psychic (distinctive stats); worst
+Grass, Water, Other; ``Other'' predicted 199/241; VIP: attack, speed, sp\_atk top, dummies bottom (impurity bias). \textbf{Ex11--12
+(231)} 99\% bootstrap CI (0.371, 0.467); abalone RF test RMSE 2.247.
+\end{topic}
+
+\begin{trap}[My own HW4/HW5 mistakes (keys' ``differences from the submission'')]
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item HW4 Q2(a): CV is not just ``train on all but one chunk, rotate'': the fold metrics are \emph{averaged}, folds come from training data
+only, each row is held out once. Q2(c): call it the \emph{validation set approach}, with its drawbacks.
+\item HW4 Q5: rank by \emph{mean} CV RMSE; \texttt{std\_err} is the uncertainty of the mean, not ``RMSE variance''.
+\item HW4 Q6: test 1.95 vs.\ CV 2.20 is 5 SE \emph{below} = an easy test set, not ``generalizes well''. Q12: explain test--CV gaps.
+\item HW4 Q11: my different winning mixture came from the up-sampling draw; near-ties make tuned values meaningless.
+\item HW5 Ex7: \texttt{mtry} $>8$ fails because you cannot sample 9 of 8 predictors, not ``overdetermined''.
+\item HW5 Ex8: a 0.032 gap with SEs 0.019/0.013 is 1.7--2.4 SE, not ``within 1 SE''; same folds $\Rightarrow$ paired comparison.
+\item HW5 Ex10: test AUC above CV = mostly sampling noise. Ex3: justify \texttt{pool = 0.05}; \texttt{min\_n} effects were tiny, not a rule.
+\end{itemize}
+\end{trap}
+
+%======================================================================
+\subsection{Cumulative reminder: midterm topics the final also covers}
+\begin{keybox}[Pointers into Part I]
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item \S1 \emph{ML foundations, bias--variance, KNN}: test MSE $=\mathrm{Var}(\hat f)+\mathrm{Bias}^2+\mathrm{Var}(\epsilon)$\ixh<formula>{bias-variance tradeoff}; every P1 knob is this trade-off.
+\item \S2 \emph{Linear models, feature engineering, EDA}: least squares = the $\lambda=0$ end; recipe order impute $\to$ dummy $\to$
+interact $\to$ normalize\ixh<mention>{feature engineering}.
+\item \S3 \emph{Classification models}: \ixc<in R>{logistic\_reg()} + glmnet = penalized logistic; LDA/QDA, naive Bayes.
+\item \S4 \emph{Model evaluation}: \ix<formula>{sensitivity} $=TP/(TP+FN)$, \ix<formula>{specificity} $=TN/(TN+FP)$; raising the
+\ix<mention>{threshold} lowers sensitivity; ROC/AUC.
+\item \S5 \emph{R code reference} (pipeline, classic bugs); \S6 \emph{Exam prep} (midterm patterns: confusion matrix, threshold, ROC,
+logistic coefficients, KNN by hand).
+\end{itemize}
+\end{keybox}

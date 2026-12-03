@@ -27,14 +27,14 @@ Heatmap alternative with \rc{ggplot}\ixch{ggplot2}{} + \ixc{geom\_tile()}:
 \begin{rcode}
 cor_Smarket %>%
   stretch() %>%                           (*@\ixch{stretch()}@*)
-  ggplot(aes(x, y, fill = r)) +           (*@\ixch{ggplot()}\ixch{aes()}@*)
+  ggplot(aes(x, y, fill = r)) +           (*@\ixch<in R>{ggplot()}\ixch{aes()}@*)
   geom_tile() +                           (*@\ixch{geom\_tile()}@*)
   geom_text(aes(label = as.character(fashion(r))))  (*@\ixch{geom\_text()}\ixch{fashion()}@*)
 \end{rcode}
 \fig{Tiles labeled with $r$; diagonal NA (gray); all in $[-.05,.04]$ (e.g.\ Lag1--Lag2 $-.03$, Volume--Lag4 $-.05$, Year--Lag4 $.04$, Volume--Today $.01$) except Year--Volume $.54$.}
 Upper and lower triangles identical (always true of a correlation matrix\ixh<definition>{correlation matrix}); only \rc{Year}--\rc{Volume} have notable \ix<interpretation>{correlation} ($\approx0.54$). \ix<example>{boxplot} of \rc{Volume} by \rc{Year}:
 \begin{rcode}
-ggplot(Smarket, aes(factor(Year), Volume)) +   (*@\ixch{ggplot()}\ixch<in R>{factor()}@*)
+ggplot(Smarket, aes(factor(Year), Volume)) +   (*@\ixch<in R>{ggplot()}\ixch<in R>{factor()}@*)
   geom_boxplot() +                            (*@\ixch{geom\_boxplot()}@*)
   geom_jitter(alpha = 0.1) +                  (*@\ixch{geom\_jitter()}@*)
   xlab("Year")                                (*@\ixch{xlab()}@*)
@@ -45,7 +45,7 @@ ggplot(Smarket, aes(factor(Year), Volume)) +   (*@\ixch{ggplot()}\ixch<in R>{fac
 
 \textbf{Activities:} Describe the relationship between \rc{Year} and \rc{Volume}.
 
-OJ is unbalanced\ixh<example>{class imbalance}: 653 Citrus Hill vs.\ 417 Minute Maid; not adjusted here (\textbf{upsampling}\ixh{upsampling}/\textbf{downsampling}\ixh{downsampling}{} next week). Far from extreme --- some outcomes have very rare levels.
+OJ is unbalanced\ixh<example>{class imbalance}: 653 Citrus Hill vs.\ 417 Minute Maid; not adjusted here (\textbf{upsampling}\ixh<mention>{upsampling}/\textbf{downsampling}\ixh<mention>{downsampling}{} next week). Far from extreme --- some outcomes have very rare levels.
 
 \subsection{Logistic Regression}
 \ixh<main section>{logistic regression}%
@@ -65,7 +65,7 @@ smarketlog_fit %>% tidy()       (*@\ixch<in R>{tidy()}\ixh<R output>{coefficient
 6 Lag5         0.0381     0.0605    0.630    0.529
 7 Volume       0.184      0.193     0.952    0.341
 \end{routput}
-\ixh<R output>{p-value}\ixh{standard error}\ixh{intercept}%
+\ixh<R output>{p-value}\ixh<R output>{standard error}\ixh<R output>{intercept}%
 \begin{rcode}
 ojlog_fit %>% tidy()            (*@\ixch<in R>{tidy()}\ixch<in R>{OJ}@*)
 \end{rcode}
@@ -140,10 +140,10 @@ QDA   Down   125   99   CH 370   65
 NB    Down   107   98   CH 338   47
       Up     314  355   MM 119  244
 \end{routput}
-\textbf{Activities:} Compare \ix<exam question>{LDA} with logistic regression\ixh<exam question>{logistic regression}. Which model performed best on training data for each data set? Which would you choose, why?\ixh{model comparison}
+\textbf{Activities:} Compare \ix<exam question>{LDA} with logistic regression\ixh<exam question>{logistic regression}. Which model performed best on training data for each data set? Which would you choose, why?\ixh<exam question>{model comparison}
 
 \subsection{Fitting to Testing Data}
-\ixh{testing data}%
+\ixh<main section>{testing data}%
 \figref{29}
 Logistic regression\ixh<example>{logistic regression}{} fit to \rc{OJ}\ixch<example>{OJ}{} test set (best on training, same caveats); code (\texttt{roc\_curve(Purchase, .pred\_CH)}) and metrics in Part I.\ixch<in R>{roc\_curve()}\ixch{.pred\_CH}
 \figref{28}

@@ -64,7 +64,7 @@ Same for 0.25, 0.75, \ldots{} any value in $[0,1]$. Goal: maximize \ix<definitio
 1 $-$ specificity\ixh<formula>{specificity}{} (FPR\ixh<formula>{FPR}).
 \begin{rcode}
 log_a_results %>%
-  ggplot(aes(x = .pred_Yes, fill = survived)) +   (*@\ixch{ggplot()}\ixch{aes()}@*)
+  ggplot(aes(x = .pred_Yes, fill = survived)) +   (*@\ixch<in R>{ggplot()}\ixch{aes()}@*)
   geom_histogram(position = "dodge") +           (*@\ixch{geom\_histogram()}@*)
   theme_bw() + xlab("Probability of Yes") +       (*@\ixch{theme\_bw()}\ixch{xlab()}@*)
   scale_fill_manual(values = c("blue", "orange")) (*@\ixch{scale\_fill\_manual()}@*)

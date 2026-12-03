@@ -1,7 +1,7 @@
 % d3_evaluation.tex -- DISTILLED: model evaluation (train vs. test, regression metrics,
 % thresholds, confusion matrix, class imbalance, ROC/AUC, yardstick code)
 \section{Model evaluation: metrics, thresholds, ROC/AUC}
-\ixh<main section>{model evaluation}\ixh{model comparison}
+\ixh<main section>{model evaluation}\ixh<main section>{model comparison}
 
 %======================================================================
 \subsection{Train vs.\ test: where performance is measured}
@@ -29,7 +29,7 @@ higher complexity $\to$ lower training error, but higher complexity $\not\to$ lo
 \begin{itemize}
 \item \ix<definition>{overfitting}: training performance $\gg$ test performance (train accuracy $\gg$ test accuracy;
   train RMSE $\ll$ test RMSE). Extreme case: 100\,\% training accuracy.
-\item \ix{underfitting} (too rigid, high \ix<definition>{bias}): train $\approx$ test, but both worse than a more flexible model.
+\item \ix<definition>{underfitting} (too rigid, high \ix<definition>{bias}): train $\approx$ test, but both worse than a more flexible model.
 \item Compare models on \textbf{test} performance (or, later, \ix<choosing>{cross-validation}). Lab 3 picks a model by
   \emph{training} accuracy only because CV had not been covered: ``not a good idea in general'' \src{Lab 3}.
 \item A model with lower training error is \emph{not} always preferable \src{PE Q4c}.
@@ -83,7 +83,7 @@ RSE\ixh{residual standard error (RSE)} & $\sqrt{\frac{1}{n-2}\text{SSR}}$ (simpl
   Squaring makes RMSE punish large errors more than \ix<comparison>{MAE}; always MAE $\le$ RMSE.
 \item \ix<interpretation>{R-squared} $\in[0,1]$ = proportion of the variability in $Y$ that can be explained using $X$ \src{S2.30};
   RSE = an absolute measure of lack of fit.
-\item \ixc{rsq()} in \ixc<mention>{yardstick} is the squared correlation of \texttt{truth} and \texttt{.pred}, so it stays in $[0,1]$ on test data too.
+\item \ixc<definition>{rsq()} in \ixc<mention>{yardstick} is the squared correlation of \texttt{truth} and \texttt{.pred}, so it stays in $[0,1]$ on test data too.
 \end{itemize}
 \end{keybox}
 \begin{trap}[RSE and $R^2$ favor flexible models \src{S2.30}]
@@ -94,7 +94,7 @@ decreases when you add predictors $\Rightarrow$ judge models on \emph{test} RMSE
 lm_test <- predict(lm_fit, new_data = diamonds_test %>% select(-price)) (*@\ixch<in R>{predict()}@*)
 lm_test <- bind_cols(lm_test, diamonds_test %>% select(price)) # .pred + truth (*@\ixch<in R>{bind\_cols()}\ixch{.pred}@*)
 rmse(lm_test, truth = price, estimate = .pred) (*@\ixch{rmse()}\ixch{truth}\ixch{estimate}@*)
-diamond_metrics <- metric_set(rmse, rsq, mae) (*@\ixch<in R>{metric\_set()}\ixch{rsq()}\ixch{mae()}@*)
+diamond_metrics <- metric_set(rmse, rsq, mae) (*@\ixch<in R>{metric\_set()}\ixch<in R>{rsq()}\ixch{mae()}@*)
 diamond_metrics(lm_test, truth = price, estimate = .pred)
 \end{rcode}
 \begin{routput}
@@ -339,7 +339,7 @@ predict(log_fit_a, new_data = titanic_test, type = "prob") # .pred_Yes .pred_No 
 predict(log_fit_a, new_data = titanic_test)        # .pred_class only
 res %>% conf_mat(truth = survived, estimate = .pred_class) (*@\ixch<in R>{conf\_mat()}@*)
 res %>% conf_mat(truth = survived, estimate = .pred_class) %>%
-  autoplot(type = "heatmap") (*@\ixch{autoplot()}@*)
+  autoplot(type = "heatmap") (*@\ixch<in R>{autoplot()}@*)
 res %>% accuracy(truth = survived, estimate = .pred_class) (*@\ixch{accuracy()}@*)
 m <- metric_set(accuracy, sensitivity, specificity) (*@\ixch{sensitivity()}\ixch{specificity()}@*)
 res %>% m(truth = survived, estimate = .pred_class)

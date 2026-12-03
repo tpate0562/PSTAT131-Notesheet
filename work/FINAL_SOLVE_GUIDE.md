@@ -1,6 +1,6 @@
 # Solving labs / homework — guide for solver agents
 
-Project root: `/Users/tejaspatel/Desktop/LaTeX Projects/PSTAT 131 Midterm Notes` (quote paths: spaces).
+Project root: the repository root (the folder holding `main.tex`; quote paths, they may contain spaces).
 Course: PSTAT 131 (statistical machine learning in R with tidymodels), Fall 2026. Final: Dec 8.
 Your solutions feed the final-exam cheat sheet, so they must be CORRECT, explained, and complete.
 

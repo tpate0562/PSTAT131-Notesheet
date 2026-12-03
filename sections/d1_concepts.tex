@@ -11,7 +11,7 @@
 \ix{machine learning} = applying learning algorithms and statistical methods to real-world data, i.e.\ how a machine can use data to \emph{learn}; ``all about making \ix{prediction}s or \ix<mention>{classification}s'' \src{S1.10}.
 \begin{itemize}
 \item \textbf{ML}: subfield of AI in CS; algorithmic perspective; focus on AI and \emph{prediction accuracy}.
-\item \textbf{Statistical learning}\ixh{statistical machine learning}: subfield of statistics; statistical perspective; focus on \ix{interpretability} and \ix{inference} \src{S1.14}.
+\item \textbf{Statistical learning}\ixh{statistical machine learning}: subfield of statistics; statistical perspective; focus on \ix<comparison>{interpretability} and \ix{inference} \src{S1.14}.
 \item Classical programming: rules + data $\to$ answers. ML: data + answers $\to$ \emph{rules} \src{S1.17}.
 \item Rough workflow \src{S1.25}: \textbf{Goal $\to$ Data $\to$ Learn $\to$ Evaluate}, looping back (``a different method/model?'').
 \end{itemize}
@@ -29,10 +29,10 @@
 \end{keybox}
 
 \begin{topic}{Supervised vs.\ unsupervised \src{S1.35, 44--47; HW1 Q1}}
-\ixh{supervised learning}\ixh{unsupervised learning}
+\ixh<main section>{supervised learning}\ixh<main section>{unsupervised learning}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{\ix{supervised learning}} & \textbf{\ix{unsupervised learning}}\\\midrule
+\textbf{\ix<comparison>{supervised learning}} & \textbf{\ix<comparison>{unsupervised learning}}\\\midrule
 Response $Y$ \emph{known} for training data; the observed $Y$ is the ``supervisor'' (answer key) & No response: only $X_1,\dots,X_p$; ``you never see the answer key''\\
 Learn $f$ to predict/explain $Y$ & Find structure/groups/patterns in $X$\\
 Linear \& \ix<mention>{logistic regression}, KNN, decision trees, random forests, SVM, neural nets & PCA, $k$-means clustering, hierarchical clustering, neural nets\\
@@ -83,7 +83,7 @@ e.g.\ \ix<mention>{linear regression}, logistic regression, LDA & e.g.\ KNN\\\bo
 \end{topic}
 
 \begin{topic}{Flexibility vs.\ interpretability \src{S1.53--56}}
-\ixh<main section>{flexibility}\ixh{interpretability}
+\ixh<main section>{flexibility}\ixh<main section>{interpretability}
 Different methods give different $\hat f$, each with its own \ix<definition>{flexibility} (complexity). Ranking, interpretability high $\to$ low / flexibility low $\to$ high: subset selection, lasso $\to$ least squares $\to$ GAMs, trees $\to$ bagging, boosting $\to$ SVMs \src{S1.55}\,\fref{1}.
 \begin{itemize}
 \item Why ever pick a \emph{less} flexible method? Better \textbf{interpretability} and, sometimes, \textbf{smaller test error}.
@@ -111,7 +111,7 @@ $\hat f$ is obtained on the \textbf{training} set. We want the $\hat f$ with the
 \item Higher flexibility $\to$ matches training points better, more wiggly curve $\to$ \textbf{\ix{training MSE} always decreases} (monotone, can reach 0).
 \item Higher flexibility $\not\to$ better fit to the true $f$: \textbf{\ix{test MSE} is U-shaped} --- falls, hits a minimum, then rises.
 \item Test MSE can never fall below $\operatorname{Var}(\varepsilon)$ (dashed line in the plots); training MSE can.
-\item \textbf{\ix<definition>{overfitting}} = small training MSE, large test MSE (the method chases noise). \textbf{\ix{underfitting}} = too inflexible: both errors high (misses real structure).
+\item \textbf{\ix<definition>{overfitting}} = small training MSE, large test MSE (the method chases noise). \textbf{\ix<definition>{underfitting}} = too inflexible: both errors high (misses real structure).
 \item Speed-vs-yams toy \src{S1.36--40}: a green squiggle interpolates the 5 training points (training error 0), but on the 4 red test points the plain straight line has the smaller total error $\sum_{i=6}^9|\tilde y_i-\hat f(\tilde x_i)|$.
 \end{itemize}
 \textbf{Estimating test MSE} \src{S1.68, 94}: training MSE is easy; test data may be unavailable, or using it repeatedly turns it into ``another training set''. Fix: \textbf{\ix<when to use>{cross-validation}} --- estimates test MSE using only training data.
@@ -314,7 +314,7 @@ Predictions can flip as $k$ changes. Even $k$ can tie (here $k=2$: 1--1, $k=4$: 
 \end{topic}
 
 \begin{topic}{Choosing $k$: the KNN bias--variance tradeoff \src{S1.113--115}\,\fref{8}}
-\ixh{tuning parameter}\ixh{hyperparameter}\ixh<choosing>{flexibility}
+\ixh<choosing>{tuning parameter}\ixh<choosing>{hyperparameter}\ixh<choosing>{flexibility}
 For fixed $(\mathbf x_0,y_0)$, with $Y=f(X)+\varepsilon$:
 \[ E\big[(y_0-\hat f(\mathbf x_0))^2\big]=\underbrace{\frac{\operatorname{Var}(\varepsilon)}{k}}_{\text{variance}}+\underbrace{\Big[f(\mathbf x_0)-\frac1k\sum_{i\in\mathcal N_0}f(\mathbf x_i)\Big]^2}_{\text{bias}^2}+\operatorname{Var}(\varepsilon) \]
 \begin{tabular}{@{}llll@{}}
@@ -327,7 +327,7 @@ $k\downarrow$ & increase & decrease & beyond our control\\\bottomrule
 \item \textbf{Small $k$ = flexible}: jagged, island-filled decision boundary; $k=1$ gives \textbf{training error 0} (each point is its own nearest neighbor) $\to$ low bias, high variance, overfits.
 \item \textbf{Large $k$ = smooth / rigid}: boundary nearly linear at $K=100$ $\to$ high bias, low variance, underfits. $k=n$: every prediction = overall mean / majority class.
 \item Flexibility grows with $1/K$ \src{S1.115}\,\fref{9}: training error falls steadily to 0 at $1/K=1$; test error is U-shaped (min near $K\approx10$), never below the dashed Bayes error rate ($\approx0.13$).
-\item $k$ is a \ix{hyperparameter} (\ix{tuning parameter}): not estimated by fitting; choose it by test/\ix<choosing>{cross-validation} error, never by training error.
+\item $k$ is a \ix<definition>{hyperparameter} (\ix<definition>{tuning parameter}): not estimated by fitting; choose it by test/\ix<choosing>{cross-validation} error, never by training error.
 \end{itemize}
 \end{topic}
 
@@ -344,7 +344,7 @@ $k\downarrow$ & increase & decrease & beyond our control\\\bottomrule
 \end{topic}
 
 \begin{keybox}[Why standardize predictors \src{PE Q6}]
-\ixh{standardization}\ixh{normalization}
+\ixh<main section>{standardization}\ixh{normalization}
 KNN is \textbf{distance-based}: a predictor with a big spread dominates the distance. Ex.: age (years) vs.\ income (\$): A=(25, 50{,}000), B=(65, 51{,}000), C=(26, 58{,}000). Unscaled, $d(A,B)=\sqrt{40^2+1000^2}\approx1001$ but $d(A,C)=\sqrt{1^2+8000^2}\approx8000$, so B (40 years older!) is A's ``nearest'' neighbor --- age barely matters. Standardizing \emph{only} age does not fix it: income must be standardized too.
 Fix: \ixc<dealing with>{step\_normalize()} (center to mean 0, scale to SD 1) on \textbf{all} numeric predictors, so each contributes on the same scale.
 \end{keybox}
@@ -380,7 +380,7 @@ predict(knn_fit, new_data = test, type = "prob")  (*@\ixch<in R>{type = "prob"}@
 augment(knn_fit, new_data = test) |>        (*@\ixch<in R>{augment()}@*)
   accuracy(truth = y, estimate = .pred_class) (*@\ixch{accuracy()}\ixch{truth}\ixch{estimate}@*)
 \end{rcode}
-Regression version (Lab 2): \texttt{set\_mode("regression")}, then \ixc<in R>{predict()} + \ixc<in R>{bind\_cols()} with the true \texttt{price} and a \ixc<in R>{metric\_set()}\texttt{(rmse, rsq, mae)}. \ixc{extract\_fit\_parsnip()} on a KNN fit shows little (no coefficients). (Engine detail: \texttt{kknn} weights neighbors by distance by default, ``Best kernel: optimal''.)
+Regression version (Lab 2): \texttt{set\_mode("regression")}, then \ixc<in R>{predict()} + \ixc<in R>{bind\_cols()} with the true \texttt{price} and a \ixc<in R>{metric\_set()}\texttt{(rmse, rsq, mae)}. \ixc<mention>{extract\_fit\_parsnip()} on a KNN fit shows little (no coefficients). (Engine detail: \texttt{kknn} weights neighbors by distance by default, ``Best kernel: optimal''.)
 \end{topic}
 
 \begin{trap}[Spot-the-bug: KNN code \src{PE Q7}]

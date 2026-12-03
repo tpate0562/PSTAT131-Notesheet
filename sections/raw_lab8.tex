@@ -1,0 +1,101 @@
+%% raw_lab8.tex -- Lab 8 (Clustering and SVM, penguins): raw transcription, trimmed + compressed.
+%% Sources: final/notes/lab8_clustering_svm.md, source/labs/lab8/lab-8.Rmd (+ .html plots), final/solutions/labs/lab8_solutions.md.
+%% Kept: only what Part III (f4 Lab 8 code/results/traps, f5 SVM + tidyclust code, f6 P13/P15 + Lab 8 box, atlas F64) lacks.
+\section{Lab 8 --- Clustering and SVM (penguins)}
+\ixch<example>{penguins}\ixh<example>{k-means clustering}\ixh<example>{support vector machine (SVM)}%
+{\color{figgray}\itshape [Covered in Part III, omitted: packages; $k$-means spec/recipe/workflow/grid/\texttt{tune\_cluster()} code and the two fixes;
+metric definitions; .html scree values, elbow, ``2 to 4''; unscaled trap (centroids, purity 0.65/0.82); grid-by-position trap; SVM recipe, specs,
+workflows, tuning, \texttt{select\_best()}/\texttt{finalize\_workflow()}/boundary-plot code; \texttt{cost}; text vs.\ plot (0.76/0.906); test AUC 0.915,
+matrix 32/8/7/37 with accuracy/sens/spec; 180/249 SVs, linear test 0.757/0.583; \texttt{species} added 0.964; SVM theory; Resources link.]}
+
+\subsection{Data}
+Penguins as in Lab 7, observations with any missingness removed; split and 5 folds stratified by \texttt{species}:
+\begin{rcode}
+penguins <- as_tibble(palmerpenguins::penguins) %>%
+  drop_na()                 # 344 -> 333 rows (11 lack sex) (*@\ixch<in R>{drop\_na()}@*)
+set.seed(3435)
+penguin_split <- initial_split(penguins,  (*@\ixch<in R>{initial\_split()}\ixch<in R>{strata}@*)
+                   strata = "species")  # 3/4: 249/84
+penguin_folds <- vfold_cv(penguin_train, v = 5, (*@\ixch<in R>{vfold\_cv()}@*)
+                          strata = "species")
+\end{rcode}
+{\color{figgray}\itshape [note: the SVMs predict \texttt{sex}, but split and folds are stratified on \texttt{species}; sex is balanced, so it matters little.]}
+
+\subsection{$k$-means clustering}
+Two features only; ``we will pretend not to know the species of each penguin''.
+\fig{\texttt{body\_mass\_g} ($\approx$2700--6300) vs.\ \texttt{bill\_length\_mm} ($\approx$33--60), coloured by species: Adelie (orange) lower-left,
+$\approx$2900--4800 g, 33--46 mm; Chinstrap (purple) upper-left, $\approx$2700--4600 g, 41--56 mm; Gentoo (teal) right, $\approx$4100--6300 g, 41--60 mm.
+Overlap mainly Adelie/Gentoo at $\approx$4000--4800 g, 42--47 mm.}\ixh<example>{scatterplot}
+
+\fig{\texttt{autoplot(kmeans\_res)}: 3 stacked panels vs.\ ``\# Clusters'' 2--10. \ixc<R output>{sse\_ratio} as in Part III. \ixc<R output>{sse\_total}
+flat at 129{,}956{,}930 for every $k$. \ixc<R output>{sse\_within\_total} $\approx$3.5e7 ($k=2$), 1.65e7, 9.5e6, 7e6, 5e6, 4.3e6, 3e6, 2.6e6, 3e6 ($k=10$) =
+ratio $\times$ TSS.}
+{\color{figgray}\itshape [note: the .html's 1.30e8 $\approx$ an analysis-set TSS (key, fold 1: 132.4M); the key's run (tidyclust 0.3.2) scores the assessment
+set: fold 1 \texttt{sse\_total} 30.27M $\approx$ its TSS 29.47M; $\approx$32.6M per row.]}
+
+Enlarged scree plot: \texttt{collect\_metrics()}\ixch<in R>{collect\_metrics()} $\to$ \texttt{filter(.metric == "sse\_ratio")} $\to$
+\texttt{ggplot(aes(num\_clusters, mean))} + points + line, \texttt{theme\_minimal()}, y = ``mean WSS/TSS ratio, over 5 folds'', x = ``Number of
+clusters'', \texttt{scale\_x\_continuous(breaks = 1:10)}.
+Key's run (lab code, so the default grid: no $k=6$; 5-fold means, SE 0.002--0.02):\ixh<example>{scree plot}\ixh<example>{elbow method}
+\begin{routput}
+k          1     2     3     4     5     7     8     9    10
+WSS/TSS 1.000 0.288 0.137 0.080 0.063 0.038 0.025 0.022 0.019
+drop        - 0.712 0.151 0.057 0.017 0.025 0.013 0.003 0.003
+grid = tibble(num_clusters = 1:10), k = 1..10:
+  1 .286 .138 .075 .058 .046 .032 .033 .026 .022
+\end{routput}
+$K=3$ vs.\ species, key (lab recipe vs.\ \ixc<dealing with>{step\_normalize()} added):\ixh<example>{standardization}
+\begin{routput}
+           unscaled         normalized
+cluster  Adel Chin Gent   Adel Chin Gent
+   1       70   36    0     99    4    1
+   2       39   15   35     10   47   31
+   3        0    0   54      0    0   57
+\end{routput}
+
+\subsection{Support vector machines}
+Outcome \texttt{sex}; training 126 female / 123 male (balanced). Males heavier (4554 vs.\ 3863 g), longer bills (45.9 vs.\ 42.2 mm), but heavy overlap.
+\fig{same axes coloured by sex (female red, male teal): within each species males heavier/longer. Adelie females bottom-left, Adelie males
+$\approx$3500--4700 g, 37--44 mm; Chinstrap both upper-left; Gentoo females $\approx$4400--5200 g, 42--50 mm, Gentoo males $\approx$5000--6300 g, 45--60 mm.}
+Lab: ``This doesn't look like a case where a linear kernel (straight line) would separate the classes very well.''\ixh<example>{linear kernel}
+
+\textbf{Linear kernel}, key's CV (default 10-point grid; the .html autoplot looks the same, with accuracy peaking 0.627 at cost $\approx$0.004):
+\begin{routput}
+cost     .0011 .0044 .0135 .049 .143 .407 1.20 3.29 9.20 31.4
+accuracy .422  .603  .606  .599 .586 .582 .578 .578 .578 .578
+roc_auc  .737  .737  .737  .737 .742 .744 .745 .745 .745 .745
+\end{routput}
+\ixh<R output>{accuracy}\ixh<R output>{AUC}\ixch<R output>{cost}%
+Intended \texttt{grid = grid\_regular(cost(), levels = 5)}: AUC .737, .737, .744, .744, .745. Chosen cost 9.2: training error 0.418.
+\fig{linear ``SVM classification plot'': standardized mass ($x$, $-1.2$ to 1.4) and bill length ($y$, $-1.7$ to 2.1); parallel straight contours; the
+boundary runs steeply from $x\approx0$ (top) to $x\approx0.4$ (bottom); colour bar only $\pm1.2$, so most points lie inside the margin ($|\hat f|\le1$);
+every plotted point is filled (a \ix<example>{support vector}), both classes on both sides.}
+
+\textbf{Radial kernel}, key's CV:\ixh<example>{radial kernel}
+\begin{routput}
+cost     .0012 .0048 .0147 .057 .154 .440 1.10 2.93 9.34 31.0
+accuracy .422  .422  .422  .783 .876 .864 .863 .851 .832 .832
+roc_auc  .911  .909  .919  .921 .930 .921 .928 .917 .904 .889
+\end{routput}
+Best cost 0.154: CV AUC 0.930 (SE 0.009), accuracy 0.876, 177 support vectors (linear 180), training error 0.129. .html autoplot: accuracy 0.42 for the
+4 smallest costs, peak 0.88 at $\approx$0.5; AUC peak 0.929 at $\approx$1.4, 0.8975 at $\approx$24.
+\fig{radial plot: $x$ $-1.8$ to 2.6, $y$ $-2$ to 2.8, colour bar $-2$ to $+2.3$. Red (female) islands at $x\approx-1$ to $-0.5$, $y\approx0.3$ (running down
+to $(-1,-1.5)$) and around $(0.6, 0.3)$; blue blobs at $(-0.3, 1.4)$ and $(0,-1)$, broad blue for $x>1$. The 0-contour curves round the blobs, so
+predicted sex alternates through the species clusters.}\ixh<example>{decision boundary}
+
+\textbf{Test set} (radial):
+\begin{rcode}
+augment(svm_final_radial_fit, penguin_test) %>% (*@\ixch<in R>{augment()}@*)
+  select(sex, starts_with(".pred")) %>%  (*@\ixch<in R>{starts\_with()}@*)
+  roc_curve(sex, .pred_female) %>% (*@\ixch<in R>{roc\_curve()}\ixch<in R>{.pred\_female}@*)
+  autoplot()          # same pipe with roc_auc(sex, .pred_female)
+augment(...) %>% select(...) %>%
+  conf_mat(sex, .pred_class) %>% (*@\ixch<in R>{conf\_mat()}@*)
+  autoplot(type = "heatmap")
+\end{rcode}
+Columns \texttt{.pred\_class}, \texttt{.pred\_female}, \texttt{.pred\_male}.
+Probabilities: kernlab's Platt-type scaling\ixh<definition>{Platt scaling}{} (\texttt{prob.model = TRUE}, set by parsnip for classification).
+\fig{test \ix<example>{ROC curve}, steps: sensitivity $\approx$0.51 at 1 $-$ spec $=0$, 0.74 at 0.05, 0.82 at 0.13, 0.85 at 0.18--0.33, 0.97 at 0.38, 1.0 at 0.60.}
+.html matrix (32/8/7/37): precision (female) $32/40=0.80$\ixh<example>{precision}, NPV $37/44=0.841$. Key's run: 33 / 8 / 6 / 37 $\Rightarrow$
+\ix<example>{sensitivity} (female) $33/39=0.846$, \ix<example>{specificity} $37/45=0.822$, accuracy 0.833 (linear 0.583: the radial kernel roughly halves the
+error rate). Key's other fixes besides \texttt{species}: tune \texttt{rbf\_sigma} with cost; add bill depth and flipper length.

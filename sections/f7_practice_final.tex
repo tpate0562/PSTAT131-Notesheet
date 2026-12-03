@@ -1,0 +1,452 @@
+% f7_practice_final.tex -- DISTILLED (Part III): the PSTAT 131 practice final, all 30 questions in full with worked answers.
+% No official key exists: answers worked from final/notes (slides 4-6, labs 4-7, HW4-5) and final/solutions; code claims
+% (Q19, Q20) checked in R (tune 2.1.0, rsample 1.3.2) in work/tmp/f7_pf/. Question text checked against work/tmp/notes_trees/pf/p01-p07.png.
+\section{Practice final: all 30 questions, full worked answers}
+\ixh<main section>{practice final}\ixh<exam question>{cross-validation}\ixh<exam question>{regularization}\ixh<exam question>{decision tree}\ixh<exam question>{random forest}\ixh<exam question>{boosting}\ixh<exam question>{class imbalance}
+
+{\small\textbf{Unofficial key} (no answer key was released): worked out from the course slides, labs and HW keys; code answers checked in R.
+At a glance: 1b 2b 3c 4b 5b 6b 7b 8b 9a 10c 11c 16b 17c 18a 22b 23a 24c 25b 26b 27a 28a 29b 30b; short answers 12--15, 19--21 below. \src{PF}\par}
+
+%% ---------------------------------------------------------------- Q1
+\begin{qbox}{PF Q1}
+\ixh<exam question>{stratified cross-validation}\ixh<exam question>{class imbalance}\ixh<exam question>{k-fold cross-validation}
+1.~A dataset contains 1,000 observations, of which only 40 belong to the positive class. A student uses 10-fold \ix<exam question>{cross-validation} without stratification. Why might stratified cross-validation be especially useful?
+(a) It will guarantee that every fold contains exactly 100 observations \quad (b) It will help prevent some assessment folds from containing very few or no positive observations \quad (c) It ensures that every observation appears in the training data exactly 10 times \quad (d) It makes the positive and negative classes equally common in every fold
+\ans (b).\par
+\textbf{Why right:} 40 positives / 10 folds $\approx$ 4 per assessment fold on average. Unstratified, chance decides: in simulation folds held 1--8 positives (95\% range), some fold had $\le1$ in 59\% of runs and 0 in 13\%; fold sensitivity/ROC AUC is then wildly noisy or undefined. \ix<definition>{stratified cross-validation} builds each fold with the full data's 4\%:96\% split ($\approx$4 positives each). \src{S4.24--25}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: \ixc<mention>{vfold\_cv()} makes equal-size folds (100 each) with or without strata; stratification is about class mix, not size.
+\item (c) wrong: each observation is in the analysis (training) set $k-1=9$ times, and that holds without stratification too.
+\item (d) wrong: strata \emph{preserve} the 4\% rate; making classes equal is \ix<comparison>{up-sampling}/\ix<comparison>{down-sampling} (Q16).
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q2
+\begin{qbox}{PF Q2}
+\ixh<exam question>{k-fold cross-validation}\ixh<mention>{assessment set}\ixh<mention>{analysis set}
+2.~A student performs 5-fold \ix<exam question>{cross-validation}. Observation 317 is assigned to Fold 4. Which statement correctly describes how Observation 317 is used during cross-validation?
+(a) It is used for training exactly once and assessment four times \quad (b) It is used for training four times and assessment once \quad (c) It is used only for assessment and never for training \quad (d) It is used for both training and assessment in each of the five model fits
+\ans (b).\par
+\textbf{Why right:} \ix<definition>{k-fold cross-validation} fits $k=5$ models; fit $i$ holds out fold $i$ as the assessment set and trains on the other 4 folds. Obs 317 is assessed in fit 4 only and is in the analysis set of fits 1, 2, 3, 5. \src{S4.14--15}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: reversed (1 assessment, $k-1=4$ training).
+\item (c) wrong: that describes a validation/test hold-out, not CV; in CV every row also trains.
+\item (d) wrong: training and assessing on the same row in one fit is \ix<pitfall>{data leakage} and would make the estimate optimistic.
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q3
+\begin{qbox}{PF Q3}
+\ixh<exam question>{ridge regression}\ixh<exam question>{penalty}\ixh<exam question>{shrinkage}
+3.~Suppose a \ix<exam question>{ridge regression} model is fit repeatedly using increasingly large values of the penalty parameter $\lambda$. What generally happens as $\lambda$ increases?
+(a) The model becomes more flexible and coefficients become larger \quad (b) The model becomes less regularized \quad (c) Predictor coefficients are shrunk more strongly toward zero \quad (d) More predictors will be assigned coefficients exactly equal to zero
+\ans (c).\par
+\textbf{Why right:} ridge minimizes RSS $+\lambda\sum_{j}\beta_j^2$; a bigger $\lambda$ makes large coefficients costlier, so all slopes are pulled toward 0 (\ix<definition>{shrinkage}). $\lambda=0$: OLS; $\lambda\to\infty$: intercept only. \src{S5.13--15}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: the opposite: \ix<interpretation>{flexibility} falls (bias $\uparrow$, variance $\downarrow$) and coefficients get smaller.
+\item (b) wrong: $\lambda$ \emph{is} the amount of \ix<definition>{regularization}; larger $\lambda$ = more regularized.
+\item (d) wrong: that is the \ix<comparison>{lasso}. Ridge coefficients approach 0 but are never exactly 0 for finite $\lambda$ (\ix<interpretation>{coefficient path}s, \src{S5.14}).
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q4
+\begin{qbox}{PF Q4}
+\ixh<exam question>{ridge regression}\ixh<exam question>{lasso}\ixh<exam question>{variable selection}
+4.~Which statement correctly distinguishes ridge and \ix<exam question>{lasso} regression?
+(a) Ridge can set coefficients exactly to zero, while lasso generally shrinks them toward zero without setting them exactly to zero \quad (b) Lasso can set coefficients exactly to zero, while ridge generally shrinks them toward zero without setting them exactly to zero \quad (c) Ridge performs regularization, but lasso does not \quad (d) Lasso can only be used when there is one predictor
+\ans (b).\par
+\textbf{Why right:} the \ix<comparison>{L1 penalty} $\lambda\sum|\beta_j|$ has a diamond constraint region with corners on the axes, so the solution often lands on a corner: exact zeros, \ix<definition>{variable selection}, \ix<definition>{sparse model}. The \ix<comparison>{L2 penalty} $\lambda\sum\beta_j^2$ is a circle with no corners: shrinks only. \src{S5.22, S5.26, S5.28}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: the roles are swapped.
+\item (c) wrong: both are penalized least squares (regularization); only the penalty differs.
+\item (d) wrong: lasso is built for many predictors (it selects among them); Credit data has $p=10$ \src{S5.23}.
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q5
+\begin{qbox}{PF Q5}
+\ixh<exam question>{decision tree}\ixh<exam question>{flexibility}\ixh<exam question>{terminal node}
+5.~A student increases \ixc<exam question>{min\_n}, the minimum number of observations required to continue splitting a node. What would you generally expect?
+(a) The resulting tree will become more flexible \quad (b) The resulting tree will become less flexible \quad (c) The tree will necessarily contain more terminal nodes \quad (d) \texttt{min\_n} affects only computation time and not the fitted tree
+\ans (b).\par
+\textbf{Why right:} \ixc<definition>{min\_n} is a stopping rule for \ix<definition>{recursive binary splitting} (rpart \texttt{minsplit}): a node with fewer than \texttt{min\_n} cases is not split. Larger \texttt{min\_n} $\Rightarrow$ splitting stops earlier $\Rightarrow$ fewer, larger leaves $\Rightarrow$ less flexible (bias $\uparrow$, variance $\downarrow$). \src{S6.9, S6.12; Lab 7}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: opposite direction (that is \emph{decreasing} \texttt{min\_n}, Q24).
+\item (c) wrong: fewer (or the same) \ix<interpretation>{terminal node}s, never necessarily more.
+\item (d) wrong: it changes which splits are allowed, so it changes the fitted tree.
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q6
+\begin{qbox}{PF Q6}
+\ixh<exam question>{random forest}\ixh<exam question>{bootstrap}\ixh<exam question>{bagging}
+6.~What is the key additional source of randomness used by a \ix<exam question>{random forest} beyond fitting trees to \ix<exam question>{bootstrap} samples?
+(a) Each tree uses a randomly selected outcome variable \quad (b) At each split, only a randomly selected subset of predictors is considered \quad (c) Each tree uses a different classification threshold \quad (d) Some outcome values are randomly changed before each tree is fit
+\ans (b).\par
+\textbf{Why right:} \ix<comparison>{bagging} = bootstrap samples only. A random forest also draws a fresh random set of $m<p$ predictors (\ixc<definition>{mtry}, typically $m\approx\sqrt p$) as split candidates \emph{at every split}. Strong predictors cannot dominate every tree, so the trees are decorrelated. \src{S6.28}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: the outcome is fixed; every tree predicts the same $Y$.
+\item (c) wrong: trees vote with class predictions; no per-tree \ix<mention>{threshold} is randomized.
+\item (d) wrong: outcomes are never altered; the randomness is in rows (bootstrap) and predictors (\texttt{mtry}).
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q7
+\begin{qbox}{PF Q7}
+\ixh<exam question>{random forest}\ixh<exam question>{overfitting}
+7.~Suppose you increase the number of trees in a \ix<exam question>{random forest} from 100 to 2,000. Which statement is most accurate?
+(a) The forest will severely overfit because it contains too many trees \quad (b) Increasing the number of trees will generally stabilize the forest's predictions, although computational cost increases \quad (c) Each individual tree will become shallower, with fewer terminal nodes \quad (d) The forest will underfit and bias will increase substantially
+\ans (b).\par
+\textbf{Why right:} the forest averages $B$ trees: $\mathrm{Var}=\rho\sigma^2+\frac{1-\rho}{B}\sigma^2$. More trees shrink only the second term, so predictions settle (error curves flatten after $\sim$100 trees); each extra tree is extra computation. \ixc<definition>{trees} ($B$) is ``not critical''. \src{S6.21, S6.27--30}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: bagging/RF do not \ix<pitfall>{overfitting} as $B$ grows (boosting can, Q9).
+\item (c) wrong: $B$ does not touch each tree's size; that is \texttt{min\_n}, depth, pruning.
+\item (d) wrong: averaging more trees of the same kind leaves bias unchanged.
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q8
+\begin{qbox}{PF Q8}
+\ixh<exam question>{gradient boosting}\ixh<exam question>{random forest}
+8.~Which statement best distinguishes \ix<exam question>{gradient boosting} from random forests?
+(a) Random-forest trees are built sequentially; boosted trees are independent \quad (b) Boosted trees are built sequentially; random-forest trees are independent \quad (c) Gradient boosting does not use decision trees \quad (d) Random forests can perform classification but boosted trees cannot \quad (e) Boosted trees can perform classification but random forests cannot
+\ans (b).\par
+\textbf{Why right:} RF grows deep trees independently (in parallel) on bootstrap samples and averages. \ix<comparison>{boosting} grows small trees one after another, each fit to the residuals of the current ensemble (Alg.\ 8.2, Q27). \src{S6.31--32}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: reversed.
+\item (c) wrong: gradient boosted \emph{trees} (\ixc<mention>{boost\_tree()}, xgboost) are sums of decision trees.
+\item (d), (e) wrong: both do regression and classification (\texttt{set\_mode()}); Lab 7 fits both to \texttt{wage} and \texttt{penguins} \src{S6.36}.
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q9
+\begin{qbox}{PF Q9}
+\ixh<exam question>{gradient boosting}\ixh<exam question>{learning rate}
+9.~Why are relatively shallow trees useful as the individual learners in \ix<exam question>{gradient boosting}?
+(a) Each individual tree makes a relatively limited contribution, while the sequence of trees builds a more complex model \quad (b) Shallow trees always achieve zero testing error \quad (c) It is mathematically not possible for gradient boosting to combine deep trees \quad (d) More shallow trees do not require tuning hyperparameters
+\ans (a).\par
+\textbf{Why right:} boosting \emph{learns slowly}: each tree has only $d$ splits (often $d=1$, a stump), is shrunk by the \ix<definition>{learning rate} $\lambda$, and fixes a little of what earlier trees missed; the sum of many small steps is flexible but overfits slowly. Depth-1/2 boosting beat RF on the gene data \src{S6.32--34}.
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (b) wrong: no model has zero test error (\ix<mention>{irreducible error}).
+\item (c) wrong: deep trees can be added; they just overfit faster.
+\item (d) wrong: boosting must still tune $B$ (\texttt{trees}, can overfit), $\lambda$ (\ixc<mention>{learn\_rate}) and $d$ (\texttt{tree\_depth}) by CV \src{S6.33}.
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q10
+\begin{qbox}{PF Q10}
+\ixh<exam question>{lasso}\ixh<exam question>{hyperparameter tuning}\ixh<exam question>{root mean squared error (RMSE)}
+10.~A \ix<exam question>{lasso} model produces:\par
+{\small\begin{tabular}{@{}lccccc@{}}\toprule
+Penalty & 0.0001 & 0.001 & 0.01 & 0.10 & 1.00\\
+Mean CV RMSE & 12.42 & 11.91 & 10.83 & 10.87 & 15.36\\\bottomrule\end{tabular}}\par
+Which conclusion is most reasonable?
+(a) Larger penalties always improve performance \quad (b) The smallest penalty is clearly optimal \quad (c) Moderate regularization appears beneficial, while very strong regularization hurts performance \quad (d) Very strong regularization appears beneficial, while moderate regularization hurts performance \quad (e) The penalty should be 1.00 because larger penalties produce simpler models
+\ans (c).\par
+\textbf{Why right:} lower \ix<interpretation>{RMSE} is better. The curve is U-shaped: 12.42 (near-OLS, high variance) $\to$ minimum 10.83--10.87 at $\lambda=0.01$--$0.10$ $\to$ 15.36 at $\lambda=1$ (too much shrinkage, high bias). \src{S5.16, S5.24}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: RMSE rises from 0.10 to 1.00.
+\item (b) wrong: 0.0001 is worse (12.42) than 0.01 (10.83).
+\item (d) wrong: backwards; the strongest penalty is the worst.
+\item (e) wrong: simpler is not better when CV error is 40\% higher; trade simplicity only within about one SE (\ix<choosing>{one-standard-error rule}).
+\end{itemize}
+{\color{figgray}\itshape [note: no SEs given; 0.10 is only 0.04 worse than 0.01, so \texttt{select\_by\_one\_std\_err(desc(penalty))} would likely pick 0.10, the simpler model.]}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q11
+\begin{qbox}{PF Q11}
+\ixh<exam question>{accuracy}\ixh<exam question>{AUC}\ixh<exam question>{class imbalance}
+11.~Three models produce:\par
+{\small\begin{tabular}{@{}lcc@{}}\toprule
+Model & Mean CV Accuracy & Mean CV ROC AUC\\\midrule
+A & 0.95 & 0.61\\ B & 0.91 & 0.84\\ C & 0.89 & 0.80\\\bottomrule\end{tabular}}\par
+The outcome is highly imbalanced: approximately 95\% of observations belong to the negative class. A student selects Model A because it has the highest \ix<exam question>{accuracy}. Which is the best assessment of this decision?
+(a) Model A is best because accuracy should always be maximized \quad (b) Model C is best because it has the smallest difference between accuracy and ROC AUC \quad (c) Model B is best because its ROC AUC is the highest, and the outcome is imbalanced \quad (d) All models are overfitting
+\ans (c).\par
+\textbf{Why right:} the \ix<example>{no-information rate} is 0.95: ``always negative'' scores 0.95 accuracy with sensitivity 0. A's 0.95 is no better than that, and its \ix<interpretation>{AUC} 0.61 is barely above random ranking (0.5). AUC is threshold-free and measures ranking of positives over negatives; B's 0.84 is best. \src{S4.26; Lab 5; Lab 8}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: with imbalance \ix<pitfall>{accuracy} rewards predicting the majority class.
+\item (b) wrong: accuracy and AUC are different scales; their gap means nothing.
+\item (d) wrong: these are CV (held-out) metrics; no training metrics are given, so overfitting cannot be judged.
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q12
+\begin{qbox}{PF Q12}
+\ixh<exam question>{elastic net}\ixh<exam question>{ridge regression}\ixh<exam question>{lasso}\ixh<exam question>{grid search}
+12.~A student proposes tuning a ridge model over 20 penalty values, tuning a lasso model over the same 20 penalty values, and tuning an \ix<exam question>{elastic net} model, again over the same penalty values. Will any of these model fits be redundant? Why?
+\ans \textbf{Yes}: the ridge and lasso fits duplicate part of the elastic net grid.\par
+\textbf{Model answer.} The elastic net $\text{RSS}+\lambda[(1-\alpha)\|\beta\|_2^2/2+\alpha\|\beta\|_1]$ contains both as special cases: \ixc<definition>{mixture} $\alpha=0$ \emph{is} \ix<comparison>{ridge regression}, $\alpha=1$ \emph{is} the \ix<comparison>{lasso}. A \texttt{mixture} grid over $[0,1]$ (\texttt{grid\_regular(penalty(), mixture())} includes both endpoints) already fits ridge and lasso at all 20 penalties. So the separate 20 + 20 candidates (each $\times$ every fold) are repeated work. Tune only \texttt{linear\_reg(penalty = tune(), mixture = tune())} with \ixc<in R>{glmnet}; read ridge and lasso off the \texttt{mixture = 0} and \texttt{mixture = 1} rows. \src{S5.29, S5.31--32; HW4 Q3}\par
+{\color{figgray}\itshape [note: depends on the elastic net's mixture values. If they exclude 0 and 1 (e.g.\ only 0.25, 0.5, 0.75), nothing repeats. If \texttt{mixture} is left unset, glmnet's default $\alpha=1$ makes the ``elastic net'' an exact copy of the lasso.]}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q13
+\begin{qbox}{PF Q13}
+\ixh<exam question>{k-fold cross-validation}\ixh<exam question>{AUC}\ixh<exam question>{standard error}\ixh<exam question>{model comparison}
+13.~Using $k$-fold \ix<exam question>{cross-validation}, three classifiers produce:\par
+{\small\begin{tabular}{@{}lcc@{}}\toprule
+Model & Mean CV ROC AUC & SD of CV ROC AUC\\\midrule
+A & 0.841 & 0.061\\ B & 0.837 & 0.018\\ C & 0.779 & 0.022\\\bottomrule\end{tabular}}\par
+A student says, ``Model A is clearly the best because it has the highest mean ROC AUC.'' Explain why that conclusion is too strong.
+\ans A and B are statistically tied; B is more stable.\par
+\textbf{Model answer.} (i) The gap A $-$ B $=0.004$ is tiny next to the fold-to-fold spread. The \ix<formula>{standard error} of a CV mean is SD$/\sqrt k$: A's is $0.061/\sqrt5=0.027$ ($k=5$) or $0.019$ ($k=10$), so 0.004 is about 0.2 SE, well within noise; another fold split could reverse the order. (ii) A's SD (0.061) is over 3$\times$ B's (0.018): A's \ix<interpretation>{AUC} swings much more across folds, so B's performance is more consistent and more trustworthy on new data. (iii) The \ix<choosing>{one-standard-error rule} (\ixc<choosing>{select\_by\_one\_std\_err()}) would accept B (or whichever is simpler). C really is worse: $0.062$ below A, $>2$ SE. Conclusion: B is at least as good a choice as A. \src{S4.15, S4.21; Lab 4; HW4 Q5}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q14
+\begin{qbox}{PF Q14}
+\ixh<exam question>{testing data}\ixh<exam question>{model selection}\ixh<exam question>{cross-validation}
+14.~Consider the statement: ``Why bother with \ix<exam question>{cross-validation}? We already set aside 20\% of the data as a test set. We can try all of our models on the test set and choose whichever performs best.'' Explain what, if anything, is wrong with this approach.
+\ans It uses the test set for selection, so its error estimate is no longer honest.\par
+\textbf{Model answer.} \ix<definition>{model selection} and \ix<definition>{model assessment} are separate goals \src{S4.5}. If every model is scored on the test set and the best is kept, the test set has become a validation set: the winner was chosen partly because it happened to fit \emph{this} sample's noise, so its test score is optimistically biased (selection on the test set is \ix<pitfall>{data leakage}, \src{Lab 4}), and no untouched data remain for a final unbiased estimate. One 20\% hold-out is also a single split, so it is a noisy estimate with no SE (\ix<comparison>{validation set approach} drawbacks, \src{S4.11}). Do instead: tune and compare models by $k$-fold CV on the \emph{training} data only (averaged over $k$ assessment folds, with \texttt{std\_err}); refit the chosen one on all training data; evaluate it \emph{once} on the test set (\ixc<in R>{last\_fit()}). \src{S4.4--6, S4.13}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q15
+\begin{qbox}{PF Q15}
+\ixh<exam question>{gradient boosting}\ixh<exam question>{grid search}\ixh<exam question>{hyperparameter tuning}
+15.~With 5-fold cross-validation, a student tunes a gradient boosted tree using: 4 values of \ixc<exam question>{tree\_depth}; 5 values of \ixc<exam question>{learn\_rate}; 3 values of \ixc<exam question>{min\_n}. How many different hyperparameter combinations are being evaluated? How many boosted-tree models are being fit across the entire tuning procedure? Explain how you determined each number.
+\ans \textbf{60 combinations; 300 boosted-tree models} (301 with the final refit).\par
+\textbf{Work.} A full (regular) grid crosses every value of every tuned parameter: $4\times5\times3=60$ combinations (\ix<formula>{grid search}, as \ixc<in R>{grid\_regular()} builds). Each combination is fit once per fold, on that fold's analysis set (4/5 of the training data), and scored on the held-out fold: $60\times5=300$ fits. After \texttt{select\_best()} + \texttt{finalize\_workflow()}, one more fit on the full training set gives 301 (count it only if asked). Each ``model'' is itself an ensemble of \texttt{trees} trees. \src{S6.33; Lab 7; HW4 Q3}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q16
+\begin{qbox}{PF Q16}
+\ixh<exam question>{up-sampling}\ixh<exam question>{class imbalance}
+16.~A training dataset contains 950 negative observations and 50 positive observations. The student uses \ix<exam question>{up-sampling} before fitting a classifier. Which statement best describes up-sampling?
+(a) Randomly removing observations from the majority class \quad (b) Randomly duplicating/sampling observations from the minority class \quad (c) Moving minority-class observations from the testing set into the training set \quad (d) Changing the classification threshold until both classes have equal predicted frequencies
+\ans (b).\par
+\textbf{Why right:} \ix<definition>{up-sampling} samples minority rows with replacement: \texttt{step\_upsample(y, over\_ratio = 1)}\ixch<in R>{step\_upsample()}\ixch<in R>{over\_ratio} turns 50 positives into 950 (1,900 rows); \texttt{over\_ratio = 0.5} gives 475. Training data only (\texttt{skip = TRUE}). \src{S4.26--28; Lab 5}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: that is \ix<comparison>{down-sampling} (\texttt{step\_downsample()}).
+\item (c) wrong: moving test rows into training is leakage; the test set is never touched.
+\item (d) wrong: changing the \ix<comparison>{threshold} is a different fix, applied after fitting; it resamples nothing.
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q17
+\begin{qbox}{PF Q17}
+\ixh<exam question>{random forest}\ixch<exam question>{mtry}
+17.~What does the \ixc<exam question>{mtry} hyperparameter control in a random forest?
+(a) The number of trees in the forest \quad (b) The number of observations randomly included in each CV fold \quad (c) The number of predictors randomly considered as candidates at each split \quad (d) The maximum number of terminal nodes across the entire forest
+\ans (c).\par
+\textbf{Why right:} \ixc<definition>{mtry} $=m$, the size of the random predictor subset drawn at each split; $m=p$ is bagging, typical $m\approx\sqrt p$. \texttt{rand\_forest(mtry, trees, min\_n)}\ixch<in R>{rand\_forest()}. \src{S6.28; Lab 7; HW5 Ex7}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: that is \texttt{trees} ($B$).
+\item (b) wrong: fold size is set by \texttt{vfold\_cv(v =)}, not by the model.
+\item (d) wrong: no such forest-wide parameter; leaf counts per tree come from \texttt{min\_n}/depth.
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q18
+\begin{qbox}{PF Q18}
+\ixh<exam question>{testing data}\ixh<exam question>{model assessment}
+18.~Since cross-validation can identify a final model and its hyperparameters, what is the purpose of the test set?
+(a) To provide a final evaluation using observations that were not involved in selecting the model or its hyperparameters \quad (b) To provide additional observations for selecting the hyperparameters \quad (c) To determine which CV folds should be discarded \quad (d) To repeatedly compare alternative models until one performs especially well
+\ans (a).\par
+\textbf{Why right:} CV does \ix<comparison>{model selection} on training data; the \ix<definition>{testing data} give one unbiased \ix<definition>{model assessment} of the chosen model, used once. \src{S4.5--6; Lab 4}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (b) wrong: tuning on test rows makes them part of selection (leakage, Q14).
+\item (c) wrong: no folds are discarded; all $k$ assessment results are averaged.
+\item (d) wrong: repeated comparison on the test set overfits it (optimistic score).
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q19
+\begin{qbox}{PF Q19}
+\ixh<exam question>{hyperparameter tuning}\ixh<exam question>{decision tree}
+19.~Code:
+\begin{rcode}
+tree_spec <-
+  decision_tree(                                   (*@\ixch<exam question>{decision\_tree()}@*)
+    cost_complexity = 0.01,                        (*@\ixch<exam question>{cost\_complexity}@*)
+    tree_depth = 8,                                (*@\ixch<exam question>{tree\_depth}@*)
+    min_n = 10                                     (*@\ixch<exam question>{min\_n}@*)
+  ) %>%
+  set_engine("rpart") %>%                          (*@\ixch<exam question>{set\_engine()}\ixch<exam question>{rpart}@*)
+  set_mode("classification")                       (*@\ixch<exam question>{set\_mode()}@*)
+
+tree_results <- tune_grid(                         (*@\ixch<exam question>{tune\_grid()}@*)
+  tree_spec,
+  resamples = folds
+)
+\end{rcode}
+A student runs the above code and expects \texttt{tune\_grid()} to determine the best values of \texttt{cost\_complexity}, \texttt{tree\_depth}, and \texttt{min\_n}. Will that happen? Why or why not?
+\ans \textbf{No.} Nothing is marked \texttt{tune()}, so there is nothing to tune.\par
+\textbf{Bugs and fixes.}
+\begin{enumerate}[leftmargin=1.4em,itemsep=0pt]
+\item \textbf{Fixed values, no \ixc<pitfall>{tune()}.} \ixc<definition>{tune\_grid()} only searches arguments set to \texttt{tune()}; 0.01, 8 and 10 are constants. With a preprocessor added, R warns ``No tuning parameters have been detected'' and just scores this one tree on each fold (like \ixc<comparison>{fit\_resamples()}). \emph{Fix:} \texttt{cost\_complexity = tune(), tree\_depth = tune(), min\_n = tune()}.
+\item \textbf{No preprocessor.} A bare model spec needs a formula or recipe; as written \texttt{tune\_grid()} stops with \texttt{argument "preprocessor" is missing} (checked in R). \emph{Fix:} put spec + recipe in a \ixc<dealing with>{workflow()}.
+\item \textbf{No \texttt{grid =}.} Not an error (default: 10 space-filling candidates), but give an explicit grid.
+\end{enumerate}
+\begin{rcode}
+tree_spec <- decision_tree(cost_complexity = tune(),
+                tree_depth = tune(), min_n = tune()) %>%  (*@\ixch<in R>{tune()}@*)
+  set_engine("rpart") %>% set_mode("classification")
+tree_wf <- workflow() %>% add_model(tree_spec) %>%
+  add_recipe(tree_recipe)                # or add_formula(y ~ .)
+tree_grid <- grid_regular(cost_complexity(), tree_depth(),
+                          min_n(), levels = 4)   # 4^3 = 64  (*@\ixch<in R>{grid\_regular()}@*)
+tree_results <- tune_grid(tree_wf, resamples = folds,
+                          grid = tree_grid)
+select_best(tree_results, metric = "roc_auc")  (*@\ixch<in R>{select\_best()}@*)
+\end{rcode}
+Then \texttt{finalize\_workflow()} and fit on the full training set. \ixc<definition>{cost\_complexity} $=\alpha$ in RSS $+\alpha|T|$ (pruning), \ixc<definition>{tree\_depth} = max depth, \texttt{min\_n} = min node size to split. \src{S6.11; Lab 4; Lab 6}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q20
+\begin{qbox}{PF Q20}
+\ixh<exam question>{stratified cross-validation}\ixh<exam question>{class imbalance}
+20.~Consider the following code:
+\begin{rcode}
+set.seed(123)                                      (*@\ixch<exam question>{set.seed()}@*)
+folds <- vfold_cv(                                 (*@\ixch<exam question>{vfold\_cv()}@*)
+  train_data,
+  v = 10                                           (*@\ixch<exam question>{v}@*)
+)
+\end{rcode}
+The response, ``default,'' has two levels, ``yes'' and ``no.'' In the training dataset, there are 9,720 ``no''s and 280 ``yes''s. Modify the code so that the folds are constructed appropriately, given the distribution of the response. Then briefly explain what your modification accomplishes.
+\ans Stratify on the outcome:
+\begin{rcode}
+set.seed(123)
+folds <- vfold_cv(
+  train_data,
+  v = 10,
+  strata = default                                 (*@\ixch<dealing with>{strata}@*)
+)
+\end{rcode}
+\textbf{What it does:} only 2.8\% are ``yes''. \ixc<definition>{strata} makes rsample sample within each class, so each assessment fold of $\approx$1,000 gets $\approx$28 ``yes'' and $\approx$972 ``no'', the same 2.8\% rate as the training set. Fold metrics (sensitivity, ROC AUC) are then comparable and less variable. It keeps the imbalance; balancing is a separate recipe step (\texttt{step\_upsample()}, Q16). \src{S4.25; Lab 7; HW4}\par
+{\color{figgray}\itshape [note (checked in R, rsample 1.3.2): the default \texttt{pool = 0.1} pools any class under 10\% of rows, so \texttt{strata = default} \emph{silently does nothing} here: ``yes'' per fold was 23--35, as spread out as with no strata (20--37). Adding \texttt{pool = 0.01} gave exactly 28 per fold, with a ``statistically risky'' warning. The same applies to Q1 (4\%). On the exam, \texttt{strata = default} is the expected answer.]}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q21
+\begin{qbox}{PF Q21}
+\ixh<exam question>{multicollinearity}\ixh<exam question>{ridge regression}\ixh<exam question>{least squares}
+21.~Suppose \texttt{square\_feet} and \texttt{number\_bedrooms} are strongly correlated predictors of house price. Why might \ix<exam question>{ridge regression} be preferable to OLS when predictors are strongly correlated?
+\ans Ridge stabilizes the high-variance OLS coefficients.\par
+\textbf{Model answer.} With \ix<definition>{multicollinearity} the data cannot separate the two effects: many $(\beta_1,\beta_2)$ pairs fit almost equally well, so \ix<pitfall>{least squares} estimates are unbiased but have huge variance. They swing between samples, get large SEs, and can take implausible signs (e.g.\ bedrooms negative given square feet). Predictions on new data suffer. Ridge's \ix<dealing with>{L2 penalty} $\lambda\sum\beta_j^2$ penalizes big offsetting coefficients: it shrinks both and shares the effect between them. A little bias buys a large cut in \ix<dealing with>{variance}, so test MSE is lower. The slides list ridge as ``good for multicollinearity'' \src{S5.31}. Choose $\lambda$ by CV; standardize first (\ixc<in R>{step\_normalize()}). Example: Hitters career totals ($r=0.995$): ridge CV RMSE 325.6 vs.\ 330 for OLS \src{Lab 5}. \src{S5.3, S5.11, S5.15}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q22
+\begin{qbox}{PF Q22}
+\ixh<exam question>{up-sampling}\ixh<exam question>{overfitting}
+22.~Which of the following is a potential disadvantage of \ix<exam question>{up-sampling}?
+(a) It requires throwing away majority-class observations \quad (b) It can increase the risk of overfitting to the minority class \quad (c) It can increase the risk of overfitting to the majority class \quad (d) It requires throwing away minority-class observations
+\ans (b).\par
+\textbf{Why right:} up-sampling repeats the same few minority rows many times (50 rows $\to$ 950 copies in Q16); a flexible model can memorize those exact points (\ix<pitfall>{overfitting}) instead of the minority pattern. SMOTE\ixh<dealing with>{SMOTE} (\texttt{step\_smote()}) synthesizes new points instead. \src{S4.26--27; Lab 5}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: that is the cost of \ix<comparison>{down-sampling}; up-sampling keeps every row.
+\item (c) wrong: majority rows are not duplicated, so there is no extra overfitting to them.
+\item (d) wrong: neither method discards minority rows.
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q23
+\begin{qbox}{PF Q23}
+\ixh<exam question>{ridge regression}\ixh<exam question>{lasso}\ixh<exam question>{multicollinearity}
+23.~Suppose two predictors contain essentially the same information. Compared with lasso, \ix<exam question>{ridge regression} is generally more likely to:
+(a) retain both predictors with shrunken coefficients \quad (b) set both coefficients equal to zero \quad (c) retain only one of the two predictors, setting the other's coefficient equal to zero \quad (d) produce a sparse model
+\ans (a).\par
+\textbf{Why right:} the squared penalty is smallest when the weight is split evenly ($\beta_1=\beta_2$), so ridge keeps both, shrunk by about the same amount. The \ix<comparison>{lasso} tends to keep one (arbitrarily) and zero the other. \src{S5.26, S5.31}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (b) wrong: ridge never gives exact zeros for finite $\lambda$.
+\item (c) wrong: that is the lasso's behaviour (elastic net keeps or drops the pair together).
+\item (d) wrong: sparsity (exact zeros) is a lasso property; ridge keeps all $p$ predictors.
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q24
+\begin{qbox}{PF Q24}
+\ixh<exam question>{decision tree}\ixh<exam question>{flexibility}\ixh<exam question>{cost-complexity pruning}
+24.~Which change would generally make a \ix<exam question>{decision tree} \textbf{more} flexible?
+(a) Increasing \texttt{min\_n} \quad (b) Restricting maximum tree depth \quad (c) Decreasing \texttt{min\_n} \quad (d) Increasing the amount of pruning
+\ans (c).\par
+\textbf{Why right:} smaller \ixc<definition>{min\_n} lets smaller nodes keep splitting: more leaves, closer fit to the training data (bias $\downarrow$, variance $\uparrow$). Mirror of Q5. \src{S6.9--13; Lab 7}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: stops splitting earlier: less flexible.
+\item (b) wrong: a lower \texttt{tree\_depth} cap allows fewer splits: less flexible.
+\item (d) wrong: more \ix<interpretation>{cost-complexity pruning} (larger \texttt{cost\_complexity} $\alpha$) removes leaves: less flexible.
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q25
+\begin{qbox}{PF Q25}
+\ixh<exam question>{random forest}\ixh<exam question>{variance}
+25.~A \ix<exam question>{random forest}'s individual trees have noticeably different predictions for the same observation. Will this necessarily be a problem?
+(a) Yes; trees in a valid forest should make identical predictions \quad (b) No; diversity among trees is part of what allows averaging to reduce variance \quad (c) Yes; it proves that the outcome was incorrectly coded \quad (d) No; because only a randomly selected subset of trees are ultimately used
+\ans (b).\par
+\textbf{Why right:} $\mathrm{Var}(\bar V)=\rho\sigma^2+\frac{1-\rho}{B}\sigma^2$: averaging helps only if the trees are not too correlated. Bootstrap samples + random \texttt{mtry} subsets are designed to make trees disagree (lower $\rho$), which lowers the forest's \ix<dealing with>{variance}. \src{S6.25--28}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: identical trees ($\rho=1$) give $\mathrm{Var}=\sigma^2$: averaging would gain nothing.
+\item (c) wrong: disagreement comes from the built-in randomness, not from coding errors.
+\item (d) wrong: every one of the $B$ trees enters the final average/vote (OOB error uses $\approx B/3$ trees per row, but only to estimate error).
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q26
+\begin{qbox}{PF Q26}
+\ixh<exam question>{terminal node}\ixh<exam question>{hyperparameter}
+26.~Which \ix<exam question>{hyperparameter} would most directly control how small a node can become before further splitting is restricted?
+(a) \texttt{mtry} \quad (b) \texttt{min\_n} \quad (c) \texttt{trees} \quad (d) None of the above
+\ans (b).\par
+\textbf{Why right:} \ixc<definition>{min\_n} = minimum number of data points a node needs to be split further (``Minimal Node Size''), in \texttt{decision\_tree()}, \texttt{rand\_forest()} and \texttt{boost\_tree()}. \src{Lab 7; HW5 Ex7}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: \ixc<comparison>{mtry} = number of candidate predictors per split.
+\item (c) wrong: \ixc<comparison>{trees} = number of trees in the ensemble.
+\item (d) wrong: \texttt{min\_n} does exactly this.
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q27
+\begin{qbox}{PF Q27}
+\ixh<exam question>{boosting}
+27.~Which of the following is the primary reason why the trees in a boosted ensemble are not independent of one another?
+(a) Later trees are fit in the context of the ensemble produced by earlier trees \quad (b) Every tree uses exactly the same number of terminal nodes \quad (c) Every tree has access to the same predictors at each split \quad (d) All trees in a boosted ensemble must have identical predictions
+\ans (a).\par
+\textbf{Why right:} Alg.\ 8.2: tree $b$ is fit to the current residuals $r_i$, then $\hat f\leftarrow\hat f+\lambda\hat f^b$ and $r_i\leftarrow r_i-\lambda\hat f^b(x_i)$. What tree $b$ sees depends on trees $1,\dots,b-1$: \ix<definition>{boosting} is sequential. \src{S6.32}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (b) wrong: equal size ($d+1$ leaves) is a setting; equal-size trees could still be independent.
+\item (c) wrong: bagged trees also see all predictors and are still independent (given the data).
+\item (d) wrong: each tree fits different residuals, so their predictions differ.
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q28
+\begin{qbox}{PF Q28}
+\ixh<exam question>{data leakage}\ixh<exam question>{normalization}
+28.~A student normalizes all predictors using the means and standard deviations from the entire training dataset and \textbf{then} creates CV folds. Why would this be problematic?
+(a) Information from observations that later serve as assessment data has influenced the preprocessing applied to the corresponding analysis data \quad (b) Normalization is mathematically incompatible with CV \quad (c) CV requires all predictors to have their original units \quad (d) Normalization automatically balances the outcome classes
+\ans (a).\par
+\textbf{Why right:} each fold's assessment rows helped compute the means/SDs used on its analysis rows: \ix<pitfall>{data leakage}, so the CV estimate is (slightly) optimistic. Fix: \ixc<dealing with>{step\_normalize()} inside a recipe in a \texttt{workflow()}; \texttt{tune\_grid()}/\texttt{fit\_resamples()} re-\texttt{prep()} it on each analysis set. \src{S4.13; Lab 5}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (b) wrong: normalizing \emph{inside} each fold is standard (and required for KNN, glmnet).
+\item (c) wrong: CV has no units requirement.
+\item (d) wrong: \ix<comparison>{normalization} rescales predictors; class counts change only by up/down-sampling.
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q29
+\begin{qbox}{PF Q29}
+\ixh<exam question>{decision tree}\ixh<exam question>{recursive binary splitting}
+29.~A predictor never appears in a fitted \ix<exam question>{decision tree}. What should you conclude?
+(a) The predictor has zero linear correlation with the outcome \quad (b) The algorithm did not select that predictor for any of the splits in the fitted tree \quad (c) The model recipe was specified incorrectly \quad (d) The predictor must have had missing values
+\ans (b).\par
+\textbf{Why right:} \ix<interpretation>{recursive binary splitting} greedily picks, at each node, the single predictor/cutpoint with the largest drop in RSS/Gini; a predictor that never wins is simply absent. That is all you can conclude: it may still be related to $Y$ (masked by a correlated predictor, or its splits were pruned away). \src{S6.9, S6.13}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: absence $\ne$ zero correlation; a correlated predictor can lose every split to a stronger or redundant one.
+\item (c) wrong: trees always use only some predictors (implicit selection); nothing indicates a recipe bug.
+\item (d) wrong: nothing implies missingness (rpart even handles NAs with surrogate splits).
+\end{itemize}
+\end{qbox}
+
+%% ---------------------------------------------------------------- Q30
+\begin{qbox}{PF Q30}
+\ixh<exam question>{regularization}\ixh<exam question>{bias-variance tradeoff}\ixh<exam question>{testing error}
+30.~As the strength of \ix<exam question>{regularization} becomes extremely large, what would you generally expect?
+(a) Training error becomes zero \quad (b) Testing error increases as bias increases excessively \quad (c) Testing error increases as variance increases excessively \quad (d) Model flexibility continually increases
+\ans (b).\par
+\textbf{Why right:} as $\lambda\to\infty$ every slope $\to0$: the \ix<definition>{null model} (predict $\bar y$). Squared \ix<interpretation>{bias} dominates and test error climbs (ISLR Fig.\ 6.5: min 36 at moderate $\lambda$, $\approx$59 at huge $\lambda$). \src{S5.15--16}
+\begin{itemize}[leftmargin=1em,itemsep=0pt]
+\item (a) wrong: \ix<interpretation>{training error} \emph{rises} toward the intercept-only error; it is smallest at $\lambda=0$.
+\item (c) wrong: variance \emph{falls} toward 0 as $\lambda$ grows (\ix<interpretation>{bias-variance tradeoff}).
+\item (d) wrong: flexibility keeps \emph{decreasing}.
+\end{itemize}
+\end{qbox}

@@ -1,0 +1,79 @@
+%% raw_s6.tex -- RAW (Part IV): Slide Set 6 "Trees and Tree-based Methods" (36 slides), trimmed to what Part III
+%% (f3_trees, f5_rcode, f6_exam, atlas F49-F56) lacks, then compressed.
+%% Sources: final/notes/slides6_trees_ensembles.md; slide images work/render/slides6/pNNN.png.
+%% Tree notation below: "split? L / R" = condition true goes to L (left branch).
+\section{Slide Set 6 --- Decision trees, random forests, gradient boosting}
+{\color{figgray}\itshape [Covered in Part III, omitted: S6.1, 5--12, 14--16, 18--20, 23, 25, 27--28, 30, 32--33, 35.]}
+\ixh<example>{decision tree}\ixh<example>{random forest}\ixh<example>{boosting}
+
+\slide{6}{2--3}{The road so far; Beyond linearity with trees}
+Course map. \textbf{Parametric method}\ixh<mention>{parametric model}: linear regression (least squares); logistic regression,
+LDA/QDA. \emph{Extensions}: subset selection\ixh<mention>{subset selection}, regularization methods\ixh<mention>{regularization},
+generalized additive model\ixh<mention>{generalized additive model (GAM)}. \textbf{Evaluation}: training/test, bias-variance tradeoff,
+cross-validation, bootstrap\ixh<mention>{bootstrap}.
+\fig{axis ``model complexity / flexibility'' from linear model (left: good for \emph{interpretation and inference}\ixh<comparison>{interpretability}\ixh<comparison>{inference})
+to highly nonlinear models (right: \emph{predictive power}); ``a single tree'' points left of centre, ``multiple trees'' right of centre.}
+
+\slide{6}{4}{Regression tree example}
+\fig{\ixch<example>{Hitters}Hitters: Hits (0--238) vs.\ Years (1--24), points coloured by salary (purple/blue low $\to$ green $\to$
+yellow $\to$ orange/red high). Years $<5$: nearly all purple/blue whatever Hits; experienced players with many Hits are
+yellow to red. Two odd points: Years 1, Hits $\approx5$ (yellow); Years 2, Hits 1 (dark red).}
+
+\slide{6}{13}{Unpruned ($\alpha=0$) vs.\ pruned ($\alpha$ selected by CV)}
+\ixh<example>{cost-complexity pruning}\ixh<example>{regression tree}
+{\color{figgray}\itshape [notation: ``split? L / R'' = condition true $\to$ L (left).]}
+Unpruned Hitters tree, 12 leaves\ixh<example>{terminal node}: Years $<4.5$? [RBI $<60.5$? (Putouts $<82$? 5.487 / (Years $<3.5$?
+4.622 / 5.183)) / (Years $<3.5$? 5.394 / 6.189)] / [Hits $<117.5$? (Walks $<43.5$? (Runs $<47.5$? 6.015 / 5.571) / 6.407) /
+(Walks $<52.5$? 6.549 / (RBI $<80.5$? (Years $<6.5$? 6.459 / 7.007) / 7.289))].
+\fig{MSE vs.\ tree size 1--10 ($\pm1$ SE bars). Size 1: training $\approx0.73$, CV $\approx0.74$, test $\approx0.87$; all $\approx0.43$--0.48 at size 2.
+CV\ixh<example>{cross-validation}{} rises from its size-3 minimum to $\approx0.5$ at 7--10. Test\ixh<example>{testing error}: $\approx0.36$ at 3--4,
+0.38--0.39 at 5--8, $\approx0.33$ at 10.}
+
+\slide{6}{17}{Heart data classification tree}
+\ixch<example>{Heart}\ixh<example>{classification tree}
+13 predictors: Age, Sex, ChestPain, RestBP, Chol, Fbs, RestECG, MaxHR, ExAng, Oldpeak, Slope, Ca, Thal.
+Unpruned (18 leaves drawn): Thal:a? [Ca $<0.5$? (MaxHR $<161.5$? (RestBP $<157$? (Chol $<244$? (MaxHR $<156$? (MaxHR $<145.5$?
+No / Yes) / No) / No) / Yes) / No) / (ChestPain:bc? (Chol $<244$? No / No) / (Sex $<0.5$? No / Yes))] / [Ca $<0.5$? (Slope $<1.5$?
+(Age $<52$? Yes / No) / (Thal:b? No / (ChestPain:a? No / Yes))) / (Oldpeak $<1.1$? (RestECG $<1$? Yes / Yes) / Yes)].
+Pruned, 6 leaves: Thal:a? [Ca $<0.5$? (MaxHR $<161.5$? No / No) / (ChestPain:bc? No / Yes)] / [Ca $<0.5$? Yes / Yes].
+\fig{error vs.\ tree size 1--17: all $\approx0.46$ at size 1; training\ixh<example>{training error}{} falls to $\approx0.11$;
+CV 0.22--0.27 from size 2 on (min 0.22 at 6); test 0.23--0.27, 0.29 at 17.}
+
+\slide{6}{21}{Bagging [diagram]}
+\ixh<example>{bagging}
+Original data $Z$ (Obs, $X$, $Y$): (1, 4.3, 2.4), (2, 2.1, 1.1), (3, 5.3, 2.8). Bootstrap\ixh<example>{bootstrap}{} samples
+$Z^{*1}=\{3,1,3\}$, $Z^{*2}=\{2,3,1\}$, \dots, $Z^{*B}=\{2,2,1\}$ $\to$ $\hat f^{*1},\hat f^{*2},\dots,\hat f^{*B}$ $\to$ average (regression) / mode (classification).
+
+\slide{6}{22, 26}{Bagging: original tree vs.\ bootstrap trees (ESL)}
+\ixh<pitfall>{bagging}
+Root splits: original $x.1<0.395$; $b=1$: $x.1<0.555$; 2: $x.2<0.205$; 3: $x.2<0.285$; 4: $x.3<0.985$; 5: $x.4<-1.36$; 6, 7:
+$x.1<0.395$; 8: $x.3<0.985$; 9: $x.1<0.395$; 10, 11: $x.1<0.555$. S6.22 shows the original + $b=1$--5; S6.26 all 11, with the
+$x.1$-rooted trees ($b=1,6,7,9,10,11$) boxed in red. Leaves are 0/1 classes.
+
+\slide{6}{24}{Variable importance plots}
+\ixh<example>{variable importance}
+Heart, bars below MaxHR $\approx31$: RestBP $\approx25$, Age $\approx22$, Chol $\approx22$, Slope $\approx19$, Sex $\approx11$, ExAng $\approx9$,
+RestECG $\approx6$ (Fbs $\approx1$).
+
+\slide{6}{29}{Random forests vs.\ bagging}
+\ixh<example>{random forest}
+\fig{with 1 tree: test error $\approx0.47$ ($m=p$), $\approx0.51$ ($m=p/2$), $>0.55$ ($m=\sqrt p$); all fall below 0.3 within
+$\approx25$ trees; $x$ axis 0--500 trees.}
+
+\slide{6}{31}{[Single tree vs.\ bagging vs.\ boosting]}
+\ixh<example>{boosting}\ixh<comparison>{bagging}
+\fig{5 observations $(X_1,y_1)$--$(X_5,y_5)$. Bagging: trees 1--3 on subsamples $\{1,3,4\}$, $\{2,3,5\}$, $\{1,4,5\}$.
+Boosting: tree 1 on all 5 (red); before tree 2, $X_1,X_3$ turn green (well predicted, down-weighted); before tree 3,
+$X_2,X_5$ green; curved arrows tree $\to$ next tree.}
+
+\slide{6}{34}{Boosting vs.\ random forest}
+\ixh<example>{gradient boosting}\ixh<example>{stump}
+\fig{gene data, 0--5000 trees. Both boosting curves start $\approx0.245$, RF $\approx0.195$. RF drops to $\approx0.15$ by $\approx100$
+trees, settles $\approx0.13$ from $\approx1500$. Depth 2 falls faster early ($\approx0.12$ at 400, low $\approx0.09$ near 900, then
+$\approx0.10$). Depth 1 reaches $\approx0.08$ near 1300 and stays 0.08--0.09. Boosting is below RF from $\approx600$ trees on.}
+
+\slide{6}{36}{What models could you fit now?}
+\textbf{Regression:} linear regression; regularized regressions (ridge\ixh<mention>{ridge regression}, lasso\ixh<mention>{lasso},
+elastic net\ixh<mention>{elastic net}); generalized additive model\ixh<mention>{generalized additive model (GAM)}; boosting;
+random forest. \textbf{Classification:} logistic regression; regularized regressions (ridge, lasso, elastic net); LDA and/or
+QDA; generalized additive model; boosting; random forest.

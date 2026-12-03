@@ -2,7 +2,7 @@
 % recurring question patterns with answer recipes + tiny worked numbers, 60-second facts, HW1-3 answers.
 % (Full question text / official solutions: d6_practice_exam.tex and d7_sai_midterm.tex; full HW: raw_hw.tex.)
 \section{Exam prep: past questions, patterns, quick answers}
-\ixh<mention>{model evaluation}\ixh{model comparison}\ixh{exam patterns}
+\ixh<mention>{model evaluation}\ixh<mention>{model comparison}\ixh{exam patterns}
 
 {\small Format (Canvas): $\le$12 multiple choice + 4 short answer, paper notes only; R code / R output may appear.
 Sai's midterm (Summer 2026, 26 pts) = 7 MC $\times$ 2 pts + 2 free-response (8 + 4 pts). MC rule from the cover sheet:
@@ -68,7 +68,7 @@ train/test error 0.00/0.30 vs.\ $k=15$ 0.18/0.21 $\Rightarrow$ choose $k=15$.
 \begin{topic}{P5. Pick a model from a train/test table \src{PE Q3; HW2 Q9; Lab 2}}
 \ixh<interpretation>{training error}\ixh<choosing>{testing error}
 \textbf{Recipe.} Choose by the \textbf{test} column (highest accuracy/AUC/$R^2$, lowest RMSE/MAE). Then diagnose:
-big train--test gap = \ix<definition>{overfitting}; train $\approx$ test but both poor = \ix{underfitting}.
+big train--test gap = \ix<definition>{overfitting}; train $\approx$ test but both poor = \ix<interpretation>{underfitting}.
 \par\textbf{Example.} RMSE train/test: linear 2.18/1.95, KNN 1.46/2.21 (HW2 abalone) $\Rightarrow$ linear model
 (lower test RMSE); KNN overfits.
 \end{topic}
@@ -96,7 +96,7 @@ Template: ``A one-unit increase in $X$ is associated with a $\beta$ increase in 
 \ixh<interpretation>{linear regression}\ixh<interpretation>{dummy variable}
 \textbf{Recipe.} \ixc<interpretation>{tidy()} columns: \texttt{term}, \texttt{estimate} ($\hat\beta$), \texttt{std.error},
 \texttt{statistic} $=$ estimate/SE (\ix{t-statistic}), \texttt{p.value} ($<0.05$ $\Rightarrow$ significant).
-Dummy coefficient = difference from the \ix{reference level} (the level with no column), others fixed.
+Dummy coefficient = difference from the \ix<interpretation>{reference level} (the level with no column), others fixed.
 Interaction $X_1{:}X_2$ coefficient = how much the $X_1$ slope changes per unit of $X_2$.
 \par\textbf{Example.} \texttt{diameter} 2.20, SE 0.308 $\Rightarrow t=7.14$, $p\approx10^{-12}$. Salary $=40+2\,\text{exp}+5\,
 \text{IT}-3\,\text{HR}$ (Sales = reference): IT with 10 yrs $\Rightarrow 40+20+5=65$; HR earns 8 less than IT at equal
@@ -132,7 +132,7 @@ categorical predictor, lm/glm/LDA & \ixc<when to use>{step\_dummy()} (default $K
 categorical, KNN & \texttt{step\_dummy(..., one\_hot = TRUE)} OK (no intercept)\\
 KNN (distance) & \ixc<when to use>{step\_normalize()} = \ixc{step\_center()} + \ixc{step\_scale()}\\
 effect of $X_1$ depends on $X_2$ & \ixc<when to use>{step\_interact()}, after dummying: \texttt{\textasciitilde{} starts\_with("sex"):fare}\\
-curved relationship & \ixc{step\_poly()}; skewed $X$ \ixc{step\_log()}\\ \bottomrule
+curved relationship & \ixc<when to use>{step\_poly()}; skewed $X$ \ixc{step\_log()}\\ \bottomrule
 \end{tabularx}}
 \par Order: impute $\to$ dummy $\to$ interact $\to$ normalize. Recipe is \emph{trained on the training data}
 (\texttt{recipe(y \textasciitilde{} ., data = train)}).
@@ -185,11 +185,11 @@ class proportions ($\hat\pi_k$), \emph{Group means} = $\hat\mu_k$, \emph{LD1} = 
 \begin{keybox}[High-yield one-liners]
 \begin{itemize}[leftmargin=1em,itemsep=0pt]
 \item Expected test MSE\ixh{mean squared error (MSE)}\ixh<formula>{bias-variance tradeoff}{} $=\mathrm{Var}(\hat f)+\mathrm{Bias}^2+\mathrm{Var}(\epsilon)$; last term = \ix{irreducible error}, always $\ge$ it.
-\item \ix{supervised learning} has a $Y$; \ix{unsupervised learning} does not. \ix{regression} = numeric $Y$, \ix<definition>{classification} = categorical $Y$.
+\item \ix<definition>{supervised learning} has a $Y$; \ix<definition>{unsupervised learning} does not. \ix{regression} = numeric $Y$, \ix<definition>{classification} = categorical $Y$.
 \item Parametric (linear, logistic, LDA, QDA) = assume a form for $f$; \ix<definition>{non-parametric model} (KNN) = no form, needs more data.
 \item \ix<choosing>{KNN}: small $k$ = flexible\ixh<definition>{flexibility}{} = low bias / high variance; $k=1$ training error 0. Always normalize\ixh{normalization}.
 \item \ix{curse of dimensionality}: with many predictors, the ``nearest'' neighbors are far away $\Rightarrow$ KNN degrades.
-\item Lower training error is never by itself a reason to prefer a model; compare on \ix{testing data}.
+\item Lower training error is never by itself a reason to prefer a model; compare on \ix<when to use>{testing data}.
 \item \ix{Bayes classifier}: assign the class with the largest $\Pr(Y=k\mid X=x_0)$; its error = \ix{Bayes error rate} (lowest possible).
 \item $R^2$\ixh<definition>{R-squared}{} = fraction of variance in $Y$ explained; RMSE/MAE\ixh<interpretation>{RMSE}\ixh<interpretation>{MAE}{} in units of $Y$, lower is better.
 \item $K$ levels $\Rightarrow$ $K-1$ dummies\ixh<definition>{dummy variable}\ixh{one-hot encoding}{} with an intercept; $K$ (one-hot) only without an intercept / for KNN.
@@ -217,7 +217,7 @@ class proportions ($\hat\pi_k$), \emph{Group means} = $\hat\mu_k$, \emph{LD1} = 
 \ixh{homework}
 \begin{topic}{HW1 --- ML ideas; EDA on \texttt{mpg} \src{HW1; submission}}
 \ixch{mpg}
-\textbf{Q1} supervised\ixh{supervised learning}{} = labeled $Y$ to learn $f$; unsupervised\ixh{unsupervised learning}{} = no $Y$, find structure (clusters).
+\textbf{Q1} supervised\ixh<definition>{supervised learning}{} = labeled $Y$ to learn $f$; unsupervised\ixh<definition>{unsupervised learning}{} = no $Y$, find structure (clusters).
 \textbf{Q2} \ix{regression}: quantitative $Y$; \ix<definition>{classification}: qualitative $Y$ (class or class probabilities).
 \textbf{Q3} regression: \ix<mention>{RMSE}, $R^2$\ixh<mention>{R-squared}{} (\ix<mention>{MAE}); classification: \ix<mention>{accuracy}, \ix<mention>{sensitivity}/\ix<mention>{recall} (AUC).
 \textbf{Q4} \ix{descriptive model}: visually emphasize a trend; \ix{inferential model}: which features are significant,
@@ -228,12 +228,12 @@ estimate $f$ and both can overfit\ixh<mention>{overfitting}. (Correction to my s
 \textbf{Q6} (a) chance a voter supports the candidate = \textbf{predictive}\ixh{prediction}; (b) effect of personal contact = \textbf{inferential}\ixh{inference}.
 \textbf{EDA:} \ixc{hwy} \ix{histogram} bimodal (peaks $\approx$16 and $\approx$26), slightly right-skewed\ixh{skewness}; \texttt{hwy}--\texttt{cty}
 \ix<example>{scatterplot} strong positive linear ($r=0.96$); \ix{bar plot}: most cars dodge (37), fewest lincoln (3); \ix<example>{boxplot}: \texttt{hwy} falls with \texttt{cyl}
-(medians 29/24/17 for 4/6/8); \ixc{corrplot()} \ix<example>{correlation matrix}: \texttt{displ}--\texttt{cyl} 0.93, mpg vs.\ \texttt{displ}/\texttt{cyl}
+(medians 29/24/17 for 4/6/8); \ixc<example>{corrplot()} \ix<example>{correlation matrix}: \texttt{displ}--\texttt{cyl} 0.93, mpg vs.\ \texttt{displ}/\texttt{cyl}
 $\approx -0.8$, \texttt{year} $\approx 0$.
 \end{topic}
 
 \begin{topic}{HW2 --- abalone, linear regression vs.\ KNN \src{HW2; submission}}
-\ixch{abalone}
+\ixch<example>{abalone}
 \textbf{Q1} \texttt{age = rings + 1.5} (\ixc<in R>{mutate()}); mean 11.4, median 10.5, SD 3.22, range 2.5--30.5: unimodal, right-skewed,
 $\approx$6.7\% boxplot outliers\ixh{outlier}. \textbf{Q2} \ixc<in R>{initial\_split()} \texttt{(prop = 0.85, strata = age)}\ixh<example>{stratified sampling}\ixch{prop}\ixch<in R>{strata}{} $\to$ 3548 / 629.
 \textbf{Q3} recipe: \ixc<in R>{step\_dummy()} $\to$ \ixc<in R>{step\_interact()} (type$\times$shucked, longest$\times$diameter,
@@ -249,7 +249,7 @@ in test-set age explained. \textbf{Q9} LM wins on test; KNN training $R^2$ 0.811
 \begin{topic}{HW3 --- Titanic classifiers (MY OWN answers; not submitted/graded) \src{HW3; raw HW section}}
 \ixch<example>{titanic}
 {\color{warnc}\itshape Self-worked solutions (R, seed 3435); exact numbers depend on the seed/split --- know the reasoning.}
-\textbf{Q1} 70/30, \ixc<in R>{strata} \texttt{= survived}: 623 / 268. \ix{missing data}: \texttt{age} 128 (impute), \texttt{cabin} 481
+\textbf{Q1} 70/30, \ixc<in R>{strata} \texttt{= survived}: 623 / 268. \ix<example>{missing data}: \texttt{age} 128 (impute), \texttt{cabin} 481
 (drop), \texttt{embarked} 2; IDs\ixh<example>{identifier variable}{} (\texttt{passenger\_id}, \texttt{name}, \texttt{ticket}) not predictors.
 Stratify\ixh<when to use>{stratified sampling}{} because the outcome is imbalanced\ixh<dealing with>{class imbalance}{} (38.4\% Yes) --- both sets keep the same proportion.
 \textbf{Q2} sex is a strong predictor (survival 72.9\% female vs.\ 20.3\% male); class too (63.0 / 47.7 / 23.8\% for
@@ -258,11 +258,11 @@ Stratify\ixh<when to use>{stratified sampling}{} because the outcome is imbalanc
 with the family counts; all $|r|<0.45$\ixh<example>{Pearson correlation}, no \ix<example>{collinearity} problem (needs \texttt{use = "pairwise.complete.obs"}).
 \textbf{Q4} \ixc<in R>{step\_impute\_linear()}\ixh{linear imputation}\texttt{(age, impute\_with = imp\_vars(...))}\ixch<in R>{imp\_vars()}{} $\to$ \texttt{step\_dummy(all\_nominal\_predictors())}\ixch<in R>{step\_dummy()}\ixch<in R>{all\_nominal\_predictors()}{}
 $\to$ \texttt{step\_interact(\textasciitilde{} starts\_with("sex"):fare + age:fare)}\ixch<in R>{step\_interact()}\ixch<in R>{starts\_with()}\ixh<in R>{interaction term}.
-\textbf{Q5--8} \ixc{logistic\_reg()} \texttt{"glm"}\ixch{glm}, \ixc{discrim\_linear()} / \ixc{discrim\_quad()} \texttt{"MASS"}\ixch{MASS}{}
+\textbf{Q5--8} \ixc<in R>{logistic\_reg()} \texttt{"glm"}\ixch{glm}, \ixc{discrim\_linear()} / \ixc{discrim\_quad()} \texttt{"MASS"}\ixch{MASS}{}
 (\ixc{discrim}), \texttt{nearest\_neighbor(neighbors = 10)}\ixch<in R>{neighbors}{} \texttt{"kknn"}; same recipe, four workflows.
 \textbf{Q9} \ixc<in R>{predict()} \texttt{type = "prob"} + \ixc<in R>{bind\_cols()} $\to$ \ixc<in R>{roc\_auc()}; training \ix<example>{AUC}: logistic 0.845, LDA 0.844, QDA 0.852, KNN 0.964 (inflated: own neighbor).
-\textbf{Q10} testing AUC\ixh{testing data}: logistic 0.880, \textbf{LDA 0.881}, QDA 0.859, KNN 0.879 $\Rightarrow$ LDA (near-tie).
-LDA test \ix<example>{confusion matrix} (\ixc<in R>{conf\_mat()}) TP 73, FP 22, FN 30, TN 143: accuracy 0.806, \ix<example>{sensitivity} 0.709, \ix<example>{specificity} 0.867; \ixc<in R>{roc\_curve()} + \ixc{autoplot()} for the plot.
+\textbf{Q10} testing AUC\ixh<example>{testing data}: logistic 0.880, \textbf{LDA 0.881}, QDA 0.859, KNN 0.879 $\Rightarrow$ LDA (near-tie).
+LDA test \ix<example>{confusion matrix} (\ixc<in R>{conf\_mat()}) TP 73, FP 22, FN 30, TN 143: accuracy 0.806, \ix<example>{sensitivity} 0.709, \ix<example>{specificity} 0.867; \ixc<in R>{roc\_curve()} + \ixc<in R>{autoplot()} for the plot.
 Train 0.844 vs.\ test 0.881: rigid low-variance model, the difference is split-to-split sampling noise (small test
 set); KNN's 0.964 $\to$ 0.879 is the overfitting pattern. \textbf{Q11--12 (231)} \ix{logit} $=$ inverse \ix{logistic function};
 $x_1+2$ multiplies \ix{odds} by $e^{2\beta_1}$ (\ix{odds ratio}); $\beta_1<0$: $p\to0$ as $x_1\to\infty$, $p\to1$ as $x_1\to-\infty$.

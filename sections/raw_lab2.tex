@@ -2,7 +2,7 @@
 %% knitted output: work/text/lab2_html.txt, plots: work/html_imgs/lab2/img01-05.png
 \section{Lab 2 --- Model fitting with tidymodels: linear regression, KNN, missing data}
 {\color{figgray}\itshape [Omitted (in Part I): packages, split; recipe/\texttt{step\_dummy()}, \texttt{prep()}/\texttt{bake()}; \texttt{lm} spec/workflow/fit; \texttt{bind\_cols()}, pred-vs-actual code; RMSE values, test metrics (1146, 0.918, 751); KNN engine/mode + spec; \texttt{extract\_fit\_parsnip()} (best k 5); \texttt{vis\_miss()} \%s, \texttt{NA}/\texttt{drop\_na()} (153 $\to$ 111), imputation choices, linear-imputation recipe, missing-data rules.]}
-\ixh<mention>{linear regression}\ixh<mention>{KNN}\ixh{missing data}\ixch<main section>{tidymodels}\ixch<example>{diamonds}%
+\ixh<mention>{linear regression}\ixh<mention>{KNN}\ixh<mention>{missing data}\ixch<main section>{tidymodels}\ixch<example>{diamonds}%
 
 \subsection{Recipe}
 \ixch<main section>{recipe()}%
@@ -56,7 +56,7 @@ color_6 clar_1 clar_2 clar_3 clar_4 clar_5 clar_6 clar_7
 \ixh<main section>{linear regression}\ixch<mention>{linear\_reg()}%
 \begin{rcode}
 lm_fit %>%
-  extract_fit_parsnip() %>%  # parsnip object (*@\ixch{extract\_fit\_parsnip()}\ixch{parsnip}@*)
+  extract_fit_parsnip() %>%  # parsnip object (*@\ixch<in R>{extract\_fit\_parsnip()}\ixch{parsnip}@*)
   tidy()                     # tidy lm object (*@\ixch<in R>{tidy()}@*)
 \end{rcode}
 \begin{routput}
@@ -69,8 +69,8 @@ lm_fit %>%
 ## 10 cut_3         153.       17.2      8.90  5.99e- 19
 ## # ... with 14 more rows (rows 1-2, 5-6, 8 in Part I)
 \end{routput}
-\ixh<R output>{coefficient}\ixh{intercept}\ixh{standard error}\ixh{t-statistic}\ixh<R output>{p-value}%
-\textbf{Activities:} what does the \ix{intercept} represent? Effect of \rc{carat}: significant? Effect on \rc{price} of +1 \rc{carat}, all else fixed?\ixh<exam question>{coefficient}\ixh<exam question>{p-value}
+\ixh<R output>{coefficient}\ixh<mention>{intercept}\ixh<R output>{standard error}\ixh{t-statistic}\ixh<R output>{p-value}%
+\textbf{Activities:} what does the \ix<exam question>{intercept} represent? Effect of \rc{carat}: significant? Effect on \rc{price} of +1 \rc{carat}, all else fixed?\ixh<exam question>{coefficient}\ixh<exam question>{p-value}
 
 Training-set predictions:\ixh{prediction}
 \begin{rcode}
@@ -92,7 +92,7 @@ Poor fit: perfect predictions would lie on the line; negative price predictions;
 
 Metric set (RMSE, $R^2$, MAE)\ixh<in R>{R-squared}\ixh<in R>{MAE}; same call for each model, train and test:
 \begin{rcode}
-diamond_metrics <- metric_set(rmse, rsq, mae)    (*@\ixch<in R>{metric\_set()}\ixch{rsq()}\ixch{mae()}@*)
+diamond_metrics <- metric_set(rmse, rsq, mae)    (*@\ixch<in R>{metric\_set()}\ixch<in R>{rsq()}\ixch{mae()}@*)
 diamond_metrics(diamond_train_res, truth = price,  (*@\ixch{truth}@*)
                 estimate = .pred)
 \end{rcode}
@@ -112,7 +112,7 @@ diamond_metrics(diamond_train_res, truth = price,  (*@\ixch{truth}@*)
 \ixh<main section>{KNN}\ixch<main section>{nearest\_neighbor()}%
 Same recipe, \ix<in R>{KNN} model: \ixc<definition>{nearest\_neighbor()} instead of \ixc<mention>{linear\_reg()} (\url{https://parsnip.tidymodels.org/reference/nearest_neighbor.html}); only engine\ixch{engine}: \ixc<definition>{kknn}.
 \fig{Allison Horst cartoon ``parsnip::set\_engine()!'': race cars STAN, keras, GLMNET, lm --- parsnip = ``a standardized interface for fitting models and making predictions.''}\ixch{parsnip}\ixch<definition>{set\_engine()}
-Unlike LR, needs a \emph{hyperparameter}\ixh{hyperparameter}\ixh{tuning parameter}{} \rc{k} (number of neighbors). Optimal \rc{k} unknown; later resampling\ixh{resampling}, \ix<mention>{cross-validation}, tuning\ixh{tuning parameter}; for now default \rc{k}. \textbf{Activity:} what is the default \rc{k}, and how did you find out?
+Unlike LR, needs a \emph{hyperparameter}\ixh<example>{hyperparameter}\ixh<example>{tuning parameter}{} \rc{k} (number of neighbors). Optimal \rc{k} unknown; later resampling\ixh<mention>{resampling}, \ix<mention>{cross-validation}, tuning\ixh<mention>{tuning parameter}; for now default \rc{k}. \textbf{Activity:} what is the default \rc{k}, and how did you find out?
 \begin{rcode}
 knn_wflow <- workflow() %>%          (*@\ixch<in R>{workflow()}@*)
   add_model(knn_model) %>%           (*@\ixch<in R>{add\_model()}@*)
@@ -131,11 +131,11 @@ knn_fit2 <- fit(knn_wflow2, diamonds_train)
 # predict()/bind_cols() as in Part I; metrics: KNN2 columns above
 \end{rcode}
 \ixh<exam question>{overfitting}%
-\textbf{Activities:} which model (LR, KNN $k=5$, KNN $k=2$) is best on test data, and why?\ixh{model comparison} What explains the KNN train--test gap?\ixh<exam question>{overfitting}\ixh<exam question>{bias-variance tradeoff}{} How many predictors\ixh<exam question>{predictor}{} are in the KNN model(s)? Would changing that number help?\ixh{curse of dimensionality}
+\textbf{Activities:} which model (LR, KNN $k=5$, KNN $k=2$) is best on test data, and why?\ixh<exam question>{model comparison} What explains the KNN train--test gap?\ixh<exam question>{overfitting}\ixh<exam question>{bias-variance tradeoff}{} How many predictors\ixh<exam question>{predictor}{} are in the KNN model(s)? Would changing that number help?\ixh{curse of dimensionality}
 
 \subsection{Missing Data}
-\ixh{missing data}\ixch{airquality}%
-\ix{missing data} with \ixc{airquality} (base R; 153 obs, 6 variables; \rc{?airquality}) and \ixc{naniar} (\url{https://cran.r-project.org/web/packages/naniar/vignettes/getting-started-w-naniar.html}; loaded here as an exception to load-all-at-top; uncomment \ixc{install.packages()} if needed).
+\ixh<main section>{missing data}\ixch{airquality}%
+\ix<example>{missing data} with \ixc{airquality} (base R; 153 obs, 6 variables; \rc{?airquality}) and \ixc{naniar} (\url{https://cran.r-project.org/web/packages/naniar/vignettes/getting-started-w-naniar.html}; loaded here as an exception to load-all-at-top; uncomment \ixc{install.packages()} if needed).
 \figref{18}\ixch{vis\_miss()}
 Also visible in the data:
 \begin{rcode}
@@ -162,7 +162,7 @@ Ozone Solar.R Wind Temp Month Day
 \end{routput}
 Predict ozone (air quality); \ix{histogram}:
 \begin{rcode}
-ggplot(aes(x = Ozone), data = airquality) +   (*@\ixch{ggplot()}@*)
+ggplot(aes(x = Ozone), data = airquality) +   (*@\ixch<in R>{ggplot()}@*)
   geom_histogram()                            (*@\ixch{geom\_histogram()}@*)
 \end{rcode}
 \fig{30 bins, x 0--170, count 0--17. Strongly right-skewed\ixh{skewness}: peak $\approx$17 at Ozone $\approx$10--15, 13 at $\approx$15--25, 10 at $\approx$35, 8 at $\approx$30 and $\approx$45, then 1--6 per bin from 50--125, isolated bars (1) at $\approx$130--135 and $\approx$165--170.}

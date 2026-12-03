@@ -1,6 +1,6 @@
 # Final-exam notes — guide for note-taking agents
 
-Project root: `/Users/tejaspatel/Desktop/LaTeX Projects/PSTAT 131 Midterm Notes` (quote paths: spaces).
+Project root: the repository root (the folder holding `main.tex`; quote paths, they may contain spaces).
 Course: PSTAT 131 (intro statistical/machine learning with R + tidymodels), Fall 2026.
 Final exam: Tue Dec 8, cumulative with emphasis on post-midterm material. See `source/after_week4_index.txt`.
 

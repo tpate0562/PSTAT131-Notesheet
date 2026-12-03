@@ -1,0 +1,442 @@
+%% f1_resampling.tex -- DISTILLED (Part III): Slide Set 4 (selection vs. assessment, validation set, k-fold CV,
+%% LOOCV, stratification, class imbalance / themis, bootstrap), Lab 4 (+ key), HW4 (+ key); the tuning logic of
+%% Labs 5-7 (concepts only). Practice-final questions are NOT solved here (see the practice-final section).
+\section{Resampling, cross-validation, tuning and model comparison}
+\ixh<main section>{resampling}\ixh<main section>{cross-validation}\ixh<main section>{hyperparameter tuning}\ixh<main section>{model comparison}\ixh<main section>{model selection}
+
+{\small Tested on the practice final: Q1, Q2, Q11, Q13--Q16, Q18--Q20, Q22, Q28 (fold bookkeeping, stratification,
+imbalance and up-sampling, role of the test set, counting fits, \texttt{tune()}, CV mean $\pm$ SE, leakage). The full
+code catalogue is in the R code section.}
+
+%======================================================================
+\subsection{Selection vs.\ assessment; training / validation / test}
+\ixh<main section>{model assessment}
+\begin{keybox}[Two goals, three data roles \src{S4.3--8, S4.13}]
+\begin{itemize}
+\item \ix<definition>{generalization performance} = prediction capability on \emph{independent test data}: test MSE/MAE
+  (regression), test error rate, TPR, FPR (classification), with $\hat f$ fit on training data only \src{S4.4}.
+\item \ix<definition>{model selection}: choose the best of several models (method, or a tuning value: degree $d$, $k$ in
+  KNN, $\lambda$). Needs a performance estimate for \emph{every} candidate.
+  \ix<definition>{model assessment}: for the \emph{final} model, estimate its generalization performance \src{S4.5}.
+\item \textbf{Training} set = fit the models; \ix<definition>{validation set} = estimate prediction error for
+  \emph{selection}; \textbf{test} set = assess the selected model, \emph{once}, at the end \src{S4.6}. tidymodels order
+  \src{S4.7}: split off the test set first, then partition the ``not testing'' part.
+\item \ix<definition>{resampling} = fit the \emph{same} method many times on different subsets of the data.
+  \ix<definition>{cross-validation} = hold out part of the training data, fit on the rest, predict the held-out part;
+  \ix<definition>{bootstrap} = random sampling \emph{with replacement} to measure the accuracy of an estimate \src{S4.8}.
+\item rsample words \src{S4.13}\,\fref{33}: the \emph{training} set is resampled $B$ times; each resample = an
+  \ix<definition>{analysis set} (fit, plays ``training'') $+$ an \ix<definition>{assessment set} (evaluate, plays
+  ``validation''). \textbf{The test set is never resampled.}
+\end{itemize}
+\end{keybox}
+\textbf{Why resample?} Training error rewards overfitting: it keeps falling as flexibility grows \src{S4.23}. HW4
+abalone: 1-NN training RMSE $=0.000$ but 5-fold CV RMSE $2.909$ (worst model); linear regression 2.133 vs.\ 2.162
+\src{HW4 Q2 key}. Comparing every model on the test set makes it a second training set, so its estimate becomes
+optimistic. Resampling estimates test error from the \emph{training} data alone. \textbf{Do the initial split first, even
+when you also cross-validate} \src{Lab 4}.
+
+%======================================================================
+\subsection{Validation set approach}
+\ixh<main section>{validation set approach}
+\begin{topic}{One split of the training data \src{S4.9--12, Lab 4}}
+\begin{itemize}
+\item Fit each candidate on the training part, compute the metric on the validation part, keep the best; refit, then test.
+\item \ixc<example>{Auto}: $\text{mpg}=\beta_0+\beta_1\text{hp}+\dots+\beta_d\text{hp}^d+\varepsilon$ (linear in the
+  $\beta$'s); select $d$. One split: validation MSE $\approx23.5$ at $d=1$, $\approx19$ at $d=2$, then flat \src{S4.11}.
+\item \textbf{Drawbacks} \src{S4.11}: (1) the estimate is \textbf{highly variable}: 10 random splits give curves at
+  levels $\approx15$--$25$ that disagree on the best $d>2$ \fref{35}; (2) \textbf{``waste'' of data}: each model is fit
+  on fewer observations $\Rightarrow$ it tends to \textbf{overestimate} the test MSE of the model fit on all the data.
+\end{itemize}
+\end{topic}
+\begin{rcode}
+set.seed(3435)
+Auto_split <- initial_split(Auto, strata = mpg, prop = 0.7) (*@\ixch<in R>{initial\_split()}\ixch<in R>{strata}@*)
+Auto_train <- training(Auto_split)     # 272 rows; test 120
+Auto_valid <- validation_split(Auto_train, prop = .75, (*@\ixch<in R>{validation\_split()}@*)
+                               strata = mpg)    # 202 / 70
+lm_fit_val <- fit_resamples(lm_wkflow, resamples = Auto_valid) (*@\ixch<in R>{fit\_resamples()}@*)
+collect_metrics(lm_fit_val)  # rmse 4.56, n = 1, std_err NA (*@\ixch<R output>{collect\_metrics()}@*)
+\end{rcode}
+A resample object is fit with \ixc<definition>{fit\_resamples()}, not \texttt{fit()}. Validation RMSE\,/\,$R^2$ on
+\texttt{Auto}: linear 4.56\,/\,0.718, KNN ($k=5$) \textbf{3.31}\,/\,0.855 \src{Lab 4}. One resample $\Rightarrow$
+\texttt{n = 1}, \ixc<interpretation>{std\_err} \texttt{= NA}: one noisy number, no SE. (\texttt{validation\_split()} is
+deprecated in rsample $\ge$ 1.2.0: \texttt{initial\_validation\_split()} $+$ \texttt{validation\_set()}.)
+
+%======================================================================
+\subsection{$k$-fold cross-validation and LOOCV}
+\ixh<main section>{k-fold cross-validation}
+\begin{keybox}[$k$-fold CV algorithm \src{S4.14--16, S4.22}]\fref{34}
+For \textbf{each} candidate model:
+\begin{enumerate}\setlength\itemsep{0pt}
+\item Randomly divide the training data into $k$ folds of (roughly) equal size.
+\item Hold out fold $i$ (assessment set); fit the model on the other $k-1$ folds (analysis set).
+\item Compute $\text{MSE}_i=\frac1{n_i}\sum_{j\in\text{fold }i}\big(y_j-\hat y_j^{(-i)}\big)^2$ on fold $i$
+  ($\hat y_j^{(-i)}$ = prediction from the fit without fold $i$; $n_i\approx n/k$).
+\item Repeat for $i=1,\dots,k$ and average:
+\end{enumerate}
+\[ \text{CV}_{(k)}=\frac1k\sum_{i=1}^k\text{MSE}_i \]
+Classification \src{S4.22}, with $\text{Err}_i$ = misclassification rate on fold $i$:
+\[ \text{CV}_{(k)}=\frac1k\sum_{i=1}^k\text{Err}_i,\qquad \text{Err}_i=\frac1{n_i}\sum_{j\in\text{fold }i}I(y_j\ne\hat y_j). \]
+\ixh<formula>{k-fold cross-validation}
+\begin{itemize}
+\item Each observation is \textbf{assessed exactly once} and used for \textbf{fitting $k-1$ times} (S4.14: 30 obs,
+  $k=3$: fit on 20, assess on 10, three times).
+\item Any metric (RMSE, $R^2$, accuracy, ROC AUC) is averaged the same way; tidymodels reports the mean and
+  \ixc<formula>{std\_err} $=\text{SD}(\text{metric}_1,\dots,\text{metric}_k)/\sqrt k$\ixh<formula>{standard error}.
+\item Choose the candidate with the best $\text{CV}_{(k)}$, then refit it on \emph{all} the training data.
+\end{itemize}
+\end{keybox}
+\begin{keybox}[LOOCV \src{S4.18--19}]
+Leave-one-out CV\ixh<definition>{leave-one-out cross-validation (LOOCV)}{} $=$ $k$-fold CV with $\boldsymbol{k=n}$ (each
+fold is one observation): $\ \text{CV}_{(n)}=\frac1n\sum_{i=1}^n\big(y_i-\hat y_i^{(-i)}\big)^2$.
+\begin{itemize}
+\item No randomness (same result every run: a single curve in S4.19); $n$ fits per candidate (costly for large $n$).
+  ISLR shortcut for least squares: $\text{CV}_{(n)}=\frac1n\sum_i\big(\frac{y_i-\hat y_i}{1-h_i}\big)^2$ ($h_i$ = leverage), one fit.
+\item On \texttt{Auto}, LOOCV $\approx$ 10-fold CV (drop from $d=1$ to $d=2$, flat after) at 10 fits instead of $n$ \src{S4.19}.
+\item R: rsample has \ixc<in R>{loo\_cv()}, but tune's \texttt{fit\_resamples()}/\texttt{tune\_grid()} reject it;
+  \rc{vfold\_cv(train, v = nrow(train))} does the same job.
+\end{itemize}
+\end{keybox}
+\textbf{What the curves show.} 10-fold CV curves for $\approx9$ random fold assignments almost coincide, unlike the 10
+validation-set curves \src{S4.17}\,\fref{35}. Simulations \src{S4.20}\,\fref{36}: CV can misjudge the \emph{level} of the
+test MSE (left panel: CV curves sit below the truth) but usually finds the right \emph{minimizer}. \textbf{Model
+assessment} needs the level; \textbf{model selection} needs only the location of the minimum. Classification
+\src{S4.23}\,\fref{37}: training error keeps falling with flexibility; test error and 10-fold CV error are U-shaped with
+nearby minima (polynomial order 3 vs.\ 4; KNN $K\approx11$ vs.\ $\approx8$).
+
+%======================================================================
+\subsection{Bias and variance of the CV estimators; choosing $k$}
+\ixh<main section>{bias-variance tradeoff}
+\begin{keybox}[Which $k$? \src{S4.21, HW4 Q14}]
+{\small\begin{tabular}{@{}l c c c c@{}}
+\toprule
+Method & fit on & bias of estimate & variance & fits\\\midrule
+validation set & $\approx$ prop$\cdot n$ & high (overestimates) & high (split) & 1\\
+$k$-fold, $k=5,10$ & $n(k-1)/k$ & intermediate & intermediate & $k$\\
+LOOCV ($k=n$) & $n-1$ & lowest ($\approx$ unbiased) & high & $n$\\\bottomrule
+\end{tabular}}
+\begin{itemize}
+\item \textbf{Large $k$: smaller \ix<choosing>{bias}} (training sets close to the full $n$, so the fits are nearly as good as
+  the final one). \textbf{Small $k$: smaller \ix<choosing>{variance}} (less overlap between training sets, so the fold
+  errors are less correlated) and cheaper.
+\item \textbf{Typically $k=5$ or $k=10$}: ``shown empirically'' to give a good bias--variance trade-off.
+\item Why LOOCV has high variance: two LOOCV training sets share $n-2$ of their $n-1$ points. Intercept-only model
+  $Y=\beta+\varepsilon$: $\hat\beta^{(1)},\hat\beta^{(2)}$ are means of $n-1$ values, $\operatorname{Cov}=\frac{(n-2)\sigma^2}{(n-1)^2}$,
+  $\operatorname{Corr}=\frac{n-2}{n-1}\to1$. Averaging $n$ almost identical quantities barely reduces variance.
+\end{itemize}
+\end{keybox}
+\begin{trap}[CV traps]
+\begin{itemize}
+\item More folds $\ne$ less variance: LOOCV has the \emph{lowest bias} but \emph{higher variance} than 5- or 10-fold CV.
+\item The validation set approach \emph{over}estimates the test error of the final model (fit on less data).
+\item Folds are drawn \emph{without} replacement and partition the data; bootstrap samples are drawn \emph{with} replacement.
+\item \ixc<pitfall>{v} in \ixc<pitfall>{vfold\_cv()} is ISLR's $k$; it has nothing to do with $k$ in KNN (Lab 4 tunes
+  \texttt{neighbors} with \texttt{v = 10}).
+\end{itemize}
+\end{trap}
+
+%======================================================================
+\subsection{Stratified sampling and stratified CV}
+\ixh<main section>{stratified sampling}\ixh<main section>{stratified cross-validation}
+\begin{itemize}
+\item \ix<definition>{stratified sampling} \src{S4.24}: divide the population into homogeneous strata and sample randomly
+  \emph{within} each stratum in proportion to its size (slide: strata 3\,:\,6\,:\,3 $\to$ sample 1\,:\,2\,:\,1).
+\item \ix<definition>{stratified cross-validation} \src{S4.25}\,\fref{38}: every fold keeps (about) the class proportions of
+  the whole data. With a rare class, plain random folds can get very few or no minority cases, so that fold's metric
+  (sensitivity, ROC AUC) is unstable or undefined and the CV estimate is noisier.
+\item It does \textbf{not} rebalance the classes (that is up-/down-sampling) and does not change fold sizes.
+\item \ixc<definition>{strata} on a \emph{numeric} outcome: rsample bins it into quartiles and samples within each bin
+  \src{Lab 4}. Same argument in \ixc<in R>{initial\_split()}, \ixc<in R>{vfold\_cv()}, \ixc<in R>{bootstraps()},
+  \texttt{validation\_split()}: \rc{vfold\_cv(train, v = 5, strata = survived)}.
+\item HW4 Titanic, 70/30 split stratified on \texttt{survived}: train 239 Yes / 384 No (38.4\%), test 103 / 165; the five
+  assessment folds have 0.382--0.384 Yes \src{HW4 Q7 key}.
+\end{itemize}
+
+%======================================================================
+\subsection{Class imbalance: up-sampling and down-sampling (themis)}
+\ixh<main section>{class imbalance}\ixh<main section>{up-sampling}\ixh<main section>{down-sampling}
+With \ix<pitfall>{class imbalance} a model leans toward the majority class, and accuracy can look high (``always
+predict the majority'' scores the majority share): compare models by ROC AUC / sensitivity, not accuracy alone. Fixes
+\src{S4.26}\,\fref{39}:
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.21\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & \textbf{\ix<comparison>{down-sampling}} (under-) & \textbf{\ix<comparison>{up-sampling}} (over-)\\\midrule
+does & keeps a random subset of the majority class & copies minority rows (sampling with replacement)\\
+data & smaller; majority information thrown away & all rows kept; larger, slower\\
+risk & higher variance, lost information & \textbf{overfitting to the duplicated minority rows}\\
+fine when & $n$ is large & data are scarce (losing rows is costly) \src{Lab 5}\\\bottomrule
+\end{tabularx}
+\end{center}
+Other \ixc<mention>{themis} steps \src{S4.27, S4.29}: \texttt{step\_smote()} (SMOTE\ixh<definition>{SMOTE}: synthetic minority points
+interpolated between minority neighbours, not copies), \texttt{step\_bsmote()}, \texttt{step\_adasyn()},
+\texttt{step\_rose()} (binary only); \texttt{step\_nearmiss()}, \texttt{step\_tomek()} (under-sampling).
+\begin{keybox}[themis ratios \src{S4.27--29}: class counts a--e $=10,20,30,40,50$]
+\begin{itemize}
+\item \ixc<definition>{step\_upsample()}\texttt{(class, }\ixc<formula>{over\_ratio}\texttt{ = r)}: every class is raised to
+  at least $r\times$(majority count). $r=1$ (default) $\to$ 50, 50, 50, 50, 50; $r=0.5$ $\to$ \textbf{25, 25}, 30, 40, 50.
+\item \ixc<definition>{step\_downsample()}\texttt{(class, }\ixc<formula>{under\_ratio}\texttt{ = r)}: every class is cut to
+  at most $r\times$(minority count). $r=1$ (default) $\to$ 10 each; $r=2$ $\to$ 10, 20, 20, 20, 20.
+\item Lab 5 churn, \texttt{over\_ratio = 0.5}: \texttt{yes} $\approx$530 $\to$ 1609 $\approx0.5\times3219$ \texttt{no}.
+  HW4 Titanic, \texttt{over\_ratio = 1}: 239 Yes / 384 No $\to$ 384 / 384.
+\item \ixc<definition>{skip}\texttt{ = TRUE} (default): the step runs only when the recipe is \texttt{prep()}ed (analysis
+  sets, full training set) and is skipped by \texttt{bake(new\_data = ...)}: assessment folds and the test set keep their
+  real balance and no duplicated rows.
+\end{itemize}
+\end{keybox}
+\begin{rcode}
+rec <- recipe(survived ~ pclass + sex + age + sib_sp +
+                parch + fare, data = titanic_train) %>%
+  step_impute_linear(age) %>%
+  step_dummy(all_nominal_predictors()) %>%
+  step_upsample(survived, over_ratio = 1)  # library(themis) (*@\ixch<in R>{step\_upsample()}\ixch<in R>{over\_ratio}@*)
+bake(prep(rec), new_data = NULL)          # Yes 384, No 384 (*@\ixch<in R>{prep()}\ixch<in R>{bake()}@*)
+bake(prep(rec), new_data = titanic_test)  # 103/165, skipped
+\end{rcode}
+Effects \src{HW4 Q8, Q12 keys}: sensitivity goes up (test 88/103 $=0.854$); predicted P(Yes) is inflated toward a 50/50
+prior; \textbf{ROC AUC barely changes} (it depends only on the ranking). Up-sampling is not a threshold change and never
+borrows test rows.
+
+%======================================================================
+\subsection{The bootstrap (standard errors)}
+\ixh<main section>{bootstrap}
+\begin{keybox}[Bootstrap SE \src{S4.30--34}]
+Unknown parameter $\alpha$, estimate $\hat\alpha(Z_1,\dots,Z_n)$ from $Z_i=(X_i,Y_i)$. Want $\text{SD}(\hat\alpha)$ = its
+\ix<definition>{standard error}.
+\begin{itemize}
+\item \textbf{Ideal} \src{S4.31}: draw 1000 new data sets of 100 pairs from the population, compute
+  $\hat\alpha_1,\dots,\hat\alpha_{1000}$; $\sqrt{\frac1{999}\sum_r(\hat\alpha_r-\bar\alpha)^2}=0.083$. Impossible in practice.
+\item \textbf{In practice} \src{S4.32--33}: mimic it by resampling the \emph{original} data. For $r=1,\dots,B$: draw $n$ rows
+  \textbf{with replacement} $\to Z^{*r}$, compute $\hat\alpha^{*r}$. The SD of the $B$ bootstrap estimates is
+  \[ \text{SE}_B(\hat\alpha)=\sqrt{\frac1{B-1}\sum_{r=1}^B\Big(\hat\alpha^{*r}-\frac1B\sum_{r'=1}^B\hat\alpha^{*r'}\Big)^2}. \]
+\item Each bootstrap sample has the same size $n$; some rows repeat, the rest are \textbf{out-of-bag}\ixh<definition>{out-of-bag (OOB) observation}:
+  $P(\text{row left out})=(1-\frac1n)^n\to e^{-1}\approx0.368$, so $\approx63.2\%$ of distinct rows are used
+  \fref{40}. rsample: bootstrap sample = analysis set, OOB rows = assessment set.
+\item The bootstrap distribution has about the \textbf{same spread} as the true sampling distribution (ISLR: SE 0.087 vs.\
+  0.083) but is centred at the sample estimate ($\approx0.57$), not at the true $\alpha=0.6$ \src{S4.34}.
+\end{itemize}
+\end{keybox}
+\begin{rcode}
+Auto_boots <- bootstraps(Auto)   # times = 25 by default (*@\ixch<in R>{bootstraps()}@*)
+boot_fn <- function(split) {
+  linear_reg() %>% set_engine("lm") %>%
+    fit(mpg ~ horsepower, data = analysis(split)) %>% tidy() (*@\ixch<in R>{analysis()}@*)
+}
+Auto_boots %>% mutate(models = map(splits, boot_fn)) %>%
+  unnest(models) %>% group_by(term) %>%
+  summarise(mean = mean(estimate), sd = sd(estimate))
+# (Intercept) 40.2, sd 0.849; horsepower -0.160, sd 0.00715
+\end{rcode}
+\begin{itemize}
+\item The \texttt{sd} column \emph{is} the bootstrap SE: $\text{SE}_B(\hat\beta_0)\approx0.849$, $\text{SE}_B(\hat\beta_1)\approx0.00715$;
+  \texttt{analysis(split)} = the bootstrap sample \src{Lab 4}.
+\item \texttt{collect\_metrics()} cannot do this (it returns performance metrics, not coefficients) \src{Lab 4}.
+\item Same data (full \texttt{Auto}, 1000 resamples): bootstrap SEs 0.832 / 0.00731 vs.\ \texttt{lm} formula 0.717 / 0.00645.
+  The bootstrap is \textbf{larger} because it does not assume the linear model is right, and mpg vs.\ horsepower is curved
+  (ISLR 5.3.4). The lab compares with \texttt{lm} on the 272 training cars instead of 392 (SE $\propto1/\sqrt n$), and 25
+  resamples are too few for a stable SE \src{Lab 4 key}.
+\item Works for \emph{any} statistic (median, ratio, \dots). Not the course's tool for model assessment: each resample
+  shares $\approx63\%$ of its rows with the data, so error estimates are biased; $k$-fold CV is the default
+  \src{Lab 4}. Bagging and random forests reuse the idea (see the trees section).
+\end{itemize}
+\begin{keybox}[Resampling methods at a glance: what each estimates]
+{\footnotesize\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.3\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Method (rsample) & How rows are drawn & Estimates / output\\\midrule
+validation set\newline\texttt{validation\_split()} & one split, no replacement & test error: one noisy number, no SE, biased up\\
+$k$-fold CV\newline\texttt{vfold\_cv(v = k)} & $k$ disjoint folds; each held out once & test error of the procedure: mean $\pm$ SE over $k$ folds\\
+LOOCV\newline\texttt{loo\_cv()} & $n$ folds of one row & test error, $\approx$ unbiased, high variance; deterministic\\
+bootstrap\newline\texttt{bootstraps(times)} & $n$ rows \emph{with} replacement; OOB $\approx36.8\%$ & SE / sampling distribution of any statistic\\\bottomrule
+\end{tabularx}}
+\end{keybox}
+
+%======================================================================
+\subsection{Hyperparameter tuning: the logic}
+\ixh<main section>{hyperparameter tuning}\ixh<main section>{grid search}
+\begin{keybox}[Tuning parameter vs.\ model parameter]
+\begin{itemize}
+\item \ix<definition>{tuning parameter} = \ix<definition>{hyperparameter}: set \emph{before} fitting, not estimated by the
+  fit itself; controls flexibility. KNN \ixc<example>{neighbors}, \ixc<example>{penalty} $\lambda$ and
+  \ixc<example>{mixture} $\alpha$, polynomial \texttt{degree}, \texttt{cost\_complexity}, \texttt{tree\_depth},
+  \texttt{min\_n}, \texttt{mtry}, \texttt{trees}, \texttt{learn\_rate}. Chosen by resampling.
+\item \ix<comparison>{model parameter}: estimated from the training data by the fit (the $\beta$'s, tree split points and
+  leaf means, cluster centroids).
+\item \textbf{Each hyperparameter value is a different model} (KNN $k=4$ and $k=2$ are two models) \src{HW4 Q5}.
+\end{itemize}
+\end{keybox}
+\textbf{Grid search}\ixh<definition>{grid search}: evaluate every candidate in a grid by CV. \ixc<definition>{grid\_regular()}
+gives evenly spaced values; its size is the \textbf{product} of the \ixc<formula>{levels} of the tuned parameters
+(\texttt{levels = 10} with 2 parameters $\to$ 100 rows). dials ranges: \texttt{neighbors(range = c(1, 10))};
+\ixc<definition>{penalty()} is on the \textbf{log10} scale, default $10^{-10}$ to $10^0$ (use \texttt{trans = identity\_trans()}
+for raw values); \texttt{mixture()} is 0 to 1. Fine for 1--2 parameters; many parameters $\times$ many levels becomes
+infeasible (use fewer levels, \texttt{grid\_random()}, or iterative search) \src{Lab 5}.
+\begin{keybox}[The tuning pipeline \src{Lab 4, HW4, Labs 5--7}]
+\begin{enumerate}\setlength\itemsep{0pt}
+\item \texttt{initial\_split(strata =)} $\to$ training/testing; folds from the training set only: \texttt{vfold\_cv(train, v, strata)}.
+\item Mark each value to tune with a \ixc<definition>{tune()} placeholder, in the model spec or in a recipe step:
+  \rc{nearest\_neighbor(neighbors = tune())}, \rc{step\_poly(age, degree = tune())}. Bundle both in a \texttt{workflow()}.
+\item Grid (\texttt{grid\_regular()} \dots). \ixc<definition>{tune\_grid()} needs \textbf{workflow $+$ resamples $+$ grid}; it
+  fits every candidate on every fold. Untuned workflow: \texttt{fit\_resamples()}.
+\item Read: \ixc<interpretation>{collect\_metrics()} (mean, \texttt{n}, \texttt{std\_err} per candidate),
+  \ixc<interpretation>{autoplot()}, \ixc<interpretation>{show\_best()} (top 5).
+\item Pick: \ixc<choosing>{select\_best()} or \ixc<choosing>{select\_by\_one\_std\_err()} (next subsection).
+\item \ixc<definition>{finalize\_workflow()}: replaces \texttt{tune()} with the chosen values.
+\item Refit on the \textbf{whole training set} (\texttt{fit()}), evaluate \textbf{once} on the test set
+  (\texttt{augment()} $+$ metric); or both at once with \ixc<definition>{last\_fit()}.
+\end{enumerate}
+Default metrics: regression \texttt{rmse}, \texttt{rsq}; classification \texttt{accuracy}, \texttt{roc\_auc} (newer tune
+adds \texttt{brier\_class}). Others: \texttt{metrics = metric\_set(rmse, rsq, mae)}; then \texttt{autoplot(res, metric = "mae")}.
+\end{keybox}
+\begin{rcode}
+knn_spec <- nearest_neighbor(neighbors = tune()) %>% (*@\ixch<in R>{tune()}@*)
+  set_mode("regression") %>% set_engine("kknn")
+knn_wf <- workflow() %>% add_model(knn_spec) %>%
+  add_recipe(Auto_recipe)
+Auto_folds <- vfold_cv(Auto_train, v = 10)  # <split [244/28]> (*@\ixch<in R>{vfold\_cv()}@*)
+grid <- grid_regular(neighbors(range = c(1, 10)), levels = 10) (*@\ixch<in R>{grid\_regular()}\ixch<in R>{levels}@*)
+tune_res <- tune_grid(knn_wf, resamples = Auto_folds, (*@\ixch<in R>{tune\_grid()}@*)
+                      grid = grid)          # 10 x 10 = 100 fits
+\end{rcode}
+\begin{routput}
+# collect_metrics(tune_res), rmse rows (.html folds)
+k      1    2    3    4    5    6    7    8    9   10
+mean 4.59 4.31 4.15 4.05 4.00 3.98 3.96 3.94 3.93 3.92
+SE   .400 .332 .308 .293 .281 .271 .262 .257 .254 .251
+\end{routput}
+\texttt{<split [244/28]>} = 244 analysis / 28 assessment rows (272 training rows). RMSE falls and $R^2$ rises with $k$,
+flattening out ($k=1$ overfits: $R^2=0.68$) \src{Lab 4}.
+
+%======================================================================
+\subsection{Choosing the winner: best vs.\ one-standard-error rule}
+\ixh<main section>{one-standard-error rule}
+\begin{keybox}[\texttt{select\_best()} vs.\ \texttt{select\_by\_one\_std\_err()}]
+\begin{itemize}
+\item \texttt{select\_best(res, metric = "rmse")}\ixch<definition>{select\_best()}: the numerically best mean CV metric; ignores the
+  SE and simplicity. Give \texttt{metric =} explicitly (newer tune warns and uses the first metric).
+\item \ix<definition>{one-standard-error rule}: among candidates within one SE of the best, take the \textbf{simplest}.
+  \texttt{.bound} $=$ best mean $+$ its SE (lower-is-better: RMSE) or best $-$ SE (higher-is-better: ROC AUC).
+\item You must say which direction is simpler: \ixc<in R>{desc()}\texttt{(param)} if \textbf{larger} $=$ simpler
+  (\texttt{neighbors}, \texttt{penalty}, \texttt{mixture}, \texttt{cost\_complexity}, \texttt{min\_n}); bare \texttt{param}
+  if \textbf{smaller} $=$ simpler (\texttt{degree}, \texttt{tree\_depth}). The first argument is the primary sort key.
+\end{itemize}
+\end{keybox}
+\begin{routput}
+select_by_one_std_err(tune_res, desc(neighbors),
+                      metric = "rmse")
+  neighbors .metric  mean  n std_err .best .bound
+1        10 rmse     3.92 10   0.251  3.92   4.18
+\end{routput}
+\ixch<R output>{select\_by\_one\_std\_err()}%
+\texttt{.bound} $=3.92+0.251=4.18$; every $k$ with mean RMSE $\le4.18$ qualifies, and \texttt{desc(neighbors)} takes the largest.
+\begin{itemize}
+\item Lab 4: best and simplest coincide ($k=10$). Key's folds, grid $k=5$--20: best $k=8$ (3.73), but every $k$ is
+  within the bound $3.73+0.316=4.05$, so the rule picks $k=20$, the grid edge $\Rightarrow$ widen the grid \src{Lab 4 key}.
+\item HW4 abalone: \texttt{select\_best()} $\to$ penalty $10^{-10}$, mixture 0.222 (2.1615); one-SE $\to$ penalty 0.006,
+  mixture 0.111 (2.1642) \src{HW4 Q5 key}. Lab 5 churn bound: $0.827-0.011\approx0.815$.
+\end{itemize}
+\begin{trap}[Lab 5 sorts the one-SE rule backwards \src{Lab 5 key}]
+Lab 5 calls \rc{select\_by\_one\_std\_err(res, metric = "rmse", penalty, mixture)}: ascending, so it treats the
+\emph{least} regularized model as simplest and lands on penalty 0, mixture 0 (same as \texttt{select\_best()}). Larger
+\texttt{penalty} (more shrinkage) and larger \texttt{mixture} (more exact zeros) are simpler: use
+\rc{desc(penalty), desc(mixture)}.
+\end{trap}
+
+%======================================================================
+\subsection{Finalize, refit, \texttt{last\_fit()}; the test set is used once}
+\ixh<main section>{testing data}
+\begin{rcode}
+best <- select_by_one_std_err(tune_res, desc(neighbors),
+                              metric = "rmse")
+final_wf  <- finalize_workflow(knn_wf, best) # neighbors = 10 (*@\ixch<in R>{finalize\_workflow()}@*)
+final_fit <- fit(final_wf, Auto_train)  # all 272 training rows
+augment(final_fit, new_data = Auto_test) %>%
+  rmse(truth = mpg, estimate = .pred)     # test RMSE 3.50
+final_res <- last_fit(final_wf, split = Auto_split) # one call (*@\ixch<in R>{last\_fit()}@*)
+collect_metrics(final_res)      # test-set metrics
+collect_predictions(final_res)  # test-set predictions (*@\ixch<in R>{collect\_predictions()}@*)
+\end{rcode}
+\begin{itemize}
+\item Why refit: CV fit each candidate on ``miniature'' training sets; the chosen one now gets all the training data.
+  The other candidates are not refit (their CV estimates are what we compared).
+\item \ixc<definition>{last\_fit()} takes the \emph{initial split} (not the training data): fits on its training part,
+  evaluates on its test part. The labs use \texttt{fit()} $+$ \texttt{augment()}, which is equivalent.
+\item \textbf{Why the test set is used only once} \src{Lab 4}: if you look at the test result and then change the model
+  (try $k=11$, another recipe), the test set has helped choose the model, i.e.\ \ix<pitfall>{data leakage}, and its
+  estimate is no longer unbiased. To try $k=11$, add it to the grid and rerun CV.
+\item \textbf{CV vs.\ test:} test slightly worse than CV is normal (one noisy sample; the winner was picked for a low CV
+  error among many candidates). HW4 abalone: CV 2.1615 (SE 0.0325) vs.\ test 2.208. Test better than CV is luck, not extra
+  skill: Lab 4 3.92 vs.\ 3.50; HW4 Titanic AUC 0.837 vs.\ 0.884 ($\approx2$ SE, inside the fold range 0.781--0.907).
+  Overfitting would show as test clearly \emph{worse} than CV. Lab 5 Hitters: CV 326 vs.\ test 388; Lab 6 poly: 39.3 vs.\ 41.5.
+\end{itemize}
+
+%======================================================================
+\subsection{Counting model fits}
+\ixh<main section>{number of model fits}
+\begin{keybox}[Total fits $=$ (\# folds) $\times$ (\# candidates) \src{HW4 Q3, Lab 5, Lab 6}]
+\begin{itemize}
+\item \# candidates $=$ grid size summed over model types; a regular grid has $\prod_j(\text{levels}_j)$ rows; an untuned
+  model counts as 1. Each candidate is fit once per fold. The final refit adds 1 per finalized model (count it only if asked).
+\item Lab 4: 10 values $\times$ 10 folds $=100$. Lab 6: degree 1--10 $\times$ 5 folds $=50$. Lab 5: $10\times10=100$
+  combinations $\times$ 10 folds $=1000$ (each fold's \texttt{.metrics} has $100\times2=200$ rows).
+\item HW4: $5\times(10_{\text{KNN}}+1_{\text{lm}}+100_{\text{elastic net}})=5\times111=\mathbf{555}$.
+\item Per candidate: validation set 1 fit; $k$-fold $k$; LOOCV $n$; bootstrap $B$.
+\item Under the hood tune uses a ``submodel trick'' (one kknn fit per fold covers $k=1..10$; one glmnet path per
+  mixture), but conceptually every candidate counts \src{HW4 Q3 key}.
+\end{itemize}
+\end{keybox}
+
+%======================================================================
+\subsection{Comparing models: CV mean $\pm$ SE}
+\ixh<main section>{model comparison}
+\begin{itemize}
+\item Rank candidates by the \textbf{mean} CV metric; use \texttt{std\_err} (SE $=$ SD$/\sqrt k$) to judge whether a gap is
+  real. A gap well under 1 SE is a tie $\Rightarrow$ prefer the simpler / more stable model. A large fold-to-fold SD means a
+  less reliable mean. \ixc<pitfall>{std\_err} measures uncertainty, \emph{not} quality: never pick a model for having the
+  smallest SE \src{HW4 key}.
+\end{itemize}
+\begin{center}\small
+\begin{tabular}{@{}l c c l@{}}
+\toprule
+HW4 (5-fold CV) & abalone RMSE (SE) & Titanic AUC (SE) & verdict\\\midrule
+elastic net & \textbf{2.1615} (0.0325) & \textbf{0.8373} (0.0219) & best mean\\
+linear / logistic & 2.1622 (0.0338) & 0.8340 (0.0220) & tie ($\approx0.02$--$0.15$ SE)\\
+KNN, $k=10$ & 2.277 (0.0322) & 0.8139 (0.0295) & worse (3.5 SE; $\approx1$ SE)\\\bottomrule
+\end{tabular}
+\end{center}
+A penalty of $10^{-10}$ \emph{is} least squares, so ``elastic net beats linear regression'' here is a tie; with
+upsampling noise the winning \texttt{mixture} even changed between runs \src{HW4 key}. Choose the selection metric to
+fit the problem: with imbalance, ROC AUC rather than accuracy (\ix<comparison>{class imbalance} section above).
+
+%======================================================================
+\subsection{Data leakage in preprocessing}
+\ixh<main section>{data leakage}
+\begin{keybox}[Estimate every data-dependent step inside each fold \src{HW4 key, Lab 4}]
+\begin{itemize}
+\item \ix<definition>{data leakage}: information from assessment/test rows influences how the model is built, so the
+  CV/test estimate is optimistic. Lab 4 defines it as overlap between training and testing data.
+\item Leaky: normalizing, imputing, PCA or feature screening with statistics from the \emph{whole} training set and
+  \textbf{then} making folds; up-sampling before \texttt{vfold\_cv()} (copies of one row land in both the analysis and the
+  assessment set); tuning on the test set.
+\item Fix: put the steps in a \textbf{recipe inside the workflow}. \texttt{tune\_grid()} / \texttt{fit\_resamples()}
+  re-\texttt{prep()} the recipe on each fold's \emph{analysis} set (means, SDs, imputation models, up-sampling) and
+  \texttt{bake()} the assessment set with those estimates; the final \texttt{fit()} preps on the full training set and the
+  test set is baked with training estimates.
+\item Safe before splitting: row-wise, estimate-free changes (\texttt{factor()} conversions, \texttt{age = rings + 1.5},
+  collapsing factor levels).
+\item Related but different: \ix<comparison>{target leakage} = a predictor that encodes the outcome (\texttt{rings}
+  for \texttt{age}, \texttt{logwage} for \texttt{wage}): drop it.
+\end{itemize}
+\end{keybox}
+\begin{trap}[Tuning code traps]
+\begin{itemize}
+\item \ixc<pitfall>{tune\_grid()} tunes \textbf{only} arguments set to \texttt{tune()}; fixed numbers stay fixed. With no
+  \texttt{tune()} it just resamples one model (with a warning); a \texttt{tune()} workflow cannot be \texttt{fit()} until
+  finalized \src{Lab 4}.
+\item Pass the grid by name: \rc{tune\_grid(wf, folds, my\_grid)} sends \texttt{my\_grid} to \texttt{...}, where it is
+  ignored (default 10-point grid). Write \rc{resamples = folds, grid = my\_grid} \src{Lab 8 key}.
+\item Score the test set, not the training set: Lab 5's last chunk computes the churn ROC AUC on \texttt{mlc\_train}
+  (0.832), which is training performance \src{Lab 5 key}.
+\item On \texttt{autoplot()}'s log-scale penalty axis, \texttt{penalty = 0} disappears \src{Lab 5 key}.
+\item Results depend on the random folds; differences of 0.01--0.05 RMSE are noise next to an SE of $\approx0.3$ \src{Lab 4 key}.
+\end{itemize}
+\end{trap}

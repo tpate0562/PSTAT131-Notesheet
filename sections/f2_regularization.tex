@@ -1,0 +1,342 @@
+%% f2_regularization.tex -- DISTILLED (Part III): Slide Set 5 (regularization), Lab 5 (+ answer key),
+%% elastic-net parts of HW4/HW5 (+ keys). Subset-selection algorithms are ISLR background (the slides
+%% only name subset selection, S5.5, S5.27). Practice-final questions are NOT solved here.
+\section{Regularization: subset selection, ridge, lasso, elastic net}
+\ixh<main section>{regularization}\ixh<main section>{shrinkage}\ixh<main section>{ridge regression}\ixh<main section>{lasso}\ixh<main section>{elastic net}
+
+{\small Tested on the practice final: Q3, Q4, Q10, Q12, Q21, Q23, Q30 (effect of $\lambda$, ridge vs.\ lasso, reading a
+CV table, elastic net contains both, correlated predictors). Code: \ixc<mention>{linear\_reg()}/\ixc<mention>{logistic\_reg()} $+$ \ixc<mention>{glmnet}.}
+
+%======================================================================
+\subsection{Why not just least squares?}
+\ixh<main section>{least squares}
+\begin{keybox}[Two reasons to replace OLS \src{S5.2--4}]
+Model $Y=\beta_0+\beta_1X_1+\dots+\beta_pX_p+\varepsilon$; OLS minimizes
+$\text{RSS}=\sum_{i=1}^n\big(y_i-\beta_0-\sum_{j=1}^p\beta_jx_{ij}\big)^2$\ixh<formula>{residual sum of squares (RSS)}.
+\begin{enumerate}\setlength\itemsep{0pt}
+\item \textbf{Prediction accuracy.} If the truth is linear, at a test point $\mathbf x_0$:
+\[ E\big[(y_0-\hat f(\mathbf x_0))^2\big]=\underbrace{\operatorname{Var}(\hat f(\mathbf x_0))}_{\text{can be very large}}+\underbrace{[\operatorname{Bias}(\hat f(\mathbf x_0))]^2}_{=0\text{ for OLS}}+\operatorname{Var}(\varepsilon). \]
+\ix<definition>{least squares} is unbiased, but its \ix<pitfall>{variance} explodes when $p$ is close to $n$; for $p>n$ there is no unique
+OLS fit. Sim.\ with $n=20$ \src{S5.3}\,\fref{41}: adding variables drives training MSE to 0 at $p\approx n$, while test MSE
+(log axis) goes $\approx1\to5\to50\to{>}500$. Trading a little \ix<dealing with>{bias} for a big drop in variance lowers test error.
+\item \textbf{\ix<when to use>{interpretability}.} Many $X_j$ are often irrelevant; OLS essentially never gives an exact $0$.
+Setting their coefficients to 0 (\ix<definition>{variable selection} / feature selection) gives a simpler model.
+\end{enumerate}
+Two fixes \src{S5.5--6}: \textbf{\ix<definition>{subset selection}} (pick a subset of predictors, fit OLS on it) and
+\textbf{\ix<definition>{regularization}} = \ix<definition>{shrinkage}: keep all $p$ predictors but shrink $\hat\beta$ toward 0 (lasso can shrink
+\emph{to} 0; ridge only toward 0).
+\end{keybox}
+Cartoon \src{S5.8--11}: OLS through just 2 training points has RSS $=0$ but is too steep (overfits); the ridge line is
+flatter, misses the 2 points slightly (bias) and has smaller residuals on new data (much less variance).
+
+%======================================================================
+\subsection{Subset selection (best, forward, backward)}
+\ixh<main section>{subset selection}
+\begin{topic}{Algorithms {\scriptsize(ISLR 6.1 background; the slides only name subset selection, S5.5, S5.27)}}
+\begin{itemize}
+\item \textbf{\ix<definition>{best subset selection}}: for each size $k=0,1,\dots,p$ fit all $\binom pk$ OLS models, keep the best
+  (smallest RSS / largest $R^2$) $=\mathcal M_k$; then choose one of $\mathcal M_0,\dots,\mathcal M_p$ by
+  \ix<choosing>{cross-validation} (or adj.\ $R^2$, AIC, BIC). Searches all $2^p$ models: infeasible for large $p$
+  ($p=20$: $\approx10^6$).
+\item \textbf{\ix<definition>{forward stepwise selection}}: start from the \ix<definition>{null model} (intercept only); at each step add the one
+  predictor that improves the fit most; $1+p(p+1)/2$ models ($p=20$: 211). Greedy: may miss the best model.
+  Usable when $p>n$ (up to $n-1$ predictors).
+\item \textbf{\ix<definition>{backward stepwise selection}}: start from all $p$ predictors; at each step drop the least useful one.
+  Same count as forward; needs $n>p$ (the full model must be fittable).
+\end{itemize}
+Constraint form of best subset \src{S5.27}: minimize RSS subject to $\sum_{j=1}^p I(\beta_j\neq0)\le s$, ``a budget $s$ on the
+number of non-zero coefficients''. The \ix<comparison>{lasso} swaps the count for $\sum|\beta_j|\le s$: a convex, computationally
+feasible relaxation of best subset that still selects variables.
+\end{topic}
+\begin{trap}[Choosing the model size]
+Training RSS always falls (and $R^2$ rises) as $k$ grows, so comparing $\mathcal M_0,\dots,\mathcal M_p$ by training RSS always
+picks the largest model. Compare sizes by CV / test error.
+\end{trap}
+
+%======================================================================
+\subsection{Ridge regression ($\ell_2$ penalty)}
+\ixh<main section>{ridge regression}
+\begin{keybox}[Ridge \src{S5.12--13}]
+\[ \hat\beta^R_\lambda=\arg\min_\beta\ \underbrace{\sum_{i=1}^n\Big(y_i-\beta_0-\sum_{j=1}^p\beta_jx_{ij}\Big)^2}_{\text{RSS: fit the data}}+\underbrace{\lambda\sum_{j=1}^p\beta_j^2}_{\text{shrinkage penalty}} \]
+\begin{itemize}
+\item $\lambda\ge0$ = \ix<definition>{tuning parameter} (\ixc<definition>{penalty} in tidymodels). The \ixh<definition>{penalty}penalty
+  $\lambda\|\beta\|_2^2$ (\ixh<definition>{L2 penalty}$\ell_2$ penalty, $\|\beta\|_2=\sqrt{\sum\beta_j^2}$) is small when the $\beta_j$ are near 0,
+  so it shrinks them. The \ix<pitfall>{intercept} $\beta_0$ is \textbf{not} penalized (sum starts at $j=1$).
+\item $\lambda=0$: ridge $=$ OLS. $\lambda\to\infty$: all $\hat\beta_j\to0$ (null model, $\hat\beta_0=\bar y$ for centered $X$).
+  A different $\hat\beta^R_\lambda$ for every $\lambda$ $\Rightarrow$ choosing $\lambda$ (by CV) is critical.
+\item Shrinks \textbf{toward} 0 but \textbf{never exactly to} 0 (for $\lambda<\infty$): no variable selection; all $p$ predictors stay.
+\item Good for \ix<dealing with>{multicollinearity} \src{S5.31}: correlated predictors share the weight and get stable, shrunken
+  coefficients instead of wild $\pm$ values. A unique solution exists even when $p>n$
+  ($\hat\beta^R=(X^\top X+\lambda I)^{-1}X^\top y$; ISLR).
+\end{itemize}
+\end{keybox}
+\textbf{Reading the ridge \ix<interpretation>{coefficient path}} (ISLR Fig.\ 6.4, Credit data) \src{S5.14}\,\fref{42}: one curve per
+predictor, $y=$ standardized coefficient. Left, $x=\lambda$ (log scale): at the left end (small $\lambda$) the OLS values
+(limit $\approx440$, rating $\approx180$, student $\approx125$, income $\approx-270$); all curves glide smoothly to 0 by
+$\lambda\approx10^4$, never hitting 0 exactly before that. Not every curve shrinks monotonically: rating first rises to
+$\approx280$, income crosses 0 to slightly positive. Right, $x=\|\hat\beta^R_\lambda\|_2/\|\hat\beta\|_2$ = how much of the OLS
+size is left: $1\leftrightarrow\lambda=0$ (OLS), $0\leftrightarrow\lambda=\infty$; the left plot mirrored.
+
+%======================================================================
+\subsection{The lasso ($\ell_1$ penalty)}
+\ixh<main section>{lasso}
+\begin{keybox}[Lasso \src{S5.17--22}]
+\[ \hat\beta^L_\lambda=\arg\min_\beta\ \text{RSS}+\lambda\sum_{j=1}^p|\beta_j| \qquad(\ell_1\text{ norm }\|\beta\|_1=\textstyle\sum_j|\beta_j|) \]
+\begin{itemize}
+\item \textbf{L}east \textbf{A}bsolute \textbf{S}hrinkage and \textbf{S}election \textbf{O}perator. Same RSS as ridge; only the
+  penalty differs (\ixh<comparison>{L1 penalty}$\ell_1$ absolute values vs.\ $\ell_2$ squares). Intercept not penalized.
+\item The absolute value makes some $\hat\beta_j$ \textbf{exactly 0} once $\lambda$ is large enough $\Rightarrow$
+  \ix<definition>{variable selection} and \ix<definition>{sparse model}s (only a subset of variables), easier to interpret.
+\item Cartoon \src{S5.18--20}: $\lambda=0$ $\to$ the OLS line; as $\lambda$ grows the slope shrinks ($\text{SSR}+10|\text{slope}|$);
+  with $\text{SSR}+10000|\text{slope}|$ the slope is exactly 0 (flat line at $\approx\bar y$). Ridge would only get close to 0.
+\end{itemize}
+\end{keybox}
+\textbf{Reading the lasso \ix<interpretation>{coefficient path}} (ISLR Fig.\ 6.6) \src{S5.23}\,\fref{44}: same colours as ridge. Left
+($x=\lambda$, 20 to $\approx8000$): curves hit 0 \emph{one by one} and stay there: gray predictors by $\lambda\approx400$, income
+$\approx1000$, limit and student $\approx2000$, rating last ($\approx7000$). Right ($x=\|\hat\beta^L_\lambda\|_1/\|\hat\beta\|_1$, read
+left to right): variables \emph{enter} one at a time: rating, then student and limit ($\approx0.27$), income ($\approx0.37$),
+grays near 0.75. Paths are kinked / piecewise linear (ridge: smooth, never 0). Any model size is on the path.
+
+%======================================================================
+\subsection{Constrained (budget) form and the geometry}
+\ixh<main section>{constraint region}
+\begin{keybox}[Budget form \src{S5.25--27}]
+\begin{tabular}{@{}l l@{}}
+Ridge: & $\min_\beta \text{RSS}$ subject to $\sum_{j=1}^p\beta_j^2\le s$\\
+Lasso: & $\min_\beta \text{RSS}$ subject to $\sum_{j=1}^p|\beta_j|\le s$\\
+Best subset: & $\min_\beta \text{RSS}$ subject to $\sum_{j=1}^p I(\beta_j\neq0)\le s$\\
+\end{tabular}
+\par Each $\lambda$ matches a budget $s$: \textbf{large $\lambda$ $\leftrightarrow$ small $s$} (tight budget, heavy shrinkage);
+$\lambda=0$ $\leftrightarrow$ $s$ big enough to contain the OLS $\hat\beta$ (no shrinkage).
+\end{keybox}
+\textbf{Why the lasso gives exact zeros} ($p=2$, ISLR Fig.\ 6.7) \src{S5.26}\,\fref{45}: red ellipses = RSS contours around the
+OLS $\hat\beta$; cyan = \ix<definition>{constraint region}. The solution is where the growing ellipse first touches the region.
+\begin{itemize}
+\item Lasso: $|\beta_1|+|\beta_2|\le s$ is a \textbf{diamond} with \textbf{corners on the axes}; the ellipse usually hits a corner
+  $\Rightarrow$ one coefficient $=0$ (slide: $\hat\beta_1=0$). In high dimensions: many corners/edges $\Rightarrow$ many zeros.
+\item Ridge: $\beta_1^2+\beta_2^2\le s$ is a \textbf{circle} (no corners); the touching point is generally off the axes
+  $\Rightarrow$ both coefficients shrunk but nonzero.
+\end{itemize}
+
+%======================================================================
+\subsection{Effect of $\lambda$: flexibility, bias, variance}
+\ixh<main section>{tuning parameter}
+\begin{keybox}[$\lambda$ from 0 to $\infty$ (ridge and lasso) \src{S5.15--16, S5.24}]
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & $\lambda=0$ & $\lambda\uparrow$ & $\lambda\to\infty$\\\midrule
+fit & OLS & shrink toward 0 & null model ($\hat y=\bar y$)\\
+flexibility & highest & $\downarrow$ & lowest\\
+bias & low ($=0$ if truth linear) & $\uparrow$ & high\\
+variance & high & $\downarrow$ & $\approx0$\\
+training error & lowest & $\uparrow$ (never $\downarrow$) & high\\
+test error & high if $p\approx n$ & U-shaped: falls, min, rises & high (bias)\\
+exact zeros & none & lasso: more and more & lasso: all\\\bottomrule
+\end{tabularx}
+\par Bigger $\lambda$ = simpler model (like a larger $K$ in KNN). Too small $\to$ \ix<interpretation>{overfitting}; too large $\to$
+\ix<interpretation>{underfitting}. Pick $\lambda$ at the bottom of the U by CV.
+\end{keybox}
+\textbf{Reading the bias--variance plot} (ISLR Fig.\ 6.5, $n=50$, $p=45$, all $\beta_j\neq0$) \src{S5.16}\,\fref{43}: $x=\lambda$
+(log). Black = squared \ix<interpretation>{bias} ($\approx0$, then rises after $\lambda\approx10$ to $\approx33$); green =
+\ix<interpretation>{variance} ($\approx22\to0$); purple = test MSE: $\approx47$ at OLS, \textbf{min $\approx36$ at $\lambda\approx30$} ($\times$),
+$\approx59$ for the null model; dashed $\approx25$ = $\operatorname{Var}(\varepsilon)$ = \ix<interpretation>{irreducible error} (the floor).
+The ratio axis on the right is the same picture mirrored. This is the \ix<example>{bias-variance tradeoff} with $\lambda$ as the
+complexity knob.
+
+%======================================================================
+\subsection{Ridge vs.\ lasso vs.\ elastic net}
+\ixh<main section>{elastic net}
+\begin{keybox}[Elastic net \src{S5.29, S5.31--32}]
+\[ \text{RSS}+\lambda\Big[(1-\alpha)\,\tfrac12\|\beta\|_2^2+\alpha\,\|\beta\|_1\Big],\qquad \lambda\ge0,\ 0\le\alpha\le1 \]
+\begin{itemize}
+\item $\lambda$ = \ixc<definition>{penalty} (total amount of regularization); $\alpha$ = \ixc<definition>{mixture} = \textbf{proportion of $\ell_1$
+  (lasso)}. \texttt{mixture = 1}: pure lasso; \texttt{mixture = 0}: ridge; $0<$ \texttt{mixture} $<1$: \ix<definition>{elastic net}.
+\item Same as $\text{RSS}+\lambda_1\sum|\beta_j|+\lambda_2\sum\beta_j^2$ with $\lambda_1=\lambda\alpha$, $\lambda_2=\lambda(1-\alpha)/2$ (StatQuest form, S5.29).
+\item Includes ridge and lasso as special cases, so a \texttt{mixture} grid over $[0,1]$ (endpoints included) already contains
+  the ridge and lasso fits. Cost: a second \ix<definition>{hyperparameter} to tune.
+\item Not the bootstrap/significance $\alpha$. glmnet itself scales the RSS by $\frac1{2n}$, so its $\lambda$ values are on a
+  different scale than the slide formula.
+\end{itemize}
+\end{keybox}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & \textbf{Lasso} ($\ell_1$, \texttt{mixture = 1})\ixh<comparison>{lasso} & \textbf{Ridge} ($\ell_2$, \texttt{mixture = 0})\ixh<comparison>{ridge regression}\\\midrule
+exact zeros & yes $\Rightarrow$ variable selection & no; keeps all $p$\\
+shrinkage & some all the way to 0 & all by about the same proportion\\
+constraint & diamond (corners) & circle\\
+good when & many irrelevant variables (sparse truth: few large $\beta_j$) & multicollinearity; many predictors with similar-size effects\\
+2 near-copies $X_1\approx X_2$ & tends to keep one (arbitrarily), zero the other & keeps both, shrunken, sharing the weight\\
+accuracy & \multicolumn{2}{l}{neither universally dominates $\Rightarrow$ compare by CV \src{S5.28}}\\
+computation & \multicolumn{2}{l}{very efficient for both (glmnet fits the whole $\lambda$ path at once)}\\\bottomrule
+\end{tabularx}
+\end{center}
+Elastic net with correlated groups: tends to keep or drop the group together (``solves'' limitations of both, S5.31).
+
+\begin{qbox}{Worked: proportional shrinkage vs.\ soft thresholding {\scriptsize(ISLR 6.2.2 special case)}}
+Toy case $n=p$, $X=I$, no intercept: minimize $\sum_j(y_j-\beta_j)^2+$ penalty, one coefficient at a time.
+\begin{itemize}
+\item \ix<formula>{ridge regression}: $\hat\beta_j=y_j/(1+\lambda)$: every coefficient scaled by the same factor, never 0.
+\item \ix<formula>{lasso}: $\hat\beta_j=y_j-\lambda/2$ if $y_j>\lambda/2$; $y_j+\lambda/2$ if $y_j<-\lambda/2$; $0$ if $|y_j|\le\lambda/2$
+  (``soft thresholding''): every coefficient moved $\lambda/2$ toward 0, small ones set exactly to 0.
+\item $\lambda=1$, $y=(5,\ 1,\ -0.3)$: ridge $(2.5,\ 0.5,\ -0.15)$ (all halved); lasso $(4.5,\ 0.5,\ 0)$.
+\end{itemize}
+\end{qbox}
+
+\begin{topic}{Correlated predictors: OLS vs.\ ridge vs.\ lasso \src{S5.31; Lab 5}}
+\ixh<main section>{multicollinearity}
+\begin{itemize}
+\item OLS with strongly correlated $X_j$ (\ix<pitfall>{collinearity}): many $(\beta_1,\beta_2)$ combinations fit almost equally well
+  $\Rightarrow$ huge-variance, unstable coefficients (large opposite signs, flip between samples).
+\item Ridge: the $\ell_2$ penalty prefers spreading the effect over the correlated predictors $\Rightarrow$ similar, shrunken,
+  stable coefficients; big variance cut for a little bias. Lasso: picks one of the group, so its selection is unstable.
+\item Lab 5 \texttt{Hitters}\ixch<example>{Hitters}: career totals correlate up to 0.995 with each other; the lab also merges each
+  correlated block into one principal component with \ixc<dealing with>{step\_pca()} before fitting \src{Lab 5}.
+\end{itemize}
+\end{topic}
+
+%======================================================================
+\subsection{Standardize the predictors first}
+\ixh<main section>{standardization}
+\begin{keybox}[Scale matters for penalized fits \src{S5.30}]
+\begin{itemize}
+\item OLS is \textbf{scale equivariant}\ixh<definition>{scale equivariance}: $X_j\to cX_j$ gives $\hat\beta^{LS}_j\to\hat\beta^{LS}_j/c$, and
+  $X_j\hat\beta^{LS}_j$ (the predictions) is unchanged.
+\item Ridge/lasso are \textbf{not}: the penalty treats every $\beta_j$ on the same scale. A predictor in small units (income in
+  \$ instead of \$1000s) needs a big $\beta_j$, which gets penalized far more. The fit depends on the scaling of $X_j$ and
+  of the other predictors.
+\item So \ix<dealing with>{standardization}: $\tilde x_{ij}=\dfrac{x_{ij}}{\sqrt{\frac1n\sum_{i=1}^n(x_{ij}-\bar x_j)^2}}$ (SD 1 for every
+  predictor). ``Standardized coefficients'' on the path plots are on this scale.
+\item In R: \ixc<in R>{step\_dummy()} \textbf{then} \rc{\ixc<in R>{step\_normalize()}(\ixc<in R>{all\_predictors()})} (so the dummies
+  are scaled too; \ixc<pitfall>{step\_normalize()} on factor columns would fail). glmnet also standardizes internally by default
+  (\texttt{standardize = TRUE}), but the course always normalizes in the recipe. Trees do not need it \src{HW5}.
+\end{itemize}
+\end{keybox}
+
+%======================================================================
+\subsection{Choosing $\lambda$ (and \texttt{mixture}) by cross-validation}
+\ixh<main section>{hyperparameter tuning}
+\begin{enumerate}\setlength\itemsep{0pt}
+\item Make a grid of candidate $\lambda$ values, \textbf{log-spaced} and wide enough for the outcome's scale (and
+  \texttt{mixture} values in $[0,1]$) \src{S5.32--33}.
+\item \ix<definition>{k-fold cross-validation}: for each candidate, fit on $k-1$ folds, score the held-out fold; average $\to$
+  mean CV RMSE / ROC AUC $\pm$ SE.
+\item Pick the best mean, or the \ix<choosing>{one-standard-error rule}: the \textbf{most regularized} model (largest $\lambda$,
+  then largest \texttt{mixture}) within 1 SE of the best.
+\item Refit that model on the whole training set; evaluate \textbf{once} on the test set.
+\end{enumerate}
+\begin{topic}{Reading a CV-vs-$\lambda$ plot or table}
+\begin{itemize}
+\item \ixc<interpretation>{autoplot()} of \ixc<mention>{tune\_grid()} results: $x=$ ``Amount of Regularization'' (\texttt{penalty}, \textbf{log10
+  axis}); colour = ``Proportion of Lasso Penalty'' (\texttt{mixture}); one panel per metric \fref{46}.
+\item Expected shape (RMSE): flat at the left (shrinkage negligible $\approx$ OLS), dips to a minimum if shrinkage helps, then
+  rises steeply (bias). For ROC AUC / $R^2$ flip it (higher is better). A CV table is read the same way: lowest
+  mean RMSE wins, U-shape = moderate regularization best.
+\item A lasso-heavy line that drops to \textbf{ROC AUC $=0.500$} exactly (SE 0) = every slope set to 0: the
+  model predicts one constant probability and ranks nobody \fref{47}. Accuracy then equals one class's share. Ridge lines
+  never collapse; they slide down slowly. The collapse point depends on $\lambda\alpha$ (the $\ell_1$ part).
+\item Small differences: compare them with the \ixc<interpretation>{std\_err} column; many models within 1 SE = ``best'' is noise.
+\item Best value at the \textbf{edge} of the grid $\Rightarrow$ extend the grid that way \fref{48}.
+\end{itemize}
+\end{topic}
+\textbf{Reading the tuning output} (Lab 5 Hitters, 10 folds, 100 combos):
+\begin{routput}
+collect_metrics(tune_res_hitters) # 200 rows: 100 combos x 2 (*@\ixch<in R>{collect\_metrics()}@*)
+  penalty mixture .metric .estimator   mean  n std_err (*@\ixch<R output>{std\_err}@*)
+1   0           0 rmse    standard   326.   10  37.1
+2   0           0 rsq     standard     0.497 10  0.0729
+3   0.111       0 rmse    standard   326.   10  37.1   # same!
+select_by_one_std_err(tune_res_hitters, metric = "rmse", ...)
+  penalty mixture .metric  mean  n std_err .best .bound (*@\ixch<R output>{select\_by\_one\_std\_err()}@*)
+1       0       0 rmse     326. 10    37.1  326.   363.
+\end{routput}
+\texttt{mean} = average over the $n=10$ assessment folds; \texttt{std\_err} $=$ SD$/\sqrt{10}$; \texttt{.bound} $=$
+\texttt{.best} $+$ 1 SE for RMSE ($326+37.1=363$), \texttt{.best} $-$ 1 SE for ROC AUC (churn $0.827-0.012=0.815$). The
+one-SE rule keeps every candidate inside the bound and returns the ``simplest'' by your sort order. Identical ridge rows
+across penalties = the clamping trap below. (Newer tune returns only the parameter columns.)
+
+%======================================================================
+\subsection{glmnet in tidymodels}
+\ixch<main section>{glmnet}
+\begin{rcode}
+en_spec <- linear_reg(penalty = tune(), mixture = tune()) %>% (*@\ixch<in R>{linear\_reg()}\ixch<in R>{penalty}\ixch<in R>{mixture}\ixch<in R>{tune()}@*)
+  set_mode("regression") %>% set_engine("glmnet") (*@\ixch<in R>{set\_mode()}\ixch<in R>{set\_engine()}\ixch<in R>{glmnet}@*)
+# classes: logistic_reg() / multinom_reg(), "classification" (*@\ixch<in R>{logistic\_reg()}\ixch<in R>{multinom\_reg()}@*)
+en_rec <- recipe(salary ~ ., data = train) %>% (*@\ixch<in R>{recipe()}@*)
+  step_dummy(all_nominal_predictors()) %>% (*@\ixch<in R>{step\_dummy()}\ixch<in R>{all\_nominal\_predictors()}@*)
+  step_normalize(all_predictors())   # scale BEFORE penalizing (*@\ixch<in R>{step\_normalize()}\ixch<in R>{all\_predictors()}@*)
+en_wf <- workflow() %>% add_recipe(en_rec) %>% add_model(en_spec) (*@\ixch<in R>{workflow()}\ixch<in R>{add\_recipe()}\ixch<in R>{add\_model()}@*)
+en_grid <- grid_regular(penalty(range = c(-2, 3)), mixture(), (*@\ixch<in R>{grid\_regular()}\ixch<in R>{penalty()}\ixch<in R>{mixture()}@*)
+                        levels = 10)  # 10^-2..10^3; 100 rows (*@\ixch<in R>{levels}@*)
+en_res <- tune_grid(en_wf, resamples = folds, grid = en_grid) (*@\ixch<in R>{tune\_grid()}@*)
+autoplot(en_res); collect_metrics(en_res) (*@\ixch<in R>{autoplot()}\ixch<in R>{collect\_metrics()}@*)
+best <- select_by_one_std_err(en_res, desc(penalty), (*@\ixch<in R>{select\_by\_one\_std\_err()}\ixch<in R>{desc()}@*)
+          desc(mixture), metric = "rmse")  # or select_best() (*@\ixch<in R>{select\_best()}@*)
+en_fit <- finalize_workflow(en_wf, best) %>% fit(data = train) (*@\ixch<in R>{finalize\_workflow()}\ixch<in R>{fit()}@*)
+augment(en_fit, new_data = test) %>% (*@\ixch<in R>{augment()}@*)
+  rmse(truth = salary, estimate = .pred) (*@\ixch<in R>{rmse()}@*)
+extract_fit_parsnip(en_fit) %>% tidy()  # lasso: some coefs 0 (*@\ixch<in R>{extract\_fit\_parsnip()}\ixch<in R>{tidy()}@*)
+\end{rcode}
+\begin{itemize}
+\item No ridge function in parsnip: ridge $=$ \rc{linear\_reg(penalty = 0.1, mixture = 0)}; lasso $=$ \texttt{mixture = 1}.
+  The \ixc<comparison>{lm} engine ignores \texttt{penalty}. Regularization works for logistic too (penalty added to the negative
+  log-likelihood) \src{Lab 5}.
+\item \ixc<definition>{penalty()} (dials) is \textbf{log10 by default}: \texttt{range} is in exponents; default \texttt{c(-10, 0)} $=10^{-10}$
+  to 1. Raw values need \rc{penalty(range = c(0, 1), trans = \ixc<in R>{identity\_trans()})}. \ixc<definition>{mixture()} is not
+  log-scaled.
+\item \texttt{grid\_regular(..., levels = L)} crosses $L$ values per parameter: $L^2$ combos (10 $\to$ 100; 20 $\to$ 400 \src{S5.32}).
+  Model count = combos $\times$ folds (Lab 5: $100\times10=1000$). glmnet fits the whole $\lambda$ path in one call, so
+  tune really runs one glmnet fit per \texttt{mixture} per fold (``submodel trick'').
+\item Penalized coefficients have no classical SEs or p-values; the model form is unchanged, only how $\beta$ is estimated.
+\end{itemize}
+
+\begin{trap}[\texttt{penalty = 0} is not OLS for ridge in glmnet \src{Lab 5 key, HW4 key}]
+parsnip fits glmnet's default $\lambda$ path and predicts at \texttt{s = penalty}; any \texttt{s} below the path's smallest $\lambda$
+is \textbf{clamped} to that smallest $\lambda$. The ridge (\texttt{mixture = 0}) path stops high: Hitters $\lambda_{\min}\approx27.7$
+(lasso: 0.28), abalone $\approx0.20$, Titanic $\approx0.025$. So ``penalty 0 ridge'' is ridge at $\lambda_{\min}$: shrunk
+coefficients (Hitters \texttt{at\_bat} $-21.8$ vs.\ OLS $-76.9$). Symptom: the ridge column of \ixc<pitfall>{collect\_metrics()} is
+\textbf{identical across all small penalties} (Hitters 325.6; abalone 2.2574 vs.\ OLS 2.162). With \texttt{mixture} $>0$,
+penalty $\approx0$ does reproduce OLS (Hitters CV RMSE 330 $=$ \texttt{lm}). The Lab 5 sentence ``penalty 0 = basically
+traditional linear regression'' is only approximately right. For true OLS use \texttt{set\_engine("lm")}.
+\end{trap}
+\begin{trap}[Penalty grid on the wrong scale \src{Lab 5 key, HW5 key}]
+\begin{itemize}
+\item \textbf{Too narrow (Lab 5).} \rc{penalty(range = c(0, 1), trans = identity\_trans())} for \texttt{salary} in \$1000s: the lasso
+  path starts at $\lambda_{\max}\approx276$ (smallest $\lambda$ that zeroes everything), so $\lambda\le1$ removes nothing. All 100
+  models sat within 1 SE (RMSE 325.6--330.2). Ridge CV RMSE over a wider range: 326 ($\lambda\le30$), \textbf{324 at 60}, 327 at 200,
+  336 at 400, 360 at 1000; the lab's grid never reached the dip. Fix: log grid, e.g.\ \rc{penalty(range = c(-2, 3))}.
+\item \textbf{Too wide (HW5, 0.01--3).} 90 of 100 points over-penalized (AUC 0.5); the best (0.01) sat on the grid edge.
+\item \textbf{Log units.} \rc{penalty(range = c(0, 1))} without \texttt{identity\_trans()} means $10^0$ to $10^1$ (1 to 10);
+  \rc{range = c(0.01, 3)} means $1.02$ to $1000$.
+\end{itemize}
+\end{trap}
+\begin{trap}[The backwards one-SE sort in Lab 5 \src{Lab 5 key}]
+\rc{select\_by\_one\_std\_err(tune\_res, metric = "rmse", penalty, mixture)} sorts \textbf{ascending}, i.e.\ it treats the
+\emph{least} regularized model as the simplest. Larger \texttt{penalty} (more shrinkage) and larger \texttt{mixture} (more exact zeros)
+are the simpler models, so write \rc{desc(penalty), desc(mixture)}. The first argument is the primary sort key. Hitters: lab
+call $\to$ (0, 0); correct call $\to$ (1, 1). Churn: (0, 0) $\to$ (0.667, 0). \ixc<comparison>{select\_best()} ignores simplicity
+altogether (churn: penalty 0, mixture 0.222, within 0.001 of the lab's pick).
+\end{trap}
+\begin{trap}[More regularization traps]
+\begin{itemize}
+\item \texttt{mixture} = share of \textbf{L1 (lasso)}, not L2. Ridge never gives exact zeros; ``toward 0'' $\neq$ ``to 0''.
+\item \ixc<pitfall>{autoplot()} draws \texttt{penalty} on a log axis, so \texttt{penalty = 0} points become $-\infty$ and are dropped
+  (``log-10 transformation introduced infinite values''): the best models may not be on the plot.
+\item Forgetting \ixc<pitfall>{step\_normalize()} changes which variables get shrunk.
+\item Lab 5 scored the final churn model on \texttt{mlc\_train} (training ROC AUC 0.832), not the test set (0.830).
+\end{itemize}
+\end{trap}
+
+\begin{qbox}{Results worth remembering (Lab 5, HW4, HW5 keys)}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Data (metric) & What CV showed\\\midrule
+\texttt{Hitters}\ixch<example>{Hitters}{} salary (RMSE) & ridge 325.6 (SE 37.1) beats all \texttt{mixture} $>0$ ($\approx330$) and \texttt{lm} (330), thanks to the clamped $\lambda\approx27.7$. Test RMSE 387.6 (65 scored players, skewed salaries).\\
+\texttt{mlc\_churn}\ixch<example>{mlc\_churn}{} (ROC AUC) & best $\approx0.826$ at penalty 0; ridge slips only to 0.814 at penalty 1; \texttt{mixture} $\ge0.22$ collapses to 0.500 once penalty $\times$ mixture $\gtrsim0.15$. Test AUC 0.830.\\
+\texttt{abalone}\ixch<example>{abalone}{} age (RMSE) & best $\lambda=10^{-10}$, $\alpha=0.222$: 2.1615 vs.\ \texttt{lm} 2.1622 (a tie: tiny $\lambda$ = OLS); penalty 1 hurts, more so with more lasso \src{HW4 Q5}.\\
+\texttt{titanic}\ixch<example>{titanic}{} (ROC AUC) & best $\lambda=0.006$, $\alpha=0.111$: 0.837 vs.\ \texttt{glm} 0.834 ($\approx0.15$ SE); penalty 1 with $\alpha\ge0.333$ gives AUC 0.5 (SE 0) \src{HW4 Q11}.\\
+Pok\'emon type (ROC AUC) & best $\lambda=0.01$, $\alpha=0.111$: 0.690 (\ixc<example>{multinom\_reg()}); smaller penalty and smaller mixture better; only the ridge line stays above 0.5 \src{HW5 Q8}.\\\bottomrule
+\end{tabularx}
+\end{qbox}

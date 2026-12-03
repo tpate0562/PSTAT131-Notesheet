@@ -1,0 +1,259 @@
+%% raw_hw45.tex -- Homework 4 (resampling: abalone, Titanic) and Homework 5 (Pokemon type: elastic net vs random forest).
+%% Prompts (condensed, complete) + answer-key code/output/numbers that Part III (f1-f7, esp. f6 "answers at a glance") and
+%% Part I (d2 HW2 pipeline) lack, + the key's "differences from my submission" not already in f6. Sources: final/notes/hw4.md,
+%% hw5.md; final/solutions/homework/hw4_solutions.md, hw5_solutions.md (R 4.5.3, tidymodels 1.5.0, seed 3435).
+\section{Homework 4--5: prompts, answer keys, my submissions}
+\ixh<main section>{homework}%
+{\color{figgray}\itshape [Covered in Part III, omitted: HW4 Q2 answer, 555 fits, best model per family, one-SE pick, test RMSE/AUC/accuracy
+and CV gaps, Titanic split/folds, upsampling, ridge clamping, AUC 0.5 at penalty 1, second-level trap, Q13--14 results, specs/grids/tuning code,
+EN-logistic objective, HW2 recipe (Part I); HW5 headline answers (types, lumping, split, \texttt{pool}, 12 columns, \texttt{identity\_trans()},
+\texttt{mtry}, 512, best EN/RF, one-SE forest, paired $t$, test AUC/accuracy/NIR, 199/241 ``Other'', best/worst types, stat VIPs, bootstrap CI,
+abalone RF test); my mistakes listed in f6.]}
+
+{\color{figgray}\itshape Key: \textbf{Prompt.} = assignment (condensed); \textbf{\color{keyc}Answer.} = key, only what Parts I/III lack;
+\textbf{\color{dblue}My answer.} = my submission's differences (key's comparison) not in f6.}
+
+%% =====================================================================
+\subsection{Homework 4 --- resampling (abalone age, Titanic survival)}
+\ixch<exam question>{abalone}\ixch<exam question>{titanic}\ixh<exam question>{resampling}%
+\textbf{Prompt.} Two earlier data sets: classification = which Titanic passengers survived (\texttt{data/titanic.csv}); regression = abalone age
+(\texttt{data/abalone.csv}); recheck the codebooks. Make \texttt{survived}, \texttt{pclass} factors; \texttt{age = rings + 1.5}; set a seed at the top.
+\ans Seed 3435, abalone 75/25, Titanic 70/30 (seed reset before Section 2: tuning uses up random numbers), 5 stratified folds each.
+\texttt{select(-rings)} (4177 $\times$ 9); titanic 891 $\times$ 12 with \texttt{factor(survived, levels = c("Yes", "No"))}: yardstick's event is the first level
+(\ixc<definition>{event\_level}\texttt{ = "first"}), so \texttt{roc\_auc(truth = survived, .pred\_Yes)} scores finding survivors. Numeric \texttt{pclass}
+= one equally spaced number; factor = 2 dummies.\ixh<definition>{dummy variable}
+
+\begin{qbox}{HW4 Q1--Q4}
+\textbf{Prompt Q1.} Split as in HW2, \ix<exam question>{stratified sampling} on \texttt{age}, any proportions; 5-fold CV on training. Same recipe as HW2
+(\texttt{age} from all predictors except \texttt{rings}; dummies; interactions \texttt{type}\,$\times$\,\texttt{shucked\_weight},
+\texttt{longest\_shell}\,$\times$\,\texttt{diameter}, \texttt{shucked\_weight}\,$\times$\,\texttt{shell\_weight}; center, scale). \textbf{Q2.} In your
+own words: (a) what \emph{is} \ix<exam question>{k-fold cross-validation}? (b) Why use it rather than comparing model results on the entire training set?
+(c) Splitting the training set in two and evaluating/comparing on one split = which resampling method?
+\ans Q1: 3131 train / 1046 test; folds 2504/627 (Fold1), 2505/626 (2--5). 13 predictor columns (7 numeric, 2 dummies, 4 \ix<example>{interaction term}s),
+all mean 0, SD 1 (center/scale last, so the interactions are standardized too). Q2 extra row (training vs.\ CV RMSE): KNN $k=10$ 1.605 vs.\
+2.277.\ixh<example>{training error}
+\par\textbf{Prompt Q3.} Workflows: (1) KNN, \texttt{kknn} engine, tune \texttt{neighbors}; (2) linear regression; (3) elastic net \emph{linear} regression,
+tune \texttt{penalty}, \texttt{mixture}. \ixc<exam question>{grid\_regular()} for every tuned parameter: \texttt{neighbors} 1--10, default \texttt{penalty}
+values, \texttt{mixture} 0--1; 10 levels each. How many models in total, \emph{across all folds}, fit to the abalone data (folds, parameter combinations,
+models per fold)?\ixh<exam question>{number of model fits}{} \textbf{Q4.} Fit all of them to the folded data (suggested: \texttt{tune\_grid()},
+\texttt{?tune\_grid}, Lab 4 code).
+\ans Q3--4: submodel trick (\ixc<definition>{min\_grid()}): per fold the engine runs 1 kknn fit (at $k=10$; $k=1..9$ via \texttt{multi\_predict}), 1 lm, 10 glmnet
+paths (one per mixture) $\Rightarrow$ $5\times12=60$ runs; still 555 models conceptually; final refit not counted. \texttt{tune\_grid()} on a workflow without
+\texttt{tune()} warns and calls \ixc<definition>{fit\_resamples()}.
+\end{qbox}
+
+\begin{qbox}{HW4 Q5--Q6}
+\textbf{Prompt Q5.} \ixc<exam question>{collect\_metrics()}: mean and SE of \ix<exam question>{RMSE} per model across folds. Which model performed best?
+Explain how/why. Each tuning value is a different model (KNN $k=4$ and $k=2$ are two models).
+\ans
+\begin{routput}
+KNN k = 1..10: 2.909 2.699 2.552 2.464 2.406
+   2.364 2.332 2.309 2.291 2.277 (SE .030-.044);
+   R^2 at k = 10: .498
+lm 2.1622 (SE .0338), CV R^2 .5456
+EN mixture: 0      .111   .222   .333-1
+pen <=4.6e-4 2.2574 2.1619 2.1615 2.1622-2.1624
+pen 6e-3     2.2574 2.1642 2.1651 2.1655 -> 2.1698
+pen 7.7e-2   2.2574 2.2155 2.2227 2.2290 -> 2.2549
+pen 1        2.4083 2.4709 2.5103 2.5253 -> 2.6800
+SE .031-.047; show_best(): mix .222 ties for every
+   pen <= 3.6e-5 (2.16151, SE .03254)
+\end{routput}
+\ixh<R output>{k-nearest neighbors (KNN)}\ixh<R output>{elastic net}\ixh<R output>{standard error}%
+Flat for penalty $\le5\times10^{-4}$, up at 0.077, jumps at 1 (underfit). Ridge path 2025 down to 0.2025 (clamp); mixture $>0$ paths reach
+$\approx0.0009$ (= OLS). Size--age close to linear after standardizing $\Rightarrow$ low-variance linear models win.
+\mine (seed 174, 85/15): ``linear regression did the best, it had the lowest standard error''; EN ``1.5\% worse on rmse variance'' = the gap between
+the SEs (0.04809 vs.\ 0.04736). Means 2.1978 vs.\ 2.1975: gap 0.0003 ($\approx$0.006 SE), a tie; lm had the lowest mean in that run, so the choice stands.
+\par\textbf{Prompt Q6.} \ixc<exam question>{finalize\_workflow()} + \texttt{fit()} the chosen model on the entire \textbf{training} set;
+\ixc<exam question>{augment()} on the \textbf{testing} set; compare testing RMSE with its average RMSE across folds.
+\ans \texttt{metric\_set(rmse, rsq, mae)(res, truth = age, estimate = .pred)}\ixch<in R>{metric\_set()}: $R^2$ 0.5463, \ix<example>{MAE} 1.569 (typical
+miss $\approx$2.2 yr, mean absolute 1.6; test-age SD 3.28). Fold RMSEs 2.087, 2.177, 2.085, 2.219, 2.240: test 2.208 inside $\Rightarrow$ no overfitting
+from tuning. Plain lm test 2.2037 (reference only).
+\mine (CV 2.1975, test 1.9485): test below \emph{every} fold RMSE (2.044--2.319); my 629-row test set had no very old abalone (oldest 23.5 vs.\ 30.5 in
+training), and old abalone give the largest errors. ``No overfitting'' is fair.
+\end{qbox}
+
+\begin{qbox}{HW4 Q7--Q10}
+\textbf{Prompt Q7.} Split as in HW3, stratified on \texttt{survived}, any proportions; 5-fold CV on training. \textbf{Q8.} HW3 recipe plus
+\ixc<exam question>{step\_upsample()} so \texttt{Yes} and \texttt{No} have equal proportions (set the arguments; Lab 5 tips). \textbf{Q9.} Workflows: KNN
+(\texttt{kknn}, tune \texttt{neighbors}); \ix<exam question>{logistic regression}; elastic net \emph{logistic} regression (tune \texttt{penalty},
+\texttt{mixture}); grids as in Q3 (reuse). \textbf{Q10.} Fit them all to the folds.
+\ans 623 / 268; folds 498/125 (Fold1--4), 500/123 (Fold5); training \texttt{age} missing 128 (imputed; \texttt{cabin} unused). Impute \emph{before}
+dummying (the imputation model uses \texttt{pclass}, \texttt{sex} as factors). No \texttt{step\_normalize()}: kknn (\texttt{scale = TRUE}) and glmnet
+(\texttt{standardize = TRUE}) standardize internally. Grids are data-free, reusable: again 555 fits. \texttt{metrics = metric\_set(roc\_auc, accuracy)}.\ixch<in R>{metric\_set()}
+\end{qbox}
+
+\begin{qbox}{HW4 Q11--Q12}
+\textbf{Prompt Q11.} \texttt{collect\_metrics()}: mean and SE of \ix<exam question>{AUC} (area under the ROC curve) per model across folds. Which is best?
+Explain how/why.
+\ans
+\begin{routput}
+KNN k = 1..10: .7258 .7609 .7773 .7871 .7985 .8007
+   .8062 .8076 .8121 .8139 (SE .024-.032)
+logistic .8340 (SE .02197), CV accuracy .7481
+EN mixture: 0     .111  .222  .333 ... 1
+pen <=4.6e-4 .8328 .8344-.8351 for every mix > 0
+pen 6e-3     .8328 .8373 .8365 .8359 -> .8351
+pen 7.7e-2   .8288 .8247 .8225 .8191 -> .8069
+pen 1        .8062 .8101 .7509 .5000 (all mix>=.333)
+SE .021-.027, exactly 0 where AUC = .5
+one-SE, desc(penalty): pen .0774, mix 0 -> .8288
+\end{routput}
+\ixh<R output>{AUC}\ixh<example>{one-standard-error rule}%
+KNN AUC rises with $k$; at $k=1$ the ``probabilities'' are $\approx$0/1: almost no ranking. Slight shrinkage helps (correlated \texttt{fare},
+\texttt{pclass}, fare interactions). Parsimony: plain logistic or the one-SE EN.
+\mine winning mixture 1: split and folds identical to the key's, only \texttt{step\_upsample(..., seed = 3435)} differed; re-run reproduces my numbers
+exactly: logistic 0.83453, EN (penalty 0.006, mixture 1) 0.83497.
+\par\textbf{Prompt Q12.} Finalize + \texttt{fit()} on the entire training set; \texttt{augment()} on testing; compare testing ROC AUC with its average
+across folds.
+\ans
+\begin{routput}
+          Truth          test - CV = .047 = 2.14 SE
+Prediction Yes  No       spec 136/165 = .824
+       Yes  88  29       (sens 88/103 = .854)
+       No   15 136       plain glm test AUC .8772
+\end{routput}
+\ixh<R output>{confusion matrix}\ixh<R output>{specificity (TNR)}%
+Test above CV: 268-row test set (103 survivors) is noisy; final fit on 623 rows vs.\ $\approx$498 per fold (helps a little). \texttt{tidy()}: log-odds of
+\texttt{No}, \texttt{sex\_male} $+2.02$, \texttt{pclass\_X3} $+1.92$ = higher odds of \emph{dying}.\ixh<interpretation>{log odds}
+\mine test 0.886 vs.\ CV 0.835 ($\approx$2.5 SE); ``generalizes to new data, not poorly but not perfectly'' explains nothing: same cause as Q6.
+\end{qbox}
+
+\begin{qbox}{HW4 Q13--Q14 (231)}
+\textbf{Prompt.} $Y=\beta+\epsilon$, $\epsilon\sim N(0,\sigma^2)$, $n$ observations, uncorrelated errors. Q13: derive the least-squares estimate of $\beta$.
+Q14: LOOCV ($n$ folds): derive $\mathrm{Cov}(\hat\beta^{(1)},\hat\beta^{(2)})$, the LS estimators from taking the first / second fold as the training set.%
+\ixh<exam question>{leave-one-out cross-validation (LOOCV)}\ixh<exam question>{least squares}
+\ans $\mathrm{Var}(\bar y)=\sigma^2/n$; $\mathrm{Var}(\hat\beta^{(j)})=\sigma^2/(n-1)$. Simulation ($n=8$, $\sigma^2=4$, 200{,}000 reps): Cov 0.4870 vs.\
+0.4898, Cor 0.8564 vs.\ 0.8571. Read literally (train on $y_1$ alone): Cov $=0$, but that is not LOOCV.
+\mine Q13--14 not attempted (rest of HW4 agreed with the key).
+\end{qbox}
+
+%% =====================================================================
+\subsection{Homework 5 --- Pok\'emon primary type: elastic net vs.\ random forest}
+\ixch<exam question>{Pokemon}\ixh<exam question>{random forest}\ixh<exam question>{elastic net}%
+\textbf{Prompt.} \texttt{Pokemon.csv} (Kaggle): 721 Pok\'emon; each has a primary type (some a secondary), strong against some types, weak against others
+(Fire: weak to Water, strong vs.\ Grass). Predict the \textbf{primary type} (classification) from generation, legendary status and six battle stats.
+Codebook: \texttt{\#}, Name, Type 1 (outcome), Type 2, Total (= sum of the six stats), HP, Attack/Defense (normal attacks), Sp.\ Atk/Sp.\ Def
+(special), Speed (who attacks first); Generation, Legendary (CSV only).
+\ans 800 rows $\times$ 13: Mega evolutions / alternate forms share a \texttt{\#} (\texttt{VenusaurMega Venusaur}).
+
+\begin{qbox}{HW5 Ex1--Ex4}
+\textbf{Prompt Ex1.} Load \ixc<exam question>{janitor}; \ixc<exam question>{clean\_names()} the data, keep the result. What happened? Why useful?
+\textbf{Ex2.} Bar chart of \texttt{type\_1} (all data). How many classes? Types with very few Pok\'emon (which)? With \ixc<exam question>{forcats}, lump all
+levels except the top 6 (Bug, Fire, Grass, Normal, Water, Psychic) into ``Other''. Convert \texttt{type\_1}, \texttt{legendary} to factors.
+\ans Only names change (\texttt{\#}$\to$\texttt{number}, \texttt{Sp.\ Atk}$\to$\texttt{sp\_atk}: snake\_case, duplicates get \texttt{\_2}): no backticks
+in formulas. \texttt{read\_csv()}: \texttt{Legendary} logical, \texttt{Generation} numeric.
+\begin{routput}
+Water 112 Normal 98 Grass 70 Bug 69 Psychic 57 Fire 52
+Electric/Rock 44 ... Poison 28 Fighting/Steel 27 Ice 24
+Fairy 17 Flying 4; Other 342; legendary F 735, T 65
+generation 1:166 2:106 3:160 4:121 5:165 6:82
+\end{routput}
+\texttt{fct\_lump\_n(factor(type\_1), n = 6, other\_level = "Other")}\ixch<in R>{fct\_lump\_n()}; ``Other'' last; no tie at rank 6 (52 vs.\ 44). Also
+\texttt{generation = factor(generation)}, else \texttt{step\_dummy()} skips it. Flying: $\approx$3 in training, $\approx$1 per fold.
+\par\textbf{Prompt Ex3.} Initial split stratified on the outcome, any proportion; verify row counts. 5-fold CV on training, stratified on \texttt{type\_1}
+(hint: \texttt{strata}). Why is stratified sampling for CV useful?\ixh<exam question>{stratified cross-validation}
+\ans 70/30 $\to$ 559/241 (0.6988: rounding within strata); folds 447/112 \dots\ 448/111.
+\begin{routput}
+train (test) n: Bug 47 (22) Fire 34 (18) Grass 46 (24)
+ Normal 65 (33) Psychic 45 (12) Water 80 (32) Other
+ 242 (100); shares within .015 of the full data except
+ test Psychic .050 (full .071); pool .1: Bug 5-11/fold
+\end{routput}
+\ixh<R output>{stratified sampling}%
+\texttt{pool = 0} (warning ``may be statistically risky'') or \texttt{0.05}: all 7 classes stratified, 7--8 Fire and 9--10 Bug per fold.
+\par\textbf{Prompt Ex4.} Correlation matrix\ixh<exam question>{correlation matrix}{} of the training set with \ixc<exam question>{corrplot}; handle categorical variables as
+you like, justify. What relationships?
+\ans 6 stats + \texttt{total}; \texttt{legendary} 0/1 (point-biserial), \texttt{generation} 1--6 (ordered in time); dropped \texttt{type\_1},
+\texttt{type\_2} (nominal, often missing), \texttt{name}, \texttt{number} (IDs). \texttt{corrplot(cor\_mat, method = "color", type = "lower",
+addCoef.col = "black", diag = FALSE)}\ixch<in R>{corrplot()}. Stats vs.\ \texttt{total} 0.58--0.74 (by construction); every stat pair $\ge0$:
+\texttt{sp\_atk}--\texttt{sp\_def} 0.53, \texttt{defense}--\texttt{sp\_def} 0.49, \texttt{attack}--\texttt{defense} 0.48; \texttt{defense}--\texttt{speed} 0.03 (bulky $\ne$ fast), \texttt{hp}--\texttt{speed} 0.16; \texttt{legendary}--\texttt{total} 0.49;
+\texttt{generation} $|r|\le0.09$.\ixh<interpretation>{Pearson correlation}{} Moderate \ix<interpretation>{multicollinearity} $\Rightarrow$ penalize.
+\end{qbox}
+
+\begin{qbox}{HW5 Ex5--Ex7}
+\textbf{Prompt Ex5.} Recipe for \texttt{type\_1} from \texttt{legendary}, \texttt{generation}, \texttt{sp\_atk}, \texttt{attack}, \texttt{speed},
+\texttt{defense}, \texttt{hp}, \texttt{sp\_def}; dummy-code \texttt{legendary}, \texttt{generation}; center and scale all predictors. \textbf{Ex6.} Elastic
+net tuning \texttt{penalty}, \texttt{mixture} (\ixc<exam question>{multinom\_reg()}, \texttt{glmnet}): model + workflow; regular grid, 10 levels each,
+\texttt{mixture} 0--1, \texttt{penalty} 0.01--3 on the \texttt{identity\_trans()} scale (else give the values in base 10). \textbf{Ex7.} Random forest +
+workflow: \texttt{ranger}, \texttt{importance = "impurity"}, tune \texttt{mtry}, \texttt{trees}, \texttt{min\_n}; explain each (from the
+\texttt{rand\_forest()} docs). Regular grid, 8 levels each, plausible ranges; \texttt{mtry} must lie in 1--8: explain why values outside make no sense. What
+model is \texttt{mtry = 8}?\ixh<exam question>{mtry}\ixh<exam question>{bagging}
+\ans Baked: \texttt{sp\_atk attack speed defense hp sp\_def type\_1 legendary\_TRUE.\ generation\_X2 \dots\ generation\_X6} (the dot: \texttt{make.names("TRUE")},
+reserved word). Penalties 0.01, 0.342, 0.674, \dots, 3 (step 0.332, even in raw units). glmnet multinomial = softmax, one coefficient vector per class (7). $100\times5=500$ fits, $\approx$7 s. RF grid \texttt{mtry(c(1, 8))},
+\texttt{trees} 100, 200, \dots, 800, \texttt{min\_n} 2, 7, \dots, 37 (ranger's \texttt{min.node.size}).
+\end{qbox}
+
+\begin{qbox}{HW5 Ex8}
+\textbf{Prompt.} Fit all models to the folds with \texttt{tune\_grid()} (the forest takes 5--15+ min: tune outside the .Rmd, save, load).
+\texttt{autoplot()}: what do you notice? Larger or smaller \texttt{penalty}, \texttt{mixture} better for ROC AUC? \texttt{min\_n}, \texttt{trees},
+\texttt{mtry}? Best EN and best RF (exact values)?
+\ans
+\begin{routput}
+EN mean AUC  mix: 0   .111 .222 .333 .444 ... 1
+penalty 0.010    .688 .690 .689 .689 .688 ... .681
+        0.342    .657 .593 .525 .500 .500 ... .500
+        0.674    .648 .526 .500 .500 .500 ... .500
+        1.007    .645 .500 .500 .500 .500 ... .500
+        3.000    .636 .500 .500 .500 .500 ... .500
+RF (mtry,trees,min_n): (8,100,27) .7191, (3,700,32)
+ .7187, (4,500,22) .7183; worst (1,100,37) .673
+trees 100 .702, 200 .707, 300-500 .708, 600+ .709
+min_n 2 .704, 7 .706, 12 .707, 17-22 .708, 27+ .709
+\end{routput}
+\ixh<R output>{hyperparameter tuning}%
+EN accuracy 0.415--0.429 at penalty 0.01, else exactly 0.433 (= Other's share of the analysis sets); best EN SE 0.0124. Key's log grid
+$10^{-5}$--1: optimum penalty $\approx0.003$, AUC 0.692. Best RF accuracy 0.445; 492 of 512 forests beat the best EN. RF autoplot: panel per
+\texttt{min\_n}, $x$ = \texttt{mtry}, colour = \texttt{trees}; 100-tree line low and jagged, lines overlap from 300; accuracy 0.41--0.45. EN is linear
+in the log-odds; RF uses thresholds/interactions (high \texttt{sp\_atk} \emph{and} \texttt{sp\_def} $\to$ Psychic).
+\mine EN 0.659, RF (\texttt{mtry} 2, 300 trees, \texttt{min\_n} 35) 0.691; my folds: RF won 4 of 5, paired SE 0.018, $t\approx1.7$. My \texttt{min\_n}
+trend (smaller better) was opposite to the key's; both $\le0.007$. My \texttt{pool = 0.05} split alone moved the EN CV AUC by $\approx$0.03.
+\end{qbox}
+
+\begin{qbox}{HW5 Ex9--Ex10}
+\textbf{Prompt Ex9.} Best RF by \texttt{roc\_auc}; fit to training, evaluate on testing. Training: \ixc<exam question>{vip()} plot (keep
+\texttt{importance = "impurity"} in the final fit): most/least useful variables, expected? Testing: one ROC curve per outcome level; heat map of the
+confusion matrix. \textbf{Ex10.} How did the best RF do on the test set? Which types does it predict best/worst, and why?
+\ans \texttt{vip::vi()}\ixch<in R>{vi()}: plain \texttt{vi()} clashes with \texttt{utils::vi} (an editor) under \texttt{tidymodels\_prefer()}. Dummies:
+\texttt{generation\_X6} 3.92, X2 2.95, X5 2.31, X3 1.59, \texttt{legendary\_TRUE.}\ 1.09, X4 1.07. Surprise: \texttt{attack}, \texttt{speed} edge
+\texttt{sp\_atk}; permutation importance is less biased.\ixh<interpretation>{variable importance}
+\begin{routput}
+1-vs-rest test AUC: Normal .811 (n 33) Psychic .783 (12)
+ Bug .678 (22) Fire .673 (18) Other .666 (100)
+ Water .659 (32) Grass .648 (24)
+recall: Bug 3/22 Fire 1/18 Grass 1/24 Normal 2/33
+ Psychic 1/12 Water 5/32 Other 90/100
+\end{routput}
+\ixh<R output>{confusion matrix}%
+Training means: Psychic highest \texttt{sp\_atk} 98, \texttt{sp\_def} 89, \texttt{speed} 82; Normal highest \texttt{hp} 81, low \texttt{sp\_atk} 58;
+Bug lowest \texttt{hp} 58. ROC: Normal $\approx$75\% sensitivity at $\approx$25\% FPR; Grass, Water, Other near the diagonal; Bug, Fire good early, then
+flat. Tuned EN, same test set: AUC 0.667. Other's 90\% recall only because it is predicted for 83\%; Water
+(most varied), Grass average; Other mixes 12 types and, at 43\%, gets the top probability for most. Fixes: \ix<dealing with>{up-sampling}, class weights,
+thresholds; \texttt{type\_2}, abilities, moves unused.
+\mine test 0.737 vs.\ CV 0.691, blamed on 557 vs.\ $\approx$446 training rows: mainly sampling noise (best forest's fold AUCs 0.645--0.725). My refit:
+accuracy 0.436, Other predicted 234 of 243. My RF recipe had no dummies: \texttt{mtry = 8} literally bagging; \texttt{generation} one VIP variable (7.8).
+\end{qbox}
+
+\begin{qbox}{HW5 Ex11--Ex12 (231)}
+\textbf{Prompt Ex11.} 2020--21: Stephen Curry made 337 of 801 three-point attempts (42.1\%). Bootstrap\ixh<exam question>{bootstrap}{} a sequence of 337
+ones and 464 zeros: save the mean of each of 1000 bootstrap samples (bootstrap FG\%); histogram; 99\% bootstrap \ix<exam question>{confidence interval}
+for his ``true'' FG\% via \texttt{quantile()}; print the endpoints. \textbf{Ex12.} Abalone data from earlier HWs: fit and tune a \textbf{random forest}
+for \texttt{age}; stratified CV; choose ranges for \texttt{mtry}, \texttt{min\_n}, \texttt{trees}; present results; final model's test \textbf{RMSE}?
+\ans Ex11: bootstrap means: mean 0.4205, SD (bootstrap SE) 0.018, range 0.352--0.473, bell-shaped. Normal-approximation 99\% CI (0.3758, 0.4657);
+theoretical SE $\sqrt{0.421\cdot0.579/801}=0.0174$. Quantiles 0.01/0.99 would give a 98\% CI.\ixh<example>{standard error}{} Ex12: 70/30 (2922/1255),
+\texttt{strata = age}, recipe dummy + normalize (9 columns); grid \texttt{mtry} 1--9, \texttt{trees} 100--500, \texttt{min\_n} 5--45, levels 5: 125 $\times$ 5 folds.
+\begin{routput}
+best mtry 5, 300 trees, min_n 25: CV RMSE 2.105 (SE
+ .041), R^2 .559; top 5 all mtry 5; range 2.105-2.308
+mtry x min_n (5..45): 1 2.272->2.304; 3 2.124 2.116
+ 2.113 2.120 2.125; 5 2.130 2.115 2.109 2.109 2.111;
+ 7 2.138->2.110; 9 2.151->2.118
+test rmse 2.24733 rsq .54716 mae 1.57315 (lm 2.2655)
+impurity: shell_weight 9632, shucked 3310, whole 2851
+\end{routput}
+\ixh<R output>{variable importance}\ixh<R output>{root mean squared error (RMSE)}%
+Trees: 100 2.16, 200+ 2.15. \texttt{mtry} 9 = all columns = bagging; size/weight variables correlated ($r$ 0.77--0.99). \texttt{min\_n} 25--45 best for
+\texttt{mtry} $\ge5$ (big leaves average noisy ages). Test above CV: best of 125 (optimistic) + split noise; test-age SD 3.34. Forest barely beats lm:
+older abalone stop growing.
+\mine Ex11--12 not attempted.
+\end{qbox}

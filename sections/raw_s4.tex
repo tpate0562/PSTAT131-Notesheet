@@ -1,0 +1,84 @@
+%% raw_s4.tex -- RAW (Part IV): Slide Set 4 "Resampling Methods" (35 slides), trimmed to what Part III
+%% (f1_resampling, f5_rcode, f6_exam, f7_practice_final, atlas F33-F40) lacks, then compressed.
+%% Sources: final/notes/slides4_resampling_tuning.md; slide images work/render/slides4/pNNN.png.
+\section{Slide Set 4 --- Resampling, tuning, model comparison}
+\ixh<example>{resampling}\ixh<example>{cross-validation}
+{\color{figgray}\itshape [Covered in Part III, omitted: S4.1, 3--5, 7--8, 10, 12--15, 18, 21--22, 24--26, 30--32, 35.]}
+
+\slide{4}{2}{So far in 131/231\ldots}
+Regression: linear regression, KNN. Classification: logistic regression, LDA/QDA, KNN.
+\textbf{There is no ``best'' method for all datasets}\ixh<definition>{no free lunch}{} $\Rightarrow$ choose per data set
+(\ixh<when to use>{model selection}model selection).
+
+\slide{4}{6}{Validation set approach}
+\fig{one bar: Training (blue) $\approx50\%$, Validation (green) $\approx25\%$, Test (pink) $\approx25\%$.}\ixh<example>{validation set approach}
+
+\slide{4}{9}{A polynomial regression example}
+\fig{\ixch<example>{Auto}\texttt{Auto}: mpg (10--50) vs.\ horsepower (50--230), curved decreasing cloud. Linear (orange) misses the
+curvature; degree 2 (blue) follows it; degree 5 (green) bends down near hp 50 and shoots up past hp 200 (variance at the
+edges).}\ixh<example>{polynomial regression}\ixh<example>{overfitting}
+
+\slide{4}{11}{A validation set approach}
+\fig{one split\ixh<example>{validation set approach}: MSE 23.5 ($d=1$), 19.0 (2), 19.3 (3, 4), 18.8 (5), 18.6 (6), 18.4 ($d=7$--10).
+10 splits: 21--29 at $d=1$; at $d\ge2$ from $\approx15$--16 (lowest, yellow) to 22--25 (two orange curves). \fref{35}}
+
+\slide{4}{16}{$K$-fold cross-validation ($k=5$)}
+``Cubic regression as an example'': $\text{mpg}=\beta_0+\beta_1\text{hp}+\beta_2\text{hp}^2+\beta_3\text{hp}^3+\varepsilon$; 5 rows, row $i$
+holds out block $i$ $\to\text{MSE}_i$; $\text{CV}_{(5)}=\frac1k\sum_{i=1}^5\text{MSE}_i$.\ixh<example>{k-fold cross-validation}
+
+\slide{4}{17, 19}{Validation set vs.\ 10-fold CV; LOOCV}
+\fig{LOOCV\ixh<example>{leave-one-out cross-validation (LOOCV)}{} (one curve): 24.2 ($d=1$), 19.2 (2), 19.3 (3), 19.4 (4), 19.0 (5, 6),
+\textbf{min 18.8} (7), 18.9 (8), 19.0 (9), 19.5 (10). 10-fold CV, $\approx9$ fold assignments: 24.1--24.5 at $d=1$, all
+19--19.5 for $d=2$--9; at $d=10$ one run jumps to $\approx21$.\ixh<example>{k-fold cross-validation} \fref{35}}
+
+\slide{4}{20}{[CV vs.\ true test MSE, 3 simulations]}
+\fig{$x$ = flexibility 2--$\approx$40 (log). Left (MSE 0--3): true min $\approx1.1$ at $\approx6$; LOOCV and 10-fold coincide,
+min $\approx0.75$ at $\approx8$--9; all $>2.5$ at the right end. Middle: true flat $\approx1.05$, min at $\approx3$; CV min
+$\approx1.0$ at $\approx5$; CV curves blow up past $\approx20$, faster than the truth. Right (0--20): true 18.8, CV $\approx15.5$
+at flexibility 2; all $\approx1.3$ from $\approx6$ to 20; all three minima at $\approx10$.\ixh<interpretation>{cross-validation} \fref{36}}
+
+\slide{4}{23}{CV for classification problems}
+\fig{Gold = test, blue = training, black = 10-fold CV error rate\ixh<example>{error rate}.
+Logistic, polynomial order 1--10: training 0.20, 0.185, 0.135, 0.13 (order 4), up to 0.15 (6), 0.12 (10); test 0.20, 0.197,
+\textbf{min 0.16} (3), $\approx0.162$ to order 6, 0.176 (8), 0.192 (10); CV 0.205, 0.195, 0.15, \textbf{min 0.145} (4), 0.165
+(7--8), 0.195 (10).
+KNN, $1/K$ 0.01--1: training 0.185 at 0.01, below 0.11 past $1/K\approx0.07$; test 0.19 at 0.01, \textbf{min 0.135} at
+$1/K\approx0.09$, 0.17 at $1/K=1$; CV 0.195 at 0.01, shoulder 0.155 at 0.02--0.03, \textbf{min 0.118} at $1/K\approx0.12$,
+0.13 at 1.\ixh<example>{training error}\ixh<example>{testing error} \fref{37}}
+
+\slide{4}{27--29}{themis (\texttt{https://themis.tidymodels.org/})}
+\ixch<main section>{themis}\ixh<example>{class imbalance}
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X l c c@{}}
+\toprule
+name & function & multi-class & \texttt{under\_ratio}\\\midrule
+Random minority over-sampling with replacement & \ixc<in R>{step\_upsample()} & \checkmark & \\
+Synthetic Minority Over-sampling Technique\ixh<definition>{SMOTE} & \ixc<in R>{step\_smote()} & \checkmark & \\
+Borderline SMOTE-1 / SMOTE-2\ixh<definition>{Borderline SMOTE} & \texttt{step\_bsmote(method = 1 / 2)}\ixch<in R>{step\_bsmote()} & \checkmark & \\
+Adaptive synthetic sampling approach for imbalanced learning\ixh<definition>{ADASYN} & \ixc<in R>{step\_adasyn()} & \checkmark & \\
+Generation of synthetic data by Randomly Over Sampling Examples\ixh<definition>{ROSE} & \ixc<in R>{step\_rose()} & -- & \\\midrule
+Random majority under-sampling with replacement & \ixc<in R>{step\_downsample()} & \checkmark & \checkmark\\
+NearMiss-1\ixh<definition>{NearMiss-1} & \ixc<in R>{step\_nearmiss()} & \checkmark & \checkmark\\
+Extraction of majority-minority Tomek links\ixh<definition>{Tomek links} & \ixc<in R>{step\_tomek()} & -- & --\\\bottomrule
+\end{tabularx}}
+\begin{rcode}
+recipe(~., example_data) %>%                (*@\ixch<in R>{recipe()}@*)
+  step_upsample(class, over_ratio = 1) %>%  # S4.28: = 0.5 (*@\ixch<in R>{over\_ratio}@*)
+  # S4.29: step_downsample(class, under_ratio = 1) (*@\ixch<in R>{under\_ratio}@*)
+  prep() %>%                                (*@\ixch<in R>{prep()}@*)
+  bake(new_data = NULL) %>%                 (*@\ixch<in R>{bake()}@*)
+  ggplot(aes(class)) +                      (*@\ixch<in R>{ggplot()}@*)
+  geom_bar()                                (*@\ixch<in R>{geom\_bar()}@*)
+\end{rcode}
+\fig{bar charts of \texttt{count} by \texttt{class} a--e: all 50 (S4.27); all 10 (S4.29).}\ixh<example>{up-sampling}\ixh<example>{down-sampling}
+
+\slide{4}{33}{Bootstrap in practice}
+\ixh<example>{bootstrap}
+Original data $Z$: obs 1 $(X,Y)=(4.3, 2.4)$, obs 2 $(2.1, 1.1)$, obs 3 $(5.3, 2.8)$. Bootstrap data sets ($n=3$, with
+replacement): $Z^{*1}=$ obs $\{3,1,3\}\to\hat\alpha^{*1}$; $Z^{*2}=\{2,3,1\}\to\hat\alpha^{*2}$; \ldots; $Z^{*B}=\{2,2,1\}\to\hat\alpha^{*B}$;
+then $\text{SE}_B(\hat\alpha)$.
+
+\slide{4}{34}{Bootstrap from pop.\ vs.\ in practice}
+\fig{histograms of 1000 $\hat\alpha$: True (orange, $\alpha$ 0.35--0.95, peak $\approx240$ at 0.55--0.65) vs.\ Bootstrap (blue,
+0.3--0.9, peak $\approx235$ at 0.55--0.6); pink line at 0.6. Boxplots: True median 0.60, box 0.54--0.65, whiskers 0.39--0.81;
+Bootstrap median 0.57, box 0.51--0.63, whiskers 0.35--0.80.}\ixh<interpretation>{bootstrap}\ixh<interpretation>{sampling distribution}
