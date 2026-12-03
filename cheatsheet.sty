@@ -231,11 +231,12 @@
 \prop_new:N \g_cs_ix_ctxorder_prop
 \prop_gset_from_keyval:Nn \g_cs_ix_ctxorder_prop
   {
-    definition = 01, explained = 02, example = 03, dealing~with = 04,
-    comparison = 05, interpreting = 06, code = 07, R~output = 08,
-    pitfall = 09, debugging = 10, exam~tips = 11, practice~exam = 12,
-    past~midterm = 13, exam~question = 14, homework = 15, lab = 16,
-    slides = 17, reading = 18, figure = 19
+    main~section = 00, definition = 01, formula = 02, example = 03, interpretation = 04,
+    comparison = 05, choosing = 06, when~to~use = 07, dealing~with = 08,
+    pitfall = 09, in~R = 10, R~output = 11, exam~question = 12, mention = 13,
+    explained = 21, interpreting = 22, code = 23, debugging = 24,
+    exam~tips = 25, practice~exam = 26, past~midterm = 27, homework = 28,
+    lab = 29, slides = 30, reading = 31, figure = 32
   }
 
 % box titles -> labels (case-insensitive regexes on the title text)
@@ -345,7 +346,10 @@
     \str_set:Ne #1 { \str_lowercase:f { #1 } }
   }
 
-% core: #1 optional sort key (may be empty), #2 term, #3 = c for code style
+% core: #1 per-mention context label (may be empty -> automatic label),
+%       #2 optional sort key (may be empty), #3 term, #4 = c for code style
+\cs_new_protected:Npn \__cs_ix:nnnn #1 #2 #3 #4
+  { \tl_if_blank:nTF {#1} { \__cs_ix:nnn {#2} {#3} {#4} } { \group_begin: \cs_ix_setctx:nn { 10 } {#1} \__cs_ix:nnn {#2} {#3} {#4} \group_end: } }
 \cs_new_protected:Npn \__cs_ix:nnn #1 #2 #3
   {
     \bool_if:NT \g_cs_ix_on_bool
@@ -389,14 +393,16 @@
       }
   }
 
-% \ix[sort]{term}   prints term and indexes it
-% \ixh[sort]{term}  indexes only (hidden)
-% \ixc[sort]{code}  prints \texttt{code} and indexes it in typewriter
-% \ixch[sort]{code} hidden code entry
-\NewDocumentCommand \ix   { O{} m } { \__cs_ix:nnn {#1} {#2} {} #2 }
-\NewDocumentCommand \ixh  { O{} m } { \__cs_ix:nnn {#1} {#2} {} \ignorespaces }
-\NewDocumentCommand \ixc  { O{} m } { \__cs_ix:nnn {#1} {#2} { c } \texttt{#2} }
-\NewDocumentCommand \ixch { O{} m } { \__cs_ix:nnn {#1} {#2} { c } \ignorespaces }
+% \ix<label>[sort]{term}   prints term and indexes it
+% \ixh<label>[sort]{term}  indexes only (hidden)
+% \ixc<label>[sort]{code}  prints \texttt{code} and indexes it in typewriter
+% \ixch<label>[sort]{code} hidden code entry
+% <label> (optional) = what THIS mention does with the term (definition, example,
+% mention, ...); it beats the automatic, location-based label.
+\NewDocumentCommand \ix   { D<>{} O{} m } { \__cs_ix:nnnn {#1} {#2} {#3} {} #3 }
+\NewDocumentCommand \ixh  { D<>{} O{} m } { \__cs_ix:nnnn {#1} {#2} {#3} {} \ignorespaces }
+\NewDocumentCommand \ixc  { D<>{} O{} m } { \__cs_ix:nnnn {#1} {#2} {#3} { c } \texttt{#3} }
+\NewDocumentCommand \ixch { D<>{} O{} m } { \__cs_ix:nnnn {#1} {#2} {#3} { c } \ignorespaces }
 
 % "see" cross references from the alias table, written once
 \cs_new_protected:Npn \cs_ix_write_aliases:
