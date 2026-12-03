@@ -68,14 +68,14 @@ Available macros (from `cheatsheet.sty`):
 The index lists, for every term, the page and the grid cell (A1–H11) of each place it appears.
 Positions are computed automatically from where the macro sits in the final PDF, so put each macro
 exactly where the term appears in the text.
-Each location also gets a 1-2 word context label, assigned automatically from where it sits:
-`keybox` → definition, `topic` → explained, `trap` → pitfall, `rcode` → code, `routput` → R output,
-box titles containing "Worked/example" → example, "Handling" → dealing with, "vs/compar" → comparison,
-"Reading/interpret/output" → interpreting, "bug" → debugging, "tidymodels/pipeline" → code;
-`qbox` titles "PE ..." → practice exam, "Sai ..." → past midterm, "HW..." → homework, "Worked..." → example;
-whole files via `\inputsection[label]{file}` in main.tex (slides, lab, homework, reading, exam tips, ...).
-Terms with >= `\ixsubthreshold` (main.tex, 10) locations are listed in the index grouped by these labels.
-Use `\ixctx{label}` inside a box only to override a wrong automatic label.
+Frequent terms (>= `\ixsubthreshold` locations, 10 in main.tex) are listed in the index grouped by a
+1-2 word context label. Give every mention of a frequent term an explicit semantic label saying what
+THAT mention does with the term: `\ix<definition>{overfitting}`, `\ixc<in R>{fit()}`,
+`\ixch<in R>[sortkey]{recipe()}` (label before `[sort]`). Vocabulary and rules: work/LABEL_GUIDE.md.
+Run `python3 tools/ixmentions.py --check` after editing. It lists unlabelled frequent-term mentions.
+Without a label, a location falls back to an automatic label from its box (`keybox` → definition,
+`topic` → explained, `trap` → pitfall, `rcode` → code, `qbox` → exam question/practice exam/...) or
+from the file (`\inputsection[label]{file}`).
 - `\ix{term}` — prints `term` AND indexes it. Use it on the actual word in running text:
   `the \ix{bias-variance tradeoff} says ...`.
 - `\ixh{term}` — indexes WITHOUT printing (for when the printed wording differs, e.g.

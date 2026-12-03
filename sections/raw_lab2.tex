@@ -2,14 +2,14 @@
 %% knitted output: work/text/lab2_html.txt, plots: work/html_imgs/lab2/img01-05.png
 \section{Lab 2 --- Model fitting with tidymodels: linear regression, KNN, missing data}
 {\color{figgray}\itshape [Omitted (in Part I): packages, split; recipe/\texttt{step\_dummy()}, \texttt{prep()}/\texttt{bake()}; \texttt{lm} spec/workflow/fit; \texttt{bind\_cols()}, pred-vs-actual code; RMSE values, test metrics (1146, 0.918, 751); KNN engine/mode + spec; \texttt{extract\_fit\_parsnip()} (best k 5); \texttt{vis\_miss()} \%s, \texttt{NA}/\texttt{drop\_na()} (153 $\to$ 111), imputation choices, linear-imputation recipe, missing-data rules.]}
-\ixh{linear regression}\ixh{KNN}\ixh{missing data}\ixch{tidymodels}\ixch{diamonds}%
+\ixh<mention>{linear regression}\ixh<mention>{KNN}\ixh{missing data}\ixch<main section>{tidymodels}\ixch<example>{diamonds}%
 
 \subsection{Recipe}
-\ixch{recipe()}%
-First step of any \rc{tidymodels} fit: a recipe\ixch{recipe()}; \rc{lm()}-like formula, \ix{outcome} first, then features\ixh{feature}{} (\rc{.} = all other variables):
+\ixch<main section>{recipe()}%
+First step of any \rc{tidymodels} fit: a recipe\ixch<definition>{recipe()}; \rc{lm()}-like formula, \ix<in R>{outcome} first, then features\ixh{feature}{} (\rc{.} = all other variables):
 \begin{rcode}
 simple_diamonds_recipe <-
-  recipe(price ~ ., data = diamonds_train)   (*@\ixch{recipe()}\ixh{formula (R)}@*)
+  recipe(price ~ ., data = diamonds_train)   (*@\ixch<in R>{recipe()}\ixh{formula (R)}@*)
 simple_diamonds_recipe
 \end{rcode}
 \begin{routput}
@@ -17,16 +17,16 @@ simple_diamonds_recipe
 ##    outcome          1
 ##  predictor          9
 \end{routput}
-(9 predictors\ixh{predictor}.) Display baked data neatly with \ixc{kbl()}/\ixc{kable\_styling()} (\ixc{kableExtra}, optional), \ixc{head()} for first rows, \ixc{scroll\_box()} to scroll:
+(9 predictors\ixh<R output>{predictor}.) Display baked data neatly with \ixc{kbl()}/\ixc{kable\_styling()} (\ixc{kableExtra}, optional), \ixc{head()} for first rows, \ixc{scroll\_box()} to scroll:
 \begin{rcode}
-prep(diamonds_recipe) %>%                 (*@\ixch{prep()}@*)
-  bake(new_data = diamonds_train) %>%     (*@\ixch{bake()}\ixch{new\_data}@*)
+prep(diamonds_recipe) %>%                 (*@\ixch<in R>{prep()}@*)
+  bake(new_data = diamonds_train) %>%     (*@\ixch<in R>{bake()}\ixch{new\_data}@*)
   head() %>%                              (*@\ixch{head()}@*)
   kable() %>%                             (*@\ixch{kable()}@*)
   kable_styling(full_width = F) %>%       (*@\ixch{kable\_styling()}@*)
   scroll_box(width = "100%", height = "200px")  (*@\ixch{scroll\_box()}@*)
 \end{rcode}
-{\color{figgray}\itshape [24 columns, split in 3 blocks of the same 6 rows; rounded to 4 places; \rc{clar\_k} = \rc{clarity\_k}. \rc{cut}, \rc{color}, \rc{clarity} are \emph{ordered} factors $\Rightarrow$ \rc{step\_dummy()} gives orthogonal-polynomial contrasts (\rc{cut\_1}..\rc{\_4}, \rc{color\_1}..\rc{\_6}, \rc{clarity\_1}..\rc{\_7}), not 0/1.]}\ixh{dummy variable}\ixh{orthogonal polynomial contrast}
+{\color{figgray}\itshape [24 columns, split in 3 blocks of the same 6 rows; rounded to 4 places; \rc{clar\_k} = \rc{clarity\_k}. \rc{cut}, \rc{color}, \rc{clarity} are \emph{ordered} factors $\Rightarrow$ \rc{step\_dummy()} gives orthogonal-polynomial contrasts (\rc{cut\_1}..\rc{\_4}, \rc{color\_1}..\rc{\_6}, \rc{clarity\_1}..\rc{\_7}), not 0/1.]}\ixh<pitfall>{dummy variable}\ixh{orthogonal polynomial contrast}
 \begin{routput}
 carat depth table    x    y    z price   cut_1   cut_2
  0.23  61.5    55 3.95 3.98 2.43   326  0.6325  0.5345
@@ -53,11 +53,11 @@ color_6 clar_1 clar_2 clar_3 clar_4 clar_5 clar_6 clar_7
 \textbf{Activity:} name and describe three \rc{step} functions not used here.
 
 \subsection{Linear Regression}
-\ixh{linear regression}\ixch{linear\_reg()}%
+\ixh<main section>{linear regression}\ixch<mention>{linear\_reg()}%
 \begin{rcode}
 lm_fit %>%
   extract_fit_parsnip() %>%  # parsnip object (*@\ixch{extract\_fit\_parsnip()}\ixch{parsnip}@*)
-  tidy()                     # tidy lm object (*@\ixch{tidy()}@*)
+  tidy()                     # tidy lm object (*@\ixch<in R>{tidy()}@*)
 \end{rcode}
 \begin{routput}
 ## # A tibble: 24 x 5
@@ -69,12 +69,12 @@ lm_fit %>%
 ## 10 cut_3         153.       17.2      8.90  5.99e- 19
 ## # ... with 14 more rows (rows 1-2, 5-6, 8 in Part I)
 \end{routput}
-\ixh{coefficient}\ixh{intercept}\ixh{standard error}\ixh{t-statistic}\ixh{p-value}%
-\textbf{Activities:} what does the \ix{intercept} represent? Effect of \rc{carat}: significant? Effect on \rc{price} of +1 \rc{carat}, all else fixed?\ixh{coefficient}\ixh{p-value}
+\ixh<R output>{coefficient}\ixh{intercept}\ixh{standard error}\ixh{t-statistic}\ixh<R output>{p-value}%
+\textbf{Activities:} what does the \ix{intercept} represent? Effect of \rc{carat}: significant? Effect on \rc{price} of +1 \rc{carat}, all else fixed?\ixh<exam question>{coefficient}\ixh<exam question>{p-value}
 
 Training-set predictions:\ixh{prediction}
 \begin{rcode}
-diamond_train_res <- predict(lm_fit, new_data = diamonds_train %>% select(-price))  (*@\ixch{predict()}\ixch{select()}@*)
+diamond_train_res <- predict(lm_fit, new_data = diamonds_train %>% select(-price))  (*@\ixch<in R>{predict()}\ixch<in R>{select()}@*)
 diamond_train_res %>% head()
 \end{rcode}
 \begin{routput}
@@ -90,9 +90,9 @@ Predicted vs.\ actual\ixh{predicted vs.\ actual plot}{} (training):
 \figref{19}
 Poor fit: perfect predictions would lie on the line; negative price predictions; poor once actual price $>\approx\$5{,}000$.
 
-Metric set (RMSE, $R^2$, MAE)\ixh{R-squared}\ixh{MAE}; same call for each model, train and test:
+Metric set (RMSE, $R^2$, MAE)\ixh<in R>{R-squared}\ixh<in R>{MAE}; same call for each model, train and test:
 \begin{rcode}
-diamond_metrics <- metric_set(rmse, rsq, mae)    (*@\ixch{metric\_set()}\ixch{rsq()}\ixch{mae()}@*)
+diamond_metrics <- metric_set(rmse, rsq, mae)    (*@\ixch<in R>{metric\_set()}\ixch{rsq()}\ixch{mae()}@*)
 diamond_metrics(diamond_train_res, truth = price,  (*@\ixch{truth}@*)
                 estimate = .pred)
 \end{rcode}
@@ -105,23 +105,23 @@ diamond_metrics(diamond_train_res, truth = price,  (*@\ixch{truth}@*)
 ## KNN2 train  152.  0.999   74.6
 ## KNN2 test   851.  0.955  421.
 \end{routput}
-{\color{figgray}\itshape [one 3-row tibble (\texttt{.metric .estimator=standard .estimate}) per row, combined here; data: \texttt{diamond\_train\_res}, \texttt{diamond\_\{train,test\}\_knn}, \texttt{\_knn2}.]}\ixh{RMSE}
-\textbf{Activities:} do train and test metrics differ? Explain why (or why not).\ixh{training error}\ixh{testing error}
+{\color{figgray}\itshape [one 3-row tibble (\texttt{.metric .estimator=standard .estimate}) per row, combined here; data: \texttt{diamond\_train\_res}, \texttt{diamond\_\{train,test\}\_knn}, \texttt{\_knn2}.]}\ixh<R output>{RMSE}
+\textbf{Activities:} do train and test metrics differ? Explain why (or why not).\ixh<exam question>{training error}\ixh<exam question>{testing error}
 
 \subsection{\emph{k}-Nearest Neighbors}
-\ixh{KNN}\ixch{nearest\_neighbor()}%
-Same recipe, \ix{KNN} model: \ixc{nearest\_neighbor()} instead of \ixc{linear\_reg()} (\url{https://parsnip.tidymodels.org/reference/nearest_neighbor.html}); only engine\ixch{engine}: \ixc{kknn}.
-\fig{Allison Horst cartoon ``parsnip::set\_engine()!'': race cars STAN, keras, GLMNET, lm --- parsnip = ``a standardized interface for fitting models and making predictions.''}\ixch{parsnip}\ixch{set\_engine()}
-Unlike LR, needs a \emph{hyperparameter}\ixh{hyperparameter}\ixh{tuning parameter}{} \rc{k} (number of neighbors). Optimal \rc{k} unknown; later resampling\ixh{resampling}, \ix{cross-validation}, tuning\ixh{tuning parameter}; for now default \rc{k}. \textbf{Activity:} what is the default \rc{k}, and how did you find out?
+\ixh<main section>{KNN}\ixch<main section>{nearest\_neighbor()}%
+Same recipe, \ix<in R>{KNN} model: \ixc<definition>{nearest\_neighbor()} instead of \ixc<mention>{linear\_reg()} (\url{https://parsnip.tidymodels.org/reference/nearest_neighbor.html}); only engine\ixch{engine}: \ixc<definition>{kknn}.
+\fig{Allison Horst cartoon ``parsnip::set\_engine()!'': race cars STAN, keras, GLMNET, lm --- parsnip = ``a standardized interface for fitting models and making predictions.''}\ixch{parsnip}\ixch<definition>{set\_engine()}
+Unlike LR, needs a \emph{hyperparameter}\ixh{hyperparameter}\ixh{tuning parameter}{} \rc{k} (number of neighbors). Optimal \rc{k} unknown; later resampling\ixh{resampling}, \ix<mention>{cross-validation}, tuning\ixh{tuning parameter}; for now default \rc{k}. \textbf{Activity:} what is the default \rc{k}, and how did you find out?
 \begin{rcode}
-knn_wflow <- workflow() %>%          (*@\ixch{workflow()}@*)
-  add_model(knn_model) %>%           (*@\ixch{add\_model()}@*)
-  add_recipe(simple_diamonds_recipe) (*@\ixch{add\_recipe()}@*)
-knn_fit <- fit(knn_wflow, diamonds_train)  (*@\ixch{fit()}@*)
+knn_wflow <- workflow() %>%          (*@\ixch<in R>{workflow()}@*)
+  add_model(knn_model) %>%           (*@\ixch<in R>{add\_model()}@*)
+  add_recipe(simple_diamonds_recipe) (*@\ixch<in R>{add\_recipe()}@*)
+knn_fit <- fit(knn_wflow, diamonds_train)  (*@\ixch<in R>{fit()}@*)
 \end{rcode}
-Train/test metrics: KNN5 columns above. Different \emph{k}: set it in \ixc{nearest\_neighbor()} (later the tuned parameter goes here too\ixh{cross-validation}); any \emph{k} from 1 to \emph{n}:
+Train/test metrics: KNN5 columns above. Different \emph{k}: set it in \ixc<in R>{nearest\_neighbor()} (later the tuned parameter goes here too\ixh<mention>{cross-validation}); any \emph{k} from 1 to \emph{n}:
 \begin{rcode}
-knn_model2 <- nearest_neighbor(neighbors = 2) %>%  (*@\ixch{nearest\_neighbor()}\ixch{neighbors}@*)
+knn_model2 <- nearest_neighbor(neighbors = 2) %>%  (*@\ixch<in R>{nearest\_neighbor()}\ixch<in R>{neighbors}@*)
   set_engine("kknn") %>%
   set_mode("regression")
 knn_wflow2 <- workflow() %>%
@@ -130,8 +130,8 @@ knn_wflow2 <- workflow() %>%
 knn_fit2 <- fit(knn_wflow2, diamonds_train)
 # predict()/bind_cols() as in Part I; metrics: KNN2 columns above
 \end{rcode}
-\ixh{overfitting}%
-\textbf{Activities:} which model (LR, KNN $k=5$, KNN $k=2$) is best on test data, and why?\ixh{model comparison} What explains the KNN train--test gap?\ixh{overfitting}\ixh{bias-variance tradeoff}{} How many predictors\ixh{predictor}{} are in the KNN model(s)? Would changing that number help?\ixh{curse of dimensionality}
+\ixh<exam question>{overfitting}%
+\textbf{Activities:} which model (LR, KNN $k=5$, KNN $k=2$) is best on test data, and why?\ixh{model comparison} What explains the KNN train--test gap?\ixh<exam question>{overfitting}\ixh<exam question>{bias-variance tradeoff}{} How many predictors\ixh<exam question>{predictor}{} are in the KNN model(s)? Would changing that number help?\ixh{curse of dimensionality}
 
 \subsection{Missing Data}
 \ixh{missing data}\ixch{airquality}%
@@ -176,18 +176,18 @@ airquality %>%
 \end{routput}
 Only two variables missing $\Rightarrow$ \ix{linear imputation} in the recipe:
 \begin{rcode}
-airquality_split <- initial_split(airquality, prop = 0.80,  (*@\ixch{initial\_split()}\ixch{prop}@*)
-                                strata = Ozone)             (*@\ixch{strata}@*)
+airquality_split <- initial_split(airquality, prop = 0.80,  (*@\ixch<in R>{initial\_split()}\ixch{prop}@*)
+                                strata = Ozone)             (*@\ixch<in R>{strata}@*)
 airquality_train <- training(airquality_split)              (*@\ixch{training()}@*)
 airquality_test <- testing(airquality_split)                (*@\ixch{testing()}@*)
 # air_recipe (2 x step_impute_linear()) in Part I
-prep(air_recipe) %>%                     (*@\ixch{prep()}@*)
-  bake(new_data = airquality_train) %>%  (*@\ixch{bake()}@*)
+prep(air_recipe) %>%                     (*@\ixch<in R>{prep()}@*)
+  bake(new_data = airquality_train) %>%  (*@\ixch<in R>{bake()}@*)
   kable() %>%
   kable_styling(full_width = F) %>%
   scroll_box(width = "100%", height = "200px")
 \end{rcode}
-\ixc{prep()}/\ixc{bake()} verify: missing values imputed (predicted) from the complete variables.
+\ixc<definition>{prep()}/\ixc<definition>{bake()} verify: missing values imputed (predicted) from the complete variables.
 \begin{routput}
 Solar.R Wind Temp Month Day Ozone
     149 12.6   74     5   3    12
@@ -206,6 +206,6 @@ Solar.R Wind Temp Month Day Ozone
     269  4.1   84     7   1   135
 \end{routput}
 {\color{figgray}\itshape [``imputed'' comments added by comparison with raw data. Linear imputation gave impossible negative Ozone ($-11$, $-12$, $-3$).]}\ixh{linear imputation}
-\textbf{Activities:} fit a linear regression\ixh{linear regression}{} on the imputed data; compare with one using mean imputation\ixh{mean imputation}\ixch{step\_impute\_mean()}{} for both variables.
+\textbf{Activities:} fit a linear regression\ixh<exam question>{linear regression}{} on the imputed data; compare with one using mean imputation\ixh{mean imputation}\ixch{step\_impute\_mean()}{} for both variables.
 
 \textbf{Resources:} \emph{Tidy Modeling with R} (\url{https://www.tmwr.org/}); ISLR labs in \rc{tidymodels} (\url{https://emilhvitfeldt.github.io/ISLR-tidymodels-labs/index.html}).

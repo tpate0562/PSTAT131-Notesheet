@@ -1,36 +1,36 @@
 % d3_evaluation.tex -- DISTILLED: model evaluation (train vs. test, regression metrics,
 % thresholds, confusion matrix, class imbalance, ROC/AUC, yardstick code)
 \section{Model evaluation: metrics, thresholds, ROC/AUC}
-\ixh{model evaluation}\ixh{model comparison}
+\ixh<main section>{model evaluation}\ixh{model comparison}
 
 %======================================================================
 \subsection{Train vs.\ test: where performance is measured}
-\ixh{training error}\ixh{testing error}
+\ixh<main section>{training error}\ixh<main section>{testing error}
 \begin{keybox}[Training vs.\ test error \src{S1.57--60, S1.89--91}]
 \begin{itemize}
-\item Regression. Training MSE\ixh{training error}\ixh{MSE}
+\item Regression. Training MSE\ixh<formula>{training error}\ixh{MSE}
   $=\frac1n\sum_{i=1}^{n}\big(y_i-\hat f(\mathbf x_i)\big)^2$ on the $n$ training points;
-  test MSE\ixh{testing error}{} $=\frac1m\sum_{i=1}^{m}\big(\tilde y_i-\hat f(\tilde{\mathbf x}_i)\big)^2$ on $m$
+  test MSE\ixh<formula>{testing error}{} $=\frac1m\sum_{i=1}^{m}\big(\tilde y_i-\hat f(\tilde{\mathbf x}_i)\big)^2$ on $m$
   points \emph{not seen or used} to fit. In both, $\hat f$ is obtained on the training set.
 \item Classification. \ix{error rate} $=\frac1n\sum_{i=1}^n I(y_i\ne\hat y_i)$ = fraction misclassified;
-  \ix{accuracy} $=1-$ error rate. Toy example \src{S1.90}: 2 of 5 wrong $\Rightarrow$ error rate $0.40$, accuracy $0.60$.
+  \ix<formula>{accuracy} $=1-$ error rate. Toy example \src{S1.90}: 2 of 5 wrong $\Rightarrow$ error rate $0.40$, accuracy $0.60$.
 \item Goal: the $\hat f$ with the smallest \emph{test} MSE / error rate. ``Can we just select $\hat f$ that
   minimizes training MSE? NO!'' Lowest training MSE $\ne$ lowest test MSE \src{S1.60}.
 \end{itemize}
 \end{keybox}
 
 \textbf{Why training error is optimistic.} $\hat f$ was chosen to fit exactly those training points
-(noise included), so it looks better on them than on new data. As \ix{flexibility} (complexity) grows,
+(noise included), so it looks better on them than on new data. As \ix<definition>{flexibility} (complexity) grows,
 training MSE/error rate keeps falling, but test error is U-shaped \src{S1.62, S1.101}\,\fref{2}:
 higher complexity $\to$ lower training error, but higher complexity $\not\to$ lower test error
-(see \ix{bias-variance tradeoff}).
+(see \ix<mention>{bias-variance tradeoff}).
 
 \begin{trap}[Overfitting / underfitting signatures]
 \begin{itemize}
-\item \ix{overfitting}: training performance $\gg$ test performance (train accuracy $\gg$ test accuracy;
+\item \ix<definition>{overfitting}: training performance $\gg$ test performance (train accuracy $\gg$ test accuracy;
   train RMSE $\ll$ test RMSE). Extreme case: 100\,\% training accuracy.
-\item \ix{underfitting} (too rigid, high \ix{bias}): train $\approx$ test, but both worse than a more flexible model.
-\item Compare models on \textbf{test} performance (or, later, \ix{cross-validation}). Lab 3 picks a model by
+\item \ix{underfitting} (too rigid, high \ix<definition>{bias}): train $\approx$ test, but both worse than a more flexible model.
+\item Compare models on \textbf{test} performance (or, later, \ix<choosing>{cross-validation}). Lab 3 picks a model by
   \emph{training} accuracy only because CV had not been covered: ``not a good idea in general'' \src{Lab 3}.
 \item A model with lower training error is \emph{not} always preferable \src{PE Q4c}.
 \end{itemize}
@@ -50,7 +50,7 @@ C & 100\% & 68\% & overfitting (gap 32 pts)\\
 \end{qbox}
 
 \begin{qbox}{Worked: Lab 2 \texttt{diamonds} (predict \texttt{price})}
-\ixch{diamonds}%
+\ixch<example>{diamonds}%
 \begin{tabular}{@{}lrrr@{}}
 \toprule
 Model & train RMSE & test RMSE & test $R^2$\\
@@ -60,7 +60,7 @@ KNN, $k=5$ & 386 & \textbf{711} & \textbf{0.968}\\
 KNN, $k=2$ & 152 & 851 & 0.955\\
 \bottomrule
 \end{tabular}
-\par Best on \emph{test}: \ix{KNN} $k=5$. $k=2$ has the best training RMSE ($R^2_{\text{train}}=0.999$) but the largest
+\par Best on \emph{test}: \ix<example>{KNN} $k=5$. $k=2$ has the best training RMSE ($R^2_{\text{train}}=0.999$) but the largest
 train--test gap $\Rightarrow$ overfitting. The linear model has train $\approx$ test but both high: a linear form is
 too rigid for $f$ here \src{Lab 2}.
 \end{qbox}
@@ -73,17 +73,17 @@ too rigid for $f$ here \src{Lab 2}.
 Metric & Definition & Better\\
 \midrule
 MSE\ixh{MSE} & $\frac1n\sum(y_i-\hat y_i)^2$ \ (units of $Y^2$) & lower\\
-RMSE\ixh{RMSE} & $\sqrt{\text{MSE}}$ \ (units of $Y$) & lower\\
-MAE\ixh{MAE} & $\frac1n\sum|y_i-\hat y_i|$ \ (units of $Y$) & lower\\
-$R^2$\ixh{R-squared} & $1-\frac{\text{SSR}}{\text{SST}}=1-\frac{\sum(y_i-\hat y_i)^2}{\sum(y_i-\bar y)^2}$ & higher\\
+RMSE\ixh<formula>{RMSE} & $\sqrt{\text{MSE}}$ \ (units of $Y$) & lower\\
+MAE\ixh<formula>{MAE} & $\frac1n\sum|y_i-\hat y_i|$ \ (units of $Y$) & lower\\
+$R^2$\ixh<formula>{R-squared} & $1-\frac{\text{SSR}}{\text{SST}}=1-\frac{\sum(y_i-\hat y_i)^2}{\sum(y_i-\bar y)^2}$ & higher\\
 RSE\ixh{residual standard error (RSE)} & $\sqrt{\frac{1}{n-2}\text{SSR}}$ (simple LR) & lower\\
 \end{tabular}
 \begin{itemize}
-\item \ix{RMSE} $\approx$ size of a typical prediction error in $Y$'s units (e.g.\ \$711 for \texttt{price}).
-  Squaring makes RMSE punish large errors more than \ix{MAE}; always MAE $\le$ RMSE.
-\item \ix{R-squared} $\in[0,1]$ = proportion of the variability in $Y$ that can be explained using $X$ \src{S2.30};
+\item \ix<interpretation>{RMSE} $\approx$ size of a typical prediction error in $Y$'s units (e.g.\ \$711 for \texttt{price}).
+  Squaring makes RMSE punish large errors more than \ix<comparison>{MAE}; always MAE $\le$ RMSE.
+\item \ix<interpretation>{R-squared} $\in[0,1]$ = proportion of the variability in $Y$ that can be explained using $X$ \src{S2.30};
   RSE = an absolute measure of lack of fit.
-\item \ixc{rsq()} in \ixc{yardstick} is the squared correlation of \texttt{truth} and \texttt{.pred}, so it stays in $[0,1]$ on test data too.
+\item \ixc{rsq()} in \ixc<mention>{yardstick} is the squared correlation of \texttt{truth} and \texttt{.pred}, so it stays in $[0,1]$ on test data too.
 \end{itemize}
 \end{keybox}
 \begin{trap}[RSE and $R^2$ favor flexible models \src{S2.30}]
@@ -91,10 +91,10 @@ RSE\ixh{residual standard error (RSE)} & $\sqrt{\frac{1}{n-2}\text{SSR}}$ (simpl
 decreases when you add predictors $\Rightarrow$ judge models on \emph{test} RMSE/$R^2$.
 \end{trap}
 \begin{rcode}
-lm_test <- predict(lm_fit, new_data = diamonds_test %>% select(-price)) (*@\ixch{predict()}@*)
-lm_test <- bind_cols(lm_test, diamonds_test %>% select(price)) # .pred + truth (*@\ixch{bind\_cols()}\ixch{.pred}@*)
+lm_test <- predict(lm_fit, new_data = diamonds_test %>% select(-price)) (*@\ixch<in R>{predict()}@*)
+lm_test <- bind_cols(lm_test, diamonds_test %>% select(price)) # .pred + truth (*@\ixch<in R>{bind\_cols()}\ixch{.pred}@*)
 rmse(lm_test, truth = price, estimate = .pred) (*@\ixch{rmse()}\ixch{truth}\ixch{estimate}@*)
-diamond_metrics <- metric_set(rmse, rsq, mae) (*@\ixch{metric\_set()}\ixch{rsq()}\ixch{mae()}@*)
+diamond_metrics <- metric_set(rmse, rsq, mae) (*@\ixch<in R>{metric\_set()}\ixch{rsq()}\ixch{mae()}@*)
 diamond_metrics(lm_test, truth = price, estimate = .pred)
 \end{rcode}
 \begin{routput}
@@ -110,8 +110,8 @@ Output is a tibble: the number is in \ixc{.estimate}; \ixc{.estimator} is \textt
 
 %======================================================================
 \subsection{From probabilities to classes: the threshold}
-\ixh{threshold}\ixh{logistic regression}
-\textbf{Thresholding.} \ix{logistic regression} gives $\widehat{\Pr}(Y=1\mid X)$, e.g.\
+\ixh<main section>{threshold}\ixh<definition>{logistic regression}
+\textbf{Thresholding.} \ix<example>{logistic regression} gives $\widehat{\Pr}(Y=1\mid X)$, e.g.\
 $\widehat{\Pr}(\text{default}=\text{TRUE}\mid\text{balance}=1500,\text{income}=40000,\text{student}=\text{FALSE})=0.105$ \src{S3.32}.
 Predict the class by \emph{thresholding the predicted probability}: default $=$ TRUE if $\hat p>0.5$; a ``super
 conservative'' credit-card company might use $\hat p>0.1$ \src{S3.33}. A predicted probability of 0.78 means
@@ -140,8 +140,8 @@ everything positive, TPR $=$ FPR $=1$. $t=1$ (or $\infty$): nothing positive, TP
 
 %======================================================================
 \subsection{The confusion matrix and its rates}
-\ixh{confusion matrix}
-For a binary classifier, use a \ix{confusion matrix}. Course layout \src{S3.34}
+\ixh<main section>{confusion matrix}
+For a binary classifier, use a \ix<definition>{confusion matrix}. Course layout \src{S3.34}
 (rows = \emph{true} class, columns = \emph{predicted} class, class 0 first):
 \begin{center}\small
 \begin{tabular}{@{}cc|c|c|l@{}}
@@ -157,11 +157,11 @@ Column totals = number \emph{predicted} 0 / 1; row totals = number \emph{actuall
 
 \begin{keybox}[Rates \src{S3.34, S3.36--37}]
 \begin{itemize}
-\item \ixh{accuracy}Accuracy $=\dfrac{TP+TN}{TP+TN+FP+FN}$; \ \ \ixh{error rate}error rate $=\dfrac{FP+FN}{\text{total}}=1-$ accuracy.
-\item \ix{TPR} $=\dfrac{TP}{TP+FN}=\dfrac{TP}{P}$ = \ix{sensitivity} = \ix{recall} = power $=1-$ Type II error
+\item \ixh<formula>{accuracy}Accuracy $=\dfrac{TP+TN}{TP+TN+FP+FN}$; \ \ \ixh{error rate}error rate $=\dfrac{FP+FN}{\text{total}}=1-$ accuracy.
+\item \ix<formula>{TPR} $=\dfrac{TP}{TP+FN}=\dfrac{TP}{P}$ = \ix<formula>{sensitivity} = \ix<formula>{recall} = power $=1-$ Type II error
   (``probability of detection'').
-\item \ix{FPR} $=\dfrac{FP}{FP+TN}=\dfrac{FP}{N}$ = Type I error $=1-$ specificity (``fall-out'', ``false alarm'').
-\item \ix{specificity} = TNR $=\dfrac{TN}{TN+FP}=1-$ FPR. \quad FNR (miss rate) $=\dfrac{FN}{TP+FN}=1-$ TPR.
+\item \ix<formula>{FPR} $=\dfrac{FP}{FP+TN}=\dfrac{FP}{N}$ = Type I error $=1-$ specificity (``fall-out'', ``false alarm'').
+\item \ix<formula>{specificity} = TNR $=\dfrac{TN}{TN+FP}=1-$ FPR. \quad FNR (miss rate) $=\dfrac{FN}{TP+FN}=1-$ TPR.
 \item \ix{precision} = PPV $=\dfrac{TP}{TP+FP}$ (of those \emph{predicted} positive, fraction truly positive);
   \ix{negative predictive value (NPV)} $=\dfrac{TN}{TN+FN}$.
 \item \ix{F1 score} $=\dfrac{2}{1/\text{recall}+1/\text{precision}}$; prevalence $=P/\text{total}$ \src{S3.36}.
@@ -193,7 +193,7 @@ Predicted Neg. & FN $=28$ & TN $=182$\\
 \end{qbox}
 
 \begin{qbox}{Worked: reading yardstick output (Lab 3, \texttt{Smarket} QDA, test set)}
-\ixch{Smarket}%
+\ixch<example>{Smarket}%
 \begin{routput}
           Truth
 Prediction Down  Up
@@ -208,27 +208,27 @@ so the test accuracy (below 0.5) is the honest number \src{Lab 3}.
 
 %======================================================================
 \subsection{Class imbalance: why accuracy can mislead}
-\ixh{class imbalance}
+\ixh<main section>{class imbalance}
 \begin{itemize}
-\item With \ix{class imbalance}, the trivial ``always predict the majority class'' rule already gets
+\item With \ix<pitfall>{class imbalance}, the trivial ``always predict the majority class'' rule already gets
   accuracy = majority proportion. Compare accuracy to that baseline.
 \item \textbf{Titanic Model B} (\texttt{survived} $\sim$ \texttt{sib\_sp} only) \emph{never predicts Yes}: test
   matrix TP $=0$, FP $=0$, FN $=103$, TN $=165$ $\Rightarrow$ accuracy $165/268\approx0.61$ ``relatively high'',
-  yet TPR $=0$ and \ix{AUC} $=0.496$ (a coin flip) \src{ROC}.
-\item Check \ix{sensitivity} and \ix{specificity} (or AUC), not just accuracy.
-  Lab 3: \ixc{Smarket} is fairly balanced (602 Down / 648 Up); \ixc{OJ} is unbalanced (653 CH / 417 MM) \src{Lab 3}.
-\item Split with \ix{stratified sampling} on the outcome, \rc{initial\_split(data, prop = 0.7,
-  strata = survived)}\ixch{initial\_split()}\ixch{strata}\ixch{prop}, so training and test sets keep the
+  yet TPR $=0$ and \ix<example>{AUC} $=0.496$ (a coin flip) \src{ROC}.
+\item Check \ix<when to use>{sensitivity} and \ix<when to use>{specificity} (or AUC), not just accuracy.
+  Lab 3: \ixc<example>{Smarket} is fairly balanced (602 Down / 648 Up); \ixc<example>{OJ} is unbalanced (653 CH / 417 MM) \src{Lab 3}.
+\item Split with \ix<when to use>{stratified sampling} on the outcome, \rc{initial\_split(data, prop = 0.7,
+  strata = survived)}\ixch<in R>{initial\_split()}\ixch<in R>{strata}\ixch{prop}, so training and test sets keep the
   same class proportions \src{ROC, Lab 3}. (Up-/down-sampling: a later lab.)
 \end{itemize}
 
 %======================================================================
 \subsection{ROC curve and AUC}
-\ixh{ROC curve}
+\ixh<main section>{ROC curve}
 \begin{keybox}[ROC curve \src{S3.39--40, ROC}]\fref{23}
 \begin{itemize}
 \item A popular graphic for displaying the \textbf{2 types of error} for \textbf{all threshold values}:
-  \ix{TPR} (sensitivity, $y$-axis) vs.\ \ix{FPR} ($1-$specificity, $x$-axis).
+  \ix<interpretation>{TPR} (sensitivity, $y$-axis) vs.\ \ix<interpretation>{FPR} ($1-$specificity, $x$-axis).
 \item \textbf{Construction:} for every threshold $t$ (in practice each distinct $\hat p$, plus $\pm\infty$):
   classify ``Yes'' if $\hat p\ge t$, build the confusion matrix, compute (FPR, TPR), plot the point; connect the points.
   Each point on the curve = one threshold.
@@ -272,7 +272,7 @@ C $\approx$ (0.47, 0.93). A = high threshold, C = low threshold.\par}
 
 \begin{keybox}[AUC \src{S3.39--40, ROC}]
 \begin{itemize}
-\item \ix{AUC} = area under the ROC curve; measures the \emph{overall} performance of a classifier,
+\item \ix<definition>{AUC} = area under the ROC curve; measures the \emph{overall} performance of a classifier,
   \textbf{summarized over all possible thresholds}. Higher AUC, the better.
 \item $1$ = perfect; $0.5$ = random guessing / coin flip (the diagonal); $<0.5$ = worse than random.
   Slide example: Model A 0.923 $>$ B 0.794 $>$ C 0.588 \src{S3.40}.
@@ -282,7 +282,7 @@ C $\approx$ (0.47, 0.93). A = high threshold, C = low threshold.\par}
   \texttt{.pred\_class} (0.5 $\to$ 0.3) does \emph{not} change AUC; it only picks a different point on the
   same curve \src{PE Q18}.
 \item AUC $=1$ is suspicious: usually the outcome (or a linear combination of it) slipped in as a predictor
-  (\ix{target leakage}) \src{ROC}.
+  (\ix<pitfall>{target leakage}) \src{ROC}.
 \end{itemize}
 Two uses of ROC curves \src{ROC}: (1) evaluating and comparing models (prefer AUC closer to 1; overlay curves);
 (2) selecting the optimal threshold for a chosen model.
@@ -298,11 +298,11 @@ FN costly $\Rightarrow$ \emph{lower} the threshold (point up/right); FP costly $
 
 %======================================================================
 \subsection{Reading ``ROC Curves Deep Dive'': Titanic Model A vs.\ B}
-\ixch{titanic}
+\ixch<example>{titanic}
 \begin{itemize}
-\item Data \ixc{titanic} (Kaggle; 891 rows): \rc{survived = factor(survived, levels = c("Yes", "No"))}
-  \ixch{factor()}$\Rightarrow$ \textbf{``Yes'' is the first level = the event}; also adds a dummy
-  \ixc{coin\_flip} column (445 zeros then 446 ones). Split 70/30 with \ixc{strata}\texttt{ = survived}
+\item Data \ixc<definition>{titanic} (Kaggle; 891 rows): \rc{survived = factor(survived, levels = c("Yes", "No"))}
+  \ixch<in R>{factor()}$\Rightarrow$ \textbf{``Yes'' is the first level = the event}; also adds a dummy
+  \ixc{coin\_flip} column (445 zeros then 446 ones). Split 70/30 with \ixc<when to use>{strata}\texttt{ = survived}
   because the outcome is imbalanced (more died than survived).
 \item \textbf{Recipe A}: \texttt{pclass + sex + age + sib\_sp + parch + fare}, \rc{step\_impute\_linear(age)},
   \rc{step\_dummy()}, \rc{step\_interact()}. \textbf{Recipe B}: \texttt{survived \textasciitilde{} sib\_sp} only
@@ -330,21 +330,21 @@ FN costly $\Rightarrow$ \emph{lower} the threshold (point up/right); FP costly $
 
 %======================================================================
 \subsection{yardstick code and output}
-\ixch{yardstick}
+\ixch<main section>{yardstick}
 \begin{rcode}
-log_fit_a <- fit(log_wkflow_a, titanic_train)      # fit on TRAINING (*@\ixch{fit()}@*)
-res <- augment(log_fit_a, new_data = titanic_test)  (*@\ixch{augment()}@*)
-# adds .pred_class, .pred_Yes, .pred_No to the test data (*@\ixch{.pred\_class}\ixch{.pred\_Yes}@*)
-predict(log_fit_a, new_data = titanic_test, type = "prob") # .pred_Yes .pred_No (*@\ixch{type = "prob"}@*)
+log_fit_a <- fit(log_wkflow_a, titanic_train)      # fit on TRAINING (*@\ixch<in R>{fit()}@*)
+res <- augment(log_fit_a, new_data = titanic_test)  (*@\ixch<in R>{augment()}@*)
+# adds .pred_class, .pred_Yes, .pred_No to the test data (*@\ixch<in R>{.pred\_class}\ixch<in R>{.pred\_Yes}@*)
+predict(log_fit_a, new_data = titanic_test, type = "prob") # .pred_Yes .pred_No (*@\ixch<in R>{type = "prob"}@*)
 predict(log_fit_a, new_data = titanic_test)        # .pred_class only
-res %>% conf_mat(truth = survived, estimate = .pred_class) (*@\ixch{conf\_mat()}@*)
+res %>% conf_mat(truth = survived, estimate = .pred_class) (*@\ixch<in R>{conf\_mat()}@*)
 res %>% conf_mat(truth = survived, estimate = .pred_class) %>%
   autoplot(type = "heatmap") (*@\ixch{autoplot()}@*)
 res %>% accuracy(truth = survived, estimate = .pred_class) (*@\ixch{accuracy()}@*)
 m <- metric_set(accuracy, sensitivity, specificity) (*@\ixch{sensitivity()}\ixch{specificity()}@*)
 res %>% m(truth = survived, estimate = .pred_class)
-res %>% roc_auc(survived, .pred_Yes)    # prob. column of FIRST level (*@\ixch{roc\_auc()}@*)
-res %>% roc_curve(survived, .pred_Yes) %>% autoplot() (*@\ixch{roc\_curve()}@*)
+res %>% roc_auc(survived, .pred_Yes)    # prob. column of FIRST level (*@\ixch<in R>{roc\_auc()}@*)
+res %>% roc_curve(survived, .pred_Yes) %>% autoplot() (*@\ixch<in R>{roc\_curve()}@*)
 \end{rcode}
 Real outputs (Lab 3 \texttt{OJ} logistic regression on test, event = \texttt{CH}; Titanic Model B):
 \begin{routput}
@@ -373,21 +373,21 @@ Prediction  CH  MM                         #           cols = Truth
 \begin{trap}[yardstick traps / spot-the-bug]
 \begin{itemize}
 \item \textbf{\ix{event level} = FIRST factor level.} \ixc{sensitivity()}, \ixc{specificity()},
-  \ixc{roc\_auc()}, \ixc{roc\_curve()} treat \rc{levels(y)[1]} as ``positive''. \rc{factor()} orders levels
+  \ixc<pitfall>{roc\_auc()}, \ixc<pitfall>{roc\_curve()} treat \rc{levels(y)[1]} as ``positive''. \rc{factor()} orders levels
   alphabetically by default (``No'' before ``Yes''), hence Titanic's \rc{levels = c("Yes", "No")}.
-  \ixc{Smarket}: first level \texttt{Down} $\Rightarrow$ \rc{roc\_curve(Direction, .pred\_Down)};
-  \ixc{OJ}: \rc{.pred\_CH} \src{Lab 3}.
+  \ixc<pitfall>{Smarket}: first level \texttt{Down} $\Rightarrow$ \rc{roc\_curve(Direction, .pred\_Down)};
+  \ixc<pitfall>{OJ}: \rc{.pred\_CH} \src{Lab 3}.
 \item Pass the probability column \emph{of the first level}. Using the other class's column
   (e.g.\ \ixc{.pred\_No} when Yes is first) mirrors the curve: AUC becomes $1-$AUC.
-\item \ixc{roc\_curve()} / \ixc{roc\_auc()} need \textbf{probabilities} (\ixc{.pred\_Yes}), not
-  \ixc{.pred\_class}; given classes they throw an error \src{ROC}. \ixc{accuracy()} and \ixc{conf\_mat()}
+\item \ixc<pitfall>{roc\_curve()} / \ixc<pitfall>{roc\_auc()} need \textbf{probabilities} (\ixc<pitfall>{.pred\_Yes}), not
+  \ixc<pitfall>{.pred\_class}; given classes they throw an error \src{ROC}. \ixc{accuracy()} and \ixc<in R>{conf\_mat()}
   use \ixc{truth}\,= the factor outcome and \ixc{estimate}\,= \texttt{.pred\_class}.
-\item yardstick's \ixc{conf\_mat()} prints \textbf{Prediction as rows, Truth as columns}, event level first --- the
+\item yardstick's \ixc<pitfall>{conf\_mat()} prints \textbf{Prediction as rows, Truth as columns}, event level first --- the
   transpose (and reorder) of the slide layout S3.34. Always read the labels.
 \item Evaluate on the test set with the model fit on the training set:
   \rc{augment(fit\_on\_train, new\_data = test)}. (The reading's code re-fits the workflow on
   \texttt{titanic\_test} before \rc{augment()}; do not copy that.) Training-set metrics are optimistic.
-\item \ixc{augment()} adds \texttt{.pred\_class} and one \texttt{.pred\_<level>} per class (classification) or
-  \ixc{.pred} (regression); \ixc{predict()} returns only predictions, so you \ixc{bind\_cols()} the truth.
+\item \ixc<definition>{augment()} adds \texttt{.pred\_class} and one \texttt{.pred\_<level>} per class (classification) or
+  \ixc{.pred} (regression); \ixc<comparison>{predict()} returns only predictions, so you \ixc<definition>{bind\_cols()} the truth.
 \end{itemize}
 \end{trap}

@@ -8,7 +8,7 @@
 
 %% =====================================================================
 \subsection{Homework 1 -- ML main ideas; EDA on mpg}
-\ixch{mpg}\ixh{exploratory data analysis (EDA)}%
+\ixch{mpg}\ixh<exam question>{exploratory data analysis (EDA)}%
 \begin{qbox}{HW1 Ex1}
 \textbf{Prompt.} \ix{histogram} of \ixc{hwy} (highway mpg); describe.
 \mine
@@ -17,17 +17,17 @@ Two peaks, $\approx$16--18 and 24--28 mpg; median 24, mean $\approx$23.4. Most c
 \end{qbox}
 
 \begin{qbox}{HW1 Ex2}
-\textbf{Prompt.} \ix{scatterplot}, \ixc{hwy} on x, \ixc{cty} on y. Relationship? Meaning?
+\textbf{Prompt.} \ix<exam question>{scatterplot}, \ixc{hwy} on x, \ixc{cty} on y. Relationship? Meaning?
 \mine
 \fig{tight straight upward band from (12, 9) to (44, 35); integer grid, so only 78 distinct points for 234 cars.}
-City MPG consistently $<$ highway; fitted slope $\approx$0.7 (+1 hwy mpg $\to$ +0.7 cty mpg). Fewer than 234 dots: rounding to whole numbers $\to$ overlap.\ixh{correlation}
+City MPG consistently $<$ highway; fitted slope $\approx$0.7 (+1 hwy mpg $\to$ +0.7 cty mpg). Fewer than 234 dots: rounding to whole numbers $\to$ overlap.\ixh<interpretation>{correlation}
 \end{qbox}
 
 \begin{qbox}{HW1 Ex3}
 \textbf{Prompt.} Horizontal \ix{bar plot} of \ixc{manufacturer}, ordered by height. Most / fewest cars?
 \mine
 \begin{rcode}
-mpg %>% count(manufacturer, sort = TRUE)  (*@\ixch{\%>\%}\ixch{count()}@*)
+mpg %>% count(manufacturer, sort = TRUE)  (*@\ixch<in R>{\%>\%}\ixch{count()}@*)
 \end{rcode}
 \begin{routput}
 dodge 37, toyota 34, volkswagen 27, ford 25, chevrolet 19,
@@ -37,10 +37,10 @@ pontiac 5, land rover 4, mercury 4, lincoln 3   # 15 rows
 \end{qbox}
 
 \begin{qbox}{HW1 Ex4}
-\textbf{Prompt.} \ix{boxplot} of \ixc{hwy} by \ixc{cyl}, add points with \ixc{geom\_jitter()} + \ixc{alpha}. Relationship?
+\textbf{Prompt.} \ix<exam question>{boxplot} of \ixc{hwy} by \ixc{cyl}, add points with \ixc{geom\_jitter()} + \ixc{alpha}. Relationship?
 \mine
 \begin{rcode}
-ggplot(mpg, aes(x = factor(cyl), y = hwy)) +  (*@\ixch{factor()}@*)
+ggplot(mpg, aes(x = factor(cyl), y = hwy)) +  (*@\ixch<in R>{factor()}@*)
   geom_boxplot(outlier.shape = NA) +  (*@\ixch{geom\_boxplot()}\ixch{outlier.shape}@*)
   geom_jitter(alpha = 0.3, width = 0.2) +  (*@\ixch{geom\_jitter()}\ixch{alpha}@*)
   labs(x = "Number of Cylinders", y = "Highway MPG")
@@ -51,10 +51,10 @@ More cylinders $\to$ less chance of full utilization $\to$ lower efficiency. 4cy
 \end{qbox}
 
 \begin{qbox}{HW1 Ex5}
-\textbf{Prompt.} Lower-triangle \ix{correlation matrix} of \texttt{mpg} with \ixc{corrplot}. Which pairs $\pm$ correlated? Sensible / surprising?
+\textbf{Prompt.} Lower-triangle \ix<exam question>{correlation matrix} of \texttt{mpg} with \ixc{corrplot}. Which pairs $\pm$ correlated? Sensible / surprising?
 \mine
 \fig{numeric vars, blue = $+$, red = $-$. year--displ 0.15; cyl--displ 0.93, cyl--year 0.12; cty--displ $-0.80$, cty--year $-0.04$, cty--cyl $-0.81$; hwy--displ $-0.77$, hwy--year 0.00, hwy--cyl $-0.76$, hwy--cty 0.96.}
-\texttt{displ}--\texttt{cyl} strongly $+$ (more cylinders = more volume displaced per cycle). Both mpg vars strongly $-$ with both engine-size vars (more volume/mass to heat $\to$ higher fuel burn). Year uncorrelated with mpg --- surprising (EPA tightening), but data only 1999 and 2008.\ixh{Pearson correlation}
+\texttt{displ}--\texttt{cyl} strongly $+$ (more cylinders = more volume displaced per cycle). Both mpg vars strongly $-$ with both engine-size vars (more volume/mass to heat $\to$ higher fuel burn). Year uncorrelated with mpg --- surprising (EPA tightening), but data only 1999 and 2008.\ixh<interpretation>{Pearson correlation}
 \end{qbox}
 
 {\color{figgray}\itshape [Ex6--8: 231 only, from \texttt{homework-1-1.html}; not in my submission. Answers = my recreations, checked in R.]}
@@ -93,7 +93,7 @@ ggplot(mpg, aes(x = displ, y = hwy)) +
 
 %% =====================================================================
 \subsection{Homework 2 -- linear regression and KNN (abalone)}
-\ixch{abalone}\ixh{linear regression}\ixh{k-nearest neighbors (KNN)}%
+\ixch{abalone}\ixh<exam question>{linear regression}\ixh<exam question>{k-nearest neighbors (KNN)}%
 \textbf{Prompt.} UCI abalone data: 4{,}177 abalone (Tasmania). Age (= \textbf{rings + 1.5}) normally needs cutting the shell and counting rings under a microscope; goal: predict age from easier measurements. Codebook:
 {\footnotesize
 \begin{tabular}{@{}l l l l@{}}
@@ -142,7 +142,7 @@ Max $\approx3\times$ median, but IQR only 3 years $\to$ tightly bound around med
 \end{qbox}
 
 \begin{qbox}{HW2 Q2}
-\textbf{Prompt.} Train/test split with \ix{stratified sampling}; choose proportions.
+\textbf{Prompt.} Train/test split with \ix<exam question>{stratified sampling}; choose proportions.
 \mine 85/15 (Andrew Ng's split, I think): 3548 train rows, 629 test rows --- both adequate.\ixh{training/testing split}\ixh{data splitting}
 \end{qbox}
 
@@ -150,7 +150,7 @@ Max $\approx3\times$ median, but IQR only 3 years $\to$ tightly bound around med
 \textbf{Prompt.} Recipe on \textbf{training} data: \texttt{age} \textasciitilde{} all predictors \textbf{except} \ixc{rings}. \emph{Why not use \texttt{rings}?}
 \mine
 \begin{rcode}
-abalone_recipe %>% prep() %>% bake(new_data = NULL) %>% head()  (*@\ixch{prep()}\ixch{bake()}\ixch{new\_data}@*)
+abalone_recipe %>% prep() %>% bake(new_data = NULL) %>% head()  (*@\ixch<in R>{prep()}\ixch<in R>{bake()}\ixch{new\_data}@*)
 \end{rcode}
 \begin{lstlisting}[style=cs/rout,basicstyle=\ttfamily\scriptsize]
   longest_shell diameter height whole_weight shucked_weight viscera_weight
@@ -164,7 +164,7 @@ abalone_recipe %>% prep() %>% bake(new_data = NULL) %>% head()  (*@\ixch{prep()}
 #   type_M <dbl>, type_I_x_shucked_weight <dbl>, type_M_x_shucked_weight <dbl>,
 #   longest_shell_x_diameter <dbl>, shucked_weight_x_shell_weight <dbl>
 \end{lstlisting}
-\ans (note) \ix{target leakage}: \texttt{age} $=$ \texttt{rings} $+1.5$ exactly $\to$ perfect fit ($R^2=1$), uninformative; and \texttt{rings} is the hard-to-obtain measurement we want to avoid.
+\ans (note) \ix<example>{target leakage}: \texttt{age} $=$ \texttt{rings} $+1.5$ exactly $\to$ perfect fit ($R^2=1$), uninformative; and \texttt{rings} is the hard-to-obtain measurement we want to avoid.
 \end{qbox}
 
 \begin{qbox}{HW2 Q4}
@@ -173,7 +173,7 @@ abalone_recipe %>% prep() %>% bake(new_data = NULL) %>% head()  (*@\ixch{prep()}
 \end{qbox}
 
 \begin{qbox}{HW2 Q6}
-\textbf{Prompt.} For LM and \ix{KNN}: two separate workflows (empty workflow $\to$ add model $\to$ add Q3 recipe); fit both to training.
+\textbf{Prompt.} For LM and \ix<exam question>{KNN}: two separate workflows (empty workflow $\to$ add model $\to$ add Q3 recipe); fit both to training.
 \mine (\texttt{lm\_fit \%>\% extract\_fit\_parsnip() \%>\% tidy()}, then \texttt{knn\_fit}):
 \begin{routput}
    term                       estimate std.error statistic  p.value
@@ -192,7 +192,7 @@ abalone_recipe %>% prep() %>% bake(new_data = NULL) %>% head()  (*@\ixch{prep()}
 13 longest_shell_x_diameter     -2.79     0.394     -7.06  1.94e-12
 14 shucked_weight_x_shell_weight -0.149   0.201     -0.742 4.58e- 1
 \end{routput}
-\ixh{coefficient}\ixh{p-value}\ixh{standard error}\ixh{t-statistic}%
+\ixh<R output>{coefficient}\ixh<R output>{p-value}\ixh{standard error}\ixh{t-statistic}%
 \begin{routput}
 kknn::train.kknn(formula = ..y ~ ., data = data,
   ks = min_rows(7, data, 5))
@@ -205,7 +205,7 @@ Best k: 7
 \end{qbox}
 
 \begin{qbox}{HW2 Q8}
-\textbf{Prompt.} With \ixc{yardstick}, for LM and KNN: metric set of $R^2$, RMSE, MAE;\ixh{R-squared}\ixh{RMSE}\ixh{MAE}{} \ixc{augment()} on \textbf{testing} data (predictions + observed age); apply metrics, report, interpret $R^2$.
+\textbf{Prompt.} With \ixc<exam question>{yardstick}, for LM and KNN: metric set of $R^2$, RMSE, MAE;\ixh<exam question>{R-squared}\ixh<exam question>{RMSE}\ixh<exam question>{MAE}{} \ixc<exam question>{augment()} on \textbf{testing} data (predictions + observed age); apply metrics, report, interpret $R^2$.
 \mine (\texttt{head()} of \texttt{augment(...) \%>\% select(age, .pred)}, LM and KNN side by side):
 \begin{routput}
     age .pred(LM) .pred(KNN)
@@ -248,7 +248,7 @@ bind_rows(
 
 %% =====================================================================
 \subsection{Homework 3 -- binary classification (Titanic)}
-\ixch{titanic}\ixh{classification}\ixh{logistic regression}\ixh{linear discriminant analysis (LDA)}\ixh{quadratic discriminant analysis (QDA)}%
+\ixch<exam question>{titanic}\ixh<exam question>{classification}\ixh<exam question>{logistic regression}\ixh<exam question>{linear discriminant analysis (LDA)}\ixh<exam question>{quadratic discriminant analysis (QDA)}%
 \textbf{Prompt.} Part of the Kaggle Titanic data; predict which passengers survived. Codebook:\par\noindent
 {\footnotesize
 \begin{tabular}{@{}l p{0.78\linewidth}@{}}
@@ -261,17 +261,17 @@ embarked: & Port: C = Cherbourg, Q = Queenstown, S = Southampton\\
 {\color{figgray}\itshape [CSV: \ixc{passenger\_id}, \texttt{survived} (Yes/No), \texttt{pclass}, \texttt{name}, \ixc{sex}, \ixc{age}, \ixc{sib\_sp}, \ixc{parch}, \texttt{ticket}, \ixc{fare}, \ixc{cabin}, \ixc{embarked}; 891 rows. \texttt{set.seed(3435)}.]}
 
 \begin{qbox}{HW3 Q1}
-\textbf{Prompt.} Split, stratified on \texttt{survived}; verify row counts; note issues (e.g.\ missing data) in training. Why stratify here?\ixh{stratified sampling}\ixh{training/testing split}
+\textbf{Prompt.} Split, stratified on \texttt{survived}; verify row counts; note issues (e.g.\ missing data) in training. Why stratify here?\ixh<exam question>{stratified sampling}\ixh{training/testing split}
 \begin{rcode}
 colSums(is.na(titanic_train))  (*@\ixch{is.na()}\ixch{colSums()}@*)
 \end{rcode}
-\ans \ix{missing data}: \texttt{age} 128/623 (20.5\%; \ixc{step\_impute\_linear()} in Q4), \texttt{cabin} 481 (77\%, too sparse), \texttt{embarked} 2. \texttt{fare} right-skewed (max 512).
+\ans \ix{missing data}: \texttt{age} 128/623 (20.5\%; \ixc<mention>{step\_impute\_linear()} in Q4), \texttt{cabin} 481 (77\%, too sparse), \texttt{embarked} 2. \texttt{fare} right-skewed (max 512).
 \end{qbox}
 
 \begin{qbox}{HW3 Q2}
 \textbf{Prompt.} Describe distribution of \texttt{survived} (training). Percent stacked bar charts of \texttt{survived} (x) with \texttt{fill = sex}, then \texttt{fill = pclass}: good predictors? Why percent stacked vs.\ traditional stacked?\ixh{percent stacked bar chart}\ixh{bar plot}
 \begin{rcode}
-titanic_train %>% count(survived) %>% mutate(prop = n / sum(n))  (*@\ixch{count()}\ixch{mutate()}@*)
+titanic_train %>% count(survived) %>% mutate(prop = n / sum(n))  (*@\ixch{count()}\ixch<in R>{mutate()}@*)
 titanic_test %>% count(survived) %>% mutate(prop = n / sum(n))
 \end{rcode}
 \begin{routput}
@@ -303,10 +303,10 @@ titanic_train %>% group_by(sex) %>%
 \end{qbox}
 
 \begin{qbox}{HW3 Q3}
-\textbf{Prompt.} \ix{correlation matrix} of all continuous variables (training); visualize; which predictors correlated, which direction?
+\textbf{Prompt.} \ix<exam question>{correlation matrix} of all continuous variables (training); visualize; which predictors correlated, which direction?
 \begin{rcode}
 cor_titanic <- titanic_train %>%
-  select(age, sib_sp, parch, fare) %>%  (*@\ixch{select()}@*)
+  select(age, sib_sp, parch, fare) %>%  (*@\ixch<in R>{select()}@*)
   cor(use = "pairwise.complete.obs")  (*@\ixch{cor()}\ixch{use = "pairwise.complete.obs"}@*)
 round(cor_titanic, 3)
 corrplot(cor_titanic, method = "number", type = "lower")  (*@\ixch{corrplot()}@*)
@@ -318,20 +318,20 @@ sib_sp -0.327  1.000  0.433 0.145
 parch  -0.173  0.433  1.000 0.254
 fare    0.113  0.145  0.254 1.000
 \end{routput}
-\ans (\texttt{passenger\_id} = ID, \texttt{pclass} = factor, so excluded.) \ix{Pearson correlation}: \texttt{sib\_sp}--\texttt{parch} $+$ (0.43, families travel together); \texttt{age}--\texttt{sib\_sp} $-$ ($-0.33$, children travel with siblings); \texttt{age}--\texttt{parch} weak $-$; \texttt{fare} weak $+$ with \texttt{parch}, \texttt{sib\_sp} (fare is per ticket, families share one) and \texttt{age}.
+\ans (\texttt{passenger\_id} = ID, \texttt{pclass} = factor, so excluded.) \ix<interpretation>{Pearson correlation}: \texttt{sib\_sp}--\texttt{parch} $+$ (0.43, families travel together); \texttt{age}--\texttt{sib\_sp} $-$ ($-0.33$, children travel with siblings); \texttt{age}--\texttt{parch} weak $-$; \texttt{fare} weak $+$ with \texttt{parch}, \texttt{sib\_sp} (fare is per ticket, families share one) and \texttt{age}.
 \end{qbox}
 
 \begin{qbox}{HW3 Q4}
-\textbf{Prompt.} Recipe (training) for \texttt{survived} from pclass, sex, age, sib\_sp, parch, fare; impute \texttt{age} with \ixc{step\_impute\_linear()}; \textbf{dummy} encode categoricals with \ixc{step\_dummy()}; interactions sex:fare and age:fare (find the step in tidymodels docs).\ixh{imputation}\ixh{linear imputation}\ixh{dummy variable}\ixh{interaction term}
+\textbf{Prompt.} Recipe (training) for \texttt{survived} from pclass, sex, age, sib\_sp, parch, fare; impute \texttt{age} with \ixc<exam question>{step\_impute\_linear()}; \textbf{dummy} encode categoricals with \ixc<exam question>{step\_dummy()}; interactions sex:fare and age:fare (find the step in tidymodels docs).\ixh{imputation}\ixh{linear imputation}\ixh<exam question>{dummy variable}\ixh<exam question>{interaction term}
 \begin{rcode}
-titanic_recipe <- recipe(survived ~ pclass + sex + age + sib_sp +  (*@\ixch{recipe()}@*)
+titanic_recipe <- recipe(survived ~ pclass + sex + age + sib_sp +  (*@\ixch<in R>{recipe()}@*)
                            parch + fare, data = titanic_train) %>%
-  step_impute_linear(age,  (*@\ixch{step\_impute\_linear()}@*)
-                     impute_with = imp_vars(pclass, sex, sib_sp,  (*@\ixch{impute\_with}\ixch{imp\_vars()}@*)
+  step_impute_linear(age,  (*@\ixch<in R>{step\_impute\_linear()}@*)
+                     impute_with = imp_vars(pclass, sex, sib_sp,  (*@\ixch{impute\_with}\ixch<in R>{imp\_vars()}@*)
                                             parch, fare)) %>%
-  step_dummy(all_nominal_predictors()) %>%  (*@\ixch{step\_dummy()}\ixch{all\_nominal\_predictors()}@*)
-  step_interact(terms = ~ starts_with("sex"):fare + age:fare)  (*@\ixch{step\_interact()}\ixch{starts\_with()}@*)
-baked <- titanic_recipe %>% prep() %>% bake(new_data = NULL)  (*@\ixch{prep()}\ixch{bake()}@*)
+  step_dummy(all_nominal_predictors()) %>%  (*@\ixch<in R>{step\_dummy()}\ixch<in R>{all\_nominal\_predictors()}@*)
+  step_interact(terms = ~ starts_with("sex"):fare + age:fare)  (*@\ixch<in R>{step\_interact()}\ixch<in R>{starts\_with()}@*)
+baked <- titanic_recipe %>% prep() %>% bake(new_data = NULL)  (*@\ixch<in R>{prep()}\ixch<in R>{bake()}@*)
 baked; sum(is.na(baked$age))
 \end{rcode}
 \begin{routput}
@@ -347,11 +347,11 @@ baked; sum(is.na(baked$age))
 # i 2 more variables: sex_male_x_fare <dbl>, fare_x_age <dbl>
 [1] 0
 \end{routput}
-\ans Imputation = linear model of \texttt{age} on the other 5 predictors (training rows with age observed). \ixc{step\_dummy()}: \texttt{sex} $\to$ \ixc{sex\_male} (female = \ix{reference level}); \texttt{pclass} $\to$ \ixc{pclass\_X2}, \ixc{pclass\_X3} (class 1 = reference). 1 outcome, 6 inputs $\to$ 9 predictors, no missing age.
+\ans Imputation = linear model of \texttt{age} on the other 5 predictors (training rows with age observed). \ixc<interpretation>{step\_dummy()}: \texttt{sex} $\to$ \ixc{sex\_male} (female = \ix{reference level}); \texttt{pclass} $\to$ \ixc{pclass\_X2}, \ixc{pclass\_X3} (class 1 = reference). 1 outcome, 6 inputs $\to$ 9 predictors, no missing age.
 \end{qbox}
 
 \begin{qbox}{HW3 Q5}
-\textbf{Prompt.} \textbf{\ix{logistic regression}}, \texttt{"glm"} engine; workflow + recipe; \texttt{fit()} on training.
+\textbf{Prompt.} \textbf{\ix<exam question>{logistic regression}}, \texttt{"glm"} engine; workflow + recipe; \texttt{fit()} on training.
 \ans (\texttt{log\_fit \%>\% extract\_fit\_parsnip() \%>\% tidy()}):
 \begin{routput}
    term             estimate std.error statistic  p.value
@@ -366,11 +366,11 @@ baked; sum(is.na(baked$age))
  9 sex_male_x_fare  0.0139    0.00836      1.66  9.65e- 2
 10 fare_x_age      -0.000360  0.000206    -1.75  8.03e- 2
 \end{routput}
-``Yes'' is the first level $\to$ \texttt{glm} models $P(\text{``No''})$: \ix{log odds} of \emph{dying}. \texttt{sex\_male} $+2.15$: male odds of dying $e^{2.15}\approx8.6\times$ female's (at \texttt{fare} = 0, others fixed); \texttt{pclass\_X3} $+2.44$: $e^{2.44}\approx11.5\times$ vs.\ 1st class; \texttt{age} $+0.063$/yr. Significant (\ix{p-value} $<0.05$): age, sib\_sp, pclass, sex; interactions borderline ($p\approx0.08$--$0.10$).\ixh{coefficient}\ixh{odds ratio}
+``Yes'' is the first level $\to$ \texttt{glm} models $P(\text{``No''})$: \ix<interpretation>{log odds} of \emph{dying}. \texttt{sex\_male} $+2.15$: male odds of dying $e^{2.15}\approx8.6\times$ female's (at \texttt{fare} = 0, others fixed); \texttt{pclass\_X3} $+2.44$: $e^{2.44}\approx11.5\times$ vs.\ 1st class; \texttt{age} $+0.063$/yr. Significant (\ix<interpretation>{p-value} $<0.05$): age, sib\_sp, pclass, sex; interactions borderline ($p\approx0.08$--$0.10$).\ixh<interpretation>{coefficient}\ixh{odds ratio}
 \end{qbox}
 
 \begin{qbox}{HW3 Q6}
-\textbf{Prompt.} Repeat Q5 with \ix{linear discriminant analysis (LDA)}, \texttt{"MASS"} engine.
+\textbf{Prompt.} Repeat Q5 with \ix<exam question>{linear discriminant analysis (LDA)}, \texttt{"MASS"} engine.
 \ans (\texttt{lda\_fit}; group means re-wrapped):
 \begin{routput}
 lda(..y ~ ., data = data)
@@ -394,7 +394,7 @@ Survivors paid more (48.8 vs.\ 23.0), less often male (0.35 vs.\ 0.85), less oft
 \end{qbox}
 
 \begin{qbox}{HW3 Q8}
-\textbf{Prompt.} Repeat Q5 with \emph{k}-nearest neighbors\ixh{k-nearest neighbors (KNN)}, \texttt{"kknn"} engine; choose \emph{k}.
+\textbf{Prompt.} Repeat Q5 with \emph{k}-nearest neighbors\ixh<exam question>{k-nearest neighbors (KNN)}, \texttt{"kknn"} engine; choose \emph{k}.
 \ans $k = 10$; \texttt{knn\_fit \%>\% extract\_fit\_parsnip()}:
 \begin{routput}
 Type of response variable: nominal
@@ -402,11 +402,11 @@ Minimal misclassification: 0.1990369
 Best kernel: optimal
 Best k: 10
 \end{routput}
-($\approx$80\% leave-one-out training accuracy.) \ix{KNN} is distance-based, needs comparable scales; recipe has no \ixc{step\_normalize()}, but \texttt{kknn} standardizes internally (\texttt{scale = TRUE} default), so \texttt{fare} does not dominate the \ix{Euclidean distance}.\ixh{standardization}
+($\approx$80\% leave-one-out training accuracy.) \ix<definition>{KNN} is distance-based, needs comparable scales; recipe has no \ixc<when to use>{step\_normalize()}, but \texttt{kknn} standardizes internally (\texttt{scale = TRUE} default), so \texttt{fare} does not dominate the \ix{Euclidean distance}.\ixh{standardization}
 \end{qbox}
 
 \begin{qbox}{HW3 Q9}
-\textbf{Prompt.} With \ixc{predict()} + \ixc{bind\_cols()}, predict all 4 models on \textbf{training} data; assess by \textbf{area under the ROC curve}.\ixh{AUC}\ixh{ROC curve}
+\textbf{Prompt.} With \ixc<exam question>{predict()} + \ixc<exam question>{bind\_cols()}, predict all 4 models on \textbf{training} data; assess by \textbf{area under the ROC curve}.\ixh<exam question>{AUC}\ixh<exam question>{ROC curve}
 \ans \texttt{head(log\_train)} (\texttt{predict(..., type = "prob")} + \texttt{bind\_cols(survived)}):
 \begin{routput}
   .pred_Yes .pred_No survived
@@ -417,11 +417,11 @@ Best k: 10
 5    0.0219    0.978 No
 6    0.755     0.245 No
 \end{routput}
-Extra: training accuracy (default \texttt{type = "class"} $\to$ \ixc{.pred\_class}, \ixc{accuracy()}): Logistic 0.814, LDA 0.793, QDA 0.778, KNN 0.891.
+Extra: training accuracy (default \texttt{type = "class"} $\to$ \ixc<in R>{.pred\_class}, \ixc{accuracy()}): Logistic 0.814, LDA 0.793, QDA 0.778, KNN 0.891.
 \end{qbox}
 
 \begin{qbox}{HW3 Q10}
-\textbf{Prompt.} Report each model's \textbf{testing} AUC; which is highest? For the best model: \ix{confusion matrix} (+ visualize) and ROC curve plot. Compare its training vs.\ testing AUC; why different?\ixh{model evaluation}\ixh{testing data}
+\textbf{Prompt.} Report each model's \textbf{testing} AUC; which is highest? For the best model: \ix<exam question>{confusion matrix} (+ visualize) and ROC curve plot. Compare its training vs.\ testing AUC; why different?\ixh<exam question>{model evaluation}\ixh{testing data}
 \begin{rcode}
 test_pred <- function(f) predict(f, titanic_test, type = "prob") %>%
   bind_cols(predict(f, titanic_test)) %>%

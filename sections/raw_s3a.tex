@@ -1,15 +1,15 @@
 %% raw_s3a.tex -- Slide Set 3 ("Logistic models", Week 3), PDF pages 1-42 (the tested part).
 %% Raw transcription, trimmed + compressed: only material not already in Part I is kept.
 \section{Slide Set 3 --- Logistic regression \& model evaluation (pp.~1--42, the tested part)}
-\ixh{logistic regression}\ixh{model evaluation}
+\ixh<example>{logistic regression}\ixh<mention>{model evaluation}
 {\color{figgray}\itshape [Omitted (in Part I): S3.1--4, 6--7, 9--25, 28--29, 32--34, 37--38, 41--42.]}
 
 \subsection{Classification: why logistic; Default data}
-\ixh{classification}
+\ixh<example>{classification}
 
 %% ---------------------------------------------------------------- S3.5
 \slide{3}{5}{Why not Linear Regression?}
-\ixh{linear regression}\ixh{linear probability model}
+\ixh<when to use>{linear regression}\ixh{linear probability model}
 \figref{20}
 
 %% ---------------------------------------------------------------- S3.8
@@ -33,7 +33,7 @@ Number of Fisher Scoring iterations: 8
 \end{routput}
 
 \subsection{Confounding}
-\ixh{confounding}
+\ixh<example>{confounding}
 
 %% ---------------------------------------------------------------- S3.27
 \slide{3}{27}{What is wrong?}
@@ -47,7 +47,7 @@ Simple logistic regression\ixh{simple logistic regression}, \textbf{default} $\s
 \texttt{\textcolor{rawc}{student[Yes]}} & \fbox{0.4049} & 0.1150 & 3.52 & 0.0004\\
 \bottomrule
 \end{tabular}
-\ixh{coefficient}\ixh{standard error}\ixh{z-statistic}\ixh{p-value}
+\ixh<interpretation>{coefficient}\ixh{standard error}\ixh{z-statistic}\ixh<R output>{p-value}
 
 Multiple logistic regression\ixh{multiple logistic regression}, \textbf{default} $\sim$ \textbf{balance} + \textbf{income} + \textbf{student}:
 
@@ -64,19 +64,19 @@ Multiple logistic regression\ixh{multiple logistic regression}, \textbf{default}
 
 %% ---------------------------------------------------------------- S3.30-31
 \slide{3}{30--31}{[Simpson's paradox]}
-\ixh{Simpson's paradox}\ixh{correlation}
+\ixh{Simpson's paradox}\ixh<pitfall>{correlation}
 \fig{S3.30: blue points $(1,6)$--$(4,9)$ and red points $(8,1)$--$(11,4)$, each group on its own line of slope $+1$;
 a dashed line fitted to all 8 points slopes \emph{down} (slope $\approx-0.56$, $y\approx9.2\to0.8$ over $x\approx-1.5\to13.5$).
-S3.31 (``Korrelation:'', animation frame): \ix{scatterplot} of $\sim$500 points, $Y$ 0--15 vs.\ $X$ 0--10, in
+S3.31 (``Korrelation:'', animation frame): \ix<mention>{scatterplot} of $\sim$500 points, $Y$ 0--15 vs.\ $X$ 0--10, in
 $\sim$5 clusters along a diagonal from upper left ($X$ 1--5, $Y$ 7--13) to lower right ($X$ 9--13, $Y$ 1--6):
 overall correlation negative, within each cluster positive.}
 
 \subsection{Confusion matrix, ROC}
-\ixh{model evaluation}\ixh{confusion matrix}
+\ixh<definition>{model evaluation}\ixh<example>{confusion matrix}
 
 %% ---------------------------------------------------------------- S3.35
 \slide{3}{35}{Confusion matrices (multiclass)}
-\ixh{confusion matrix}\ixh{multiclass classification}
+\ixh<example>{confusion matrix}\ixh{multiclass classification}
 
 \begin{tabular}{@{}l l c c c@{}}
  & & \multicolumn{3}{c}{\textcolor{OliveGreen}{\textbf{True Class}}}\\
@@ -89,7 +89,7 @@ overall correlation negative, within each cluster positive.}
 
 %% ---------------------------------------------------------------- S3.36
 \slide{3}{36}{Many definitions and synonyms}
-\ixh{confusion matrix}
+\ixh<formula>{confusion matrix}
 (Wikipedia ``Receiver operating characteristic'' table.) Row ratios:
 \textbf{FDR}\ixh{false discovery rate (FDR)}{} $=\Sigma\text{FP}/\Sigma\text{Pred.\ pos.}$;
 \textbf{FOR}\ixh{false omission rate (FOR)}{} $=\Sigma\text{FN}/\Sigma\text{Pred.\ neg.}$
@@ -98,5 +98,5 @@ Ratios of ratios: \textbf{LR+} $=\text{TPR}/\text{FPR}$, \textbf{LR$-$} $=\text{
 
 %% ---------------------------------------------------------------- S3.39-40
 \slide{3}{39--40}{ROC [curve examples]}
-\ixh{ROC curve}\ixh{AUC}
+\ixh<definition>{ROC curve}\ixh<definition>{AUC}
 \figref{23}

@@ -1,6 +1,6 @@
 %% raw_s2.tex -- raw transcription of Slide Set 2 (Linear models; feature engineering; EDA), PDF pages 1-78 (compressed)
 \section{Slide Set 2 --- Linear models, feature engineering, EDA}
-\ixh{linear model}\ixh{linear regression}\ixh{feature engineering}\ixh{exploratory data analysis (EDA)}
+\ixh{linear model}\ixh<definition>{linear regression}\ixh<example>{feature engineering}\ixh<mention>{exploratory data analysis (EDA)}
 {\color{figgray}\itshape [In Part I: S2.1, 3--5, 7--10, 12--14, 16--17, 20--24, 26--31, 33--36, 38--44, 46--49, 51--52, 54, 56--78.]}
 
 \slide{2}{2}{Required reading}
@@ -13,7 +13,7 @@ Undergrads: ch.~2 of \ixc{ISLR}; grads: ch.~2 of \ix{ESL}.
 \subsection{Linear regression}
 
 \slide{2}{11}{Linear regression}
-PSTAT 126. Gauss\ixh{Gauss, Carl Friedrich}, 1795. Simple, interpretable\ixh{interpretability}, often very useful; many nonlinear methods generalize \ix{linear regression}. (1809): method of \ix{least squares}, MLE\ixh{maximum likelihood}, Gaussian distribution.
+PSTAT 126. Gauss\ixh{Gauss, Carl Friedrich}, 1795. Simple, interpretable\ixh{interpretability}, often very useful; many nonlinear methods generalize \ix<definition>{linear regression}. (1809): method of \ix{least squares}, MLE\ixh{maximum likelihood}, Gaussian distribution.
 
 \slide{2}{15--18}{Simple linear regression; which line?}
 \ixh{simple linear regression}
@@ -38,13 +38,13 @@ $i$th \ix{residual}: $y_i - \hat y_i = y_i - \hat\beta_0 - \sum_{j=1}^p \hat\bet
 Forward: null $\to$ add most significant ($X_2$) $\to$ add $X_5$ $\to$ \ldots\ until stopping rule or out of variables. Backward: full $\{X_1..X_5\}$ $\to$ remove least significant ($X_4$) $\to$ remove $X_1$ $\to\{X_2,X_3,X_5\}$.
 
 \slide{2}{45}{tidymodels: traditional dummy variables}
-\ixch{tidymodels}\ixh{dummy variable}\ixh{categorical predictor}
-\ixc{recipes}: ``\ixc{step\_dummy()} creates a \emph{specification} of a recipe step that will convert nominal data (e.g.\ character or factors) into one or more numeric binary model terms for the levels of the original data.''
+\ixch<mention>{tidymodels}\ixh<definition>{dummy variable}\ixh<dealing with>{categorical predictor}
+\ixc{recipes}: ``\ixc<definition>{step\_dummy()} creates a \emph{specification} of a recipe step that will convert nominal data (e.g.\ character or factors) into one or more numeric binary model terms for the levels of the original data.''
 
 \subsection{Interactions, polynomial regression}
 
 \slide{2}{50}{Interactions vs.\ main effects}
-\ixh{main effect}\ixh{interaction term}
+\ixh{main effect}\ixh<interpretation>{interaction term}
 \figref{11}
 
 \slide{2}{53}{Interaction: Credit example}
@@ -52,5 +52,5 @@ Forward: null $\to$ add most significant ($X_2$) $\to$ add $X_5$ $\to$ \ldots\ u
 \figref{12}
 
 \slide{2}{55}{Non-linear relationships}
-\ixh{nonlinear relationship}\ixh{polynomial regression}\ixh{overfitting}
+\ixh<dealing with>{nonlinear relationship}\ixh{polynomial regression}\ixh<example>{overfitting}
 \figref{13}

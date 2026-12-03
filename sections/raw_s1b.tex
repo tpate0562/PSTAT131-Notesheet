@@ -2,10 +2,10 @@
 %% (training vs. test MSE, overfitting, bias-variance decomposition, Bayes classifier).
 \section{Slide Set 1 (cont.) --- pp.~59--116}
 {\color{figgray}\itshape [In Part I: S1.59--60, 66, 68--80, 82, 85--96, 99--102.]}
-\ixh{bias-variance tradeoff}\ixh{k-nearest neighbors (KNN)}
+\ixh<example>{bias-variance tradeoff}\ixh<mention>{k-nearest neighbors (KNN)}
 
 \subsection{Training MSE vs.\ test MSE; overfitting}
-\ixh{training MSE}\ixh{test MSE}\ixh{overfitting}\ixh{flexibility}
+\ixh{training MSE}\ixh{test MSE}\ixh<definition>{overfitting}\ixh<choosing>{flexibility}
 
 \slide{1}{61--62}{Lowest training MSE $\neq$ lowest test MSE}
 \figref{2}
@@ -14,18 +14,18 @@
 \figref{3}
 
 \slide{1}{64}{[Ex.~3: true $f$ highly nonlinear]}
-\ixh{nonlinear relationship}
-\fig{$f$: $\approx$27 at $X=0$, $\approx$11 at 30, bump $\approx$13.8 at 65, plunges to $\approx-11$ at 100. Linear line fits badly; both splines follow the data. Test/training MSE: 18.8/14.8 at flexibility 2, fall steeply between 3 and 6; 1.2/0.8 at $\approx$10; 1.5/0.4 at $\approx$25; test $\to$2.5 at the end. Flexible method needed: linear fit has huge \ix{bias}.}
+\ixh<example>{nonlinear relationship}
+\fig{$f$: $\approx$27 at $X=0$, $\approx$11 at 30, bump $\approx$13.8 at 65, plunges to $\approx-11$ at 100. Linear line fits badly; both splines follow the data. Test/training MSE: 18.8/14.8 at flexibility 2, fall steeply between 3 and 6; 1.2/0.8 at $\approx$10; 1.5/0.4 at $\approx$25; test $\to$2.5 at the end. Flexible method needed: linear fit has huge \ix<example>{bias}.}
 
 \slide{1}{65}{Overfitting = small train MSE, large test MSE}
 \ixh{underfitting}\ixh{validation set}
 \fig{Under / optimal / over-fitting. Regression (U-shaped data): straight line / parabola / zig-zag through every point. Classification: straight boundary (many errors) / smooth curve around red cluster / snaking boundary looping individual points. Deep learning, error vs.\ epochs: training and validation both level off high / both low, validation slightly above / training $\to$0 while validation stays high (big gap).}
 
 \slide{1}{67}{[Overfitting memes]}
-\fig{mattress bent to the shape of a body (``best way to explain overfitting''); ``Not sure if 99\% accuracy\ixh{accuracy}{} \ldots\ or overfitting''.}
+\fig{mattress bent to the shape of a body (``best way to explain overfitting''); ``Not sure if 99\% accuracy\ixh<mention>{accuracy}{} \ldots\ or overfitting''.}
 
 \subsection{Bias-variance decomposition}
-\ixh{bias-variance decomposition}\ixh{bias}\ixh{variance}\ixh{irreducible error}\ixh{test MSE}
+\ixh{bias-variance decomposition}\ixh<example>{bias}\ixh<example>{variance}\ixh{irreducible error}\ixh{test MSE}
 
 \slide{1}{81}{Bias-variance tradeoff (Ex.~1)}
 \figref{5}
@@ -34,8 +34,8 @@
 \fig{Ex.~2 (nearly linear): bias$^2$ tiny ($\approx$0.05 at 2, then $\approx$0); variance $\approx$0.04$\to$1.33; test MSE min $\approx$1.06 at $\approx$3 $\Rightarrow$ optimum at low flexibility, variance dominates. Ex.~3 (highly nonlinear): MSE 18.8$\to$1.2 between 2 and 6, $\to$2.5 at end; bias$^2$ 17.7$\to$0 by $\approx$8; variance $\approx$0 until rising to $\approx$1.5 at right; min at $\approx$10 $\Rightarrow$ bias dominates, optimum at higher flexibility.}
 
 \subsection{Classification: the Bayes classifier}
-\ixh{classification}\ixh{error rate}\ixh{Bayes classifier}
+\ixh<example>{classification}\ixh{error rate}\ixh{Bayes classifier}
 
 \slide{1}{97--98}{[Bayes classifier, two classes]}
 \figref{7}
-Each circle = an observation; location = \ix{predictor} $X$; color = \ix{class label} $Y\in\{{\color{orange}1},{\color{dblue}2}\}$. Areas: ${\color{orange}\Pr(Y=1\,|\,X=\mathbf{x}_0)>50\%}$ vs.\ ${\color{dblue}\Pr(Y=2\,|\,X=\mathbf{x}_0)>50\%}$.
+Each circle = an observation; location = \ix<mention>{predictor} $X$; color = \ix{class label} $Y\in\{{\color{orange}1},{\color{dblue}2}\}$. Areas: ${\color{orange}\Pr(Y=1\,|\,X=\mathbf{x}_0)>50\%}$ vs.\ ${\color{dblue}\Pr(Y=2\,|\,X=\mathbf{x}_0)>50\%}$.

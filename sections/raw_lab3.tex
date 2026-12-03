@@ -2,26 +2,26 @@
 %% (source/labs/lab3/lab-3.Rmd + knitted output work/text/lab3_html.txt).
 \section{Lab 3 --- Intro to binary classification (logistic, LDA, QDA, naive Bayes)}
 {\color{figgray}\itshape [In Part I: package loading (tidymodels, discrim, corrr, corrplot, klaR); correlation code; Direction/Purchase bar plots + counts (602/648, 653/417); 70/30 stratified splits; \texttt{oj\_recipe}, model specs, workflows; \texttt{conf\_mat()}/\texttt{accuracy()} code, 8 training accuracies; comparison tables; training-accuracy pitfall; Smarket QDA + OJ logistic test results.]}
-\ixh{classification}\ixh{logistic regression}\ixh{LDA}\ixh{QDA}\ixh{naive Bayes}%
+\ixh<main section>{classification}\ixh<mention>{logistic regression}\ixh<mention>{LDA}\ixh<mention>{QDA}\ixh{naive Bayes}%
 
 \subsubsection{Packages}
-Also loaded: \ixc{ISLR}, \ixc{ISLR2} (data), \ixc{discrim} (\ix{LDA}, \ix{QDA}, naive Bayes\ixh{naive Bayes}), \ixc{poissonreg} (Poisson regression), \ixc{corrr} (correlation matrices\ixh{correlation matrix}).
+Also loaded: \ixc{ISLR}, \ixc{ISLR2} (data), \ixc{discrim} (\ix<in R>{LDA}, \ix<in R>{QDA}, naive Bayes\ixh{naive Bayes}), \ixc{poissonreg} (Poisson regression), \ixc{corrr} (correlation matrices\ixh<in R>{correlation matrix}).
 \begin{rcode}
-library(ISLR) # Smarket     (*@\ixch{ISLR}\ixch{Smarket}@*)
+library(ISLR) # Smarket     (*@\ixch{ISLR}\ixch<in R>{Smarket}@*)
 library(ISLR2) # Bikeshare  (*@\ixch{ISLR2}\ixh{Bikeshare}@*)
 library(poissonreg)         (*@\ixch{poissonreg}@*)
 \end{rcode}
 
 \subsubsection{Data}
-\rc{Smarket}\ixch{Smarket}: daily \% returns of S\&P 500, 2001--2005; 1,250 obs, 8 numeric vars + factor \rc{Direction}\ixh{Direction (Smarket)}{} (``Up''/``Down'') = \ix{outcome}; predictors \rc{Volume} (shares traded) + \rc{Lag1}--\rc{Lag5} (previous days' \% returns).
-\rc{OJ}\ixch{OJ}{} (Orange Juice): 1,070 purchases of Citrus Hill or Minute Maid; outcome \rc{Purchase}\ixh{Purchase (OJ)}{} = brand; predictors: prices of each brand, discounts, customer-loyalty metric.
+\rc{Smarket}\ixch<definition>{Smarket}: daily \% returns of S\&P 500, 2001--2005; 1,250 obs, 8 numeric vars + factor \rc{Direction}\ixh{Direction (Smarket)}{} (``Up''/``Down'') = \ix<example>{outcome}; predictors \rc{Volume} (shares traded) + \rc{Lag1}--\rc{Lag5} (previous days' \% returns).
+\rc{OJ}\ixch<definition>{OJ}{} (Orange Juice): 1,070 purchases of Citrus Hill or Minute Maid; outcome \rc{Purchase}\ixh{Purchase (OJ)}{} = brand; predictors: prices of each brand, discounts, customer-loyalty metric.
 
-\textbf{Activities:} Help page of \rc{Smarket}\ixch{Smarket}: what does \rc{Direction} represent, which predictors might correlate with it? Read help page of \rc{OJ}\ixch{OJ}.
+\textbf{Activities:} Help page of \rc{Smarket}\ixch<exam question>{Smarket}: what does \rc{Direction} represent, which predictors might correlate with it? Read help page of \rc{OJ}\ixch<exam question>{OJ}.
 
-\ixc{correlate()} (\ixc{corrr}) computes the \ix{correlation matrix} (drop non-numeric \rc{Direction}); \ixc{rplot()} plots it.
+\ixc{correlate()} (\ixc{corrr}) computes the \ix<in R>{correlation matrix} (drop non-numeric \rc{Direction}); \ixc{rplot()} plots it.
 \fig{\rc{rplot()}, Smarket (Year, Lag1--5, Volume, Today; red $-1$, blue $+1$): all $\approx$0 except Year--Volume $r\approx0.54$.}
 
-\textbf{Activities:} What do you notice? Need to worry about highly linearly correlated predictors\ixh{collinearity}? Does it say anything about predictor--outcome relationships?
+\textbf{Activities:} What do you notice? Need to worry about highly linearly correlated predictors\ixh<exam question>{collinearity}? Does it say anything about predictor--outcome relationships?
 
 Heatmap alternative with \rc{ggplot}\ixch{ggplot2}{} + \ixc{geom\_tile()}:
 \begin{rcode}
@@ -32,28 +32,28 @@ cor_Smarket %>%
   geom_text(aes(label = as.character(fashion(r))))  (*@\ixch{geom\_text()}\ixch{fashion()}@*)
 \end{rcode}
 \fig{Tiles labeled with $r$; diagonal NA (gray); all in $[-.05,.04]$ (e.g.\ Lag1--Lag2 $-.03$, Volume--Lag4 $-.05$, Year--Lag4 $.04$, Volume--Today $.01$) except Year--Volume $.54$.}
-Upper and lower triangles identical (always true of a correlation matrix\ixh{correlation matrix}); only \rc{Year}--\rc{Volume} have notable \ix{correlation} ($\approx0.54$). \ix{boxplot} of \rc{Volume} by \rc{Year}:
+Upper and lower triangles identical (always true of a correlation matrix\ixh<definition>{correlation matrix}); only \rc{Year}--\rc{Volume} have notable \ix<interpretation>{correlation} ($\approx0.54$). \ix<example>{boxplot} of \rc{Volume} by \rc{Year}:
 \begin{rcode}
-ggplot(Smarket, aes(factor(Year), Volume)) +   (*@\ixch{ggplot()}\ixch{factor()}@*)
+ggplot(Smarket, aes(factor(Year), Volume)) +   (*@\ixch{ggplot()}\ixch<in R>{factor()}@*)
   geom_boxplot() +                            (*@\ixch{geom\_boxplot()}@*)
   geom_jitter(alpha = 0.1) +                  (*@\ixch{geom\_jitter()}@*)
   xlab("Year")                                (*@\ixch{xlab()}@*)
 \end{rcode}
 \fig{Volume (0.4--3.2) by Year: medians 2001 $\approx$1.2, 2002 $\approx$1.38, 2003 $\approx$1.40, 2004 $\approx$1.42, 2005 $\approx$1.90 (box 1.65--2.15, max $\approx$3.15); 2001--02 many high outliers (1.8--2.8). Volume rises with Year, esp.\ 2005.}
 \fig{OJ \rc{corrplot} (\rc{diag = F}, \rc{type = 'lower'}) of PriceCH, PriceMM, DiscCH, DiscMM, LoyalCH, PctDiscMM, PctDiscCH: PctDiscMM--DiscMM and PctDiscCH--DiscCH $r\approx1$; PriceMM--PriceCH $\approx$0.6--0.7; $\approx$0.1--0.2 for PriceCH with DiscCH, DiscMM, LoyalCH, PctDiscMM, PctDiscCH, for LoyalCH with PriceMM, DiscCH, PctDiscCH; rest $\approx$0 (a few faintly negative).}
-\rc{PriceMM}, \rc{PriceCH} positively correlated\ixh{correlation}: when OJ is cheaper to make, both brands lower prices.
+\rc{PriceMM}, \rc{PriceCH} positively correlated\ixh<interpretation>{correlation}: when OJ is cheaper to make, both brands lower prices.
 
 \textbf{Activities:} Describe the relationship between \rc{Year} and \rc{Volume}.
 
-OJ is unbalanced\ixh{class imbalance}: 653 Citrus Hill vs.\ 417 Minute Maid; not adjusted here (\textbf{upsampling}\ixh{upsampling}/\textbf{downsampling}\ixh{downsampling}{} next week). Far from extreme --- some outcomes have very rare levels.
+OJ is unbalanced\ixh<example>{class imbalance}: 653 Citrus Hill vs.\ 417 Minute Maid; not adjusted here (\textbf{upsampling}\ixh{upsampling}/\textbf{downsampling}\ixh{downsampling}{} next week). Far from extreme --- some outcomes have very rare levels.
 
 \subsection{Logistic Regression}
-\ixh{logistic regression}%
-Recipe\ixch{recipe()}{} as in the \ix{linear regression} lab; no categorical predictors\ixh{categorical predictor}{} $\Rightarrow$ no \rc{step\_dummy}\ixch{step\_dummy()}\ixh{dummy variable}.
+\ixh<main section>{logistic regression}%
+Recipe\ixch<in R>{recipe()}{} as in the \ix<mention>{linear regression} lab; no categorical predictors\ixh<dealing with>{categorical predictor}{} $\Rightarrow$ no \rc{step\_dummy}\ixch<when to use>{step\_dummy()}\ixh<when to use>{dummy variable}.
 \begin{rcode}
-smarket_recipe <- recipe(Direction ~ Lag1 + Lag2 + Lag3 + Lag4 +   (*@\ixch{recipe()}@*)
+smarket_recipe <- recipe(Direction ~ Lag1 + Lag2 + Lag3 + Lag4 +   (*@\ixch<in R>{recipe()}@*)
                            Lag5 + Volume, data = smarket_train)
-smarketlog_fit %>% tidy()       (*@\ixch{tidy()}\ixh{coefficient}@*)
+smarketlog_fit %>% tidy()       (*@\ixch<in R>{tidy()}\ixh<R output>{coefficient}@*)
 \end{rcode}
 \begin{routput}
   term        estimate std.error statistic p.value
@@ -65,9 +65,9 @@ smarketlog_fit %>% tidy()       (*@\ixch{tidy()}\ixh{coefficient}@*)
 6 Lag5         0.0381     0.0605    0.630    0.529
 7 Volume       0.184      0.193     0.952    0.341
 \end{routput}
-\ixh{p-value}\ixh{standard error}\ixh{intercept}%
+\ixh<R output>{p-value}\ixh{standard error}\ixh{intercept}%
 \begin{rcode}
-ojlog_fit %>% tidy()            (*@\ixch{tidy()}\ixch{OJ}@*)
+ojlog_fit %>% tidy()            (*@\ixch<in R>{tidy()}\ixch<in R>{OJ}@*)
 \end{rcode}
 \begin{routput}
   term        estimate std.error statistic  p.value
@@ -81,10 +81,10 @@ ojlog_fit %>% tidy()            (*@\ixch{tidy()}\ixch{OJ}@*)
 {\color{figgray}\itshape [rows 1, 6 (Intercept 4.47, LoyalCH $-6.07$) in Part I.]}
 
 \subsubsection{Assessing Model Performance}
-\ixh{model evaluation}%
+\ixh<main section>{model evaluation}%
 Training-set probability predictions:
 \begin{rcode}
-predict(smarketlog_fit, new_data = smarket_train, type = "prob")  (*@\ixch{predict()}\ixch{new\_data}\ixch{type = "prob"}@*)
+predict(smarketlog_fit, new_data = smarket_train, type = "prob")  (*@\ixch<in R>{predict()}\ixch{new\_data}\ixch<in R>{type = "prob"}@*)
 \end{rcode}
 \begin{routput}
 # A tibble: 874 x 2                (*@\ixch{.pred\_Down}\ixch{.pred\_Up}@*)
@@ -103,7 +103,7 @@ predict(smarketlog_fit, new_data = smarket_train, type = "prob")  (*@\ixch{predi
 \end{routput}
 Each row = predicted probability of each class\ixh{posterior probability}; redundant for 2 classes (one = 1 $-$ other) but useful for multiclass\ixh{multiclass classification}. Text: row 1 P(Down) $\approx$0.56, P(Up) $\approx$0.44 {\color{figgray}\itshape [earlier knit; output shows 0.521/0.479]}. None of first 10 below 0.40 or above 0.59 $\to$ model cannot discriminate the classes well. Compare \rc{OJ}:
 \begin{rcode}
-predict(ojlog_fit, new_data = oj_train, type = "prob")   (*@\ixch{predict()}\ixch{type = "prob"}@*)
+predict(ojlog_fit, new_data = oj_train, type = "prob")   (*@\ixch<in R>{predict()}\ixch<in R>{type = "prob"}@*)
 \end{rcode}
 \begin{routput}
 # A tibble: 748 x 2               (*@\ixch{.pred\_CH}\ixch{.pred\_MM}@*)
@@ -118,18 +118,18 @@ predict(ojlog_fit, new_data = oj_train, type = "prob")   (*@\ixch{predict()}\ixc
 10    0.795  0.205
 # ... with 738 more rows
 \end{routput}
-Summarize: \ixc{augment()} attaches predictions $\to$ \ix{confusion matrix}. Smarket (left), OJ (right; $623/748=0.833$ correct):
+Summarize: \ixc<definition>{augment()} attaches predictions $\to$ \ix<R output>{confusion matrix}. Smarket (left), OJ (right; $623/748=0.833$ correct):
 \begin{routput}
           Truth                      Truth
 Prediction Down  Up        Prediction  CH  MM
       Down  104  98                CH 403  71
       Up    317 355                MM  54 220
 \end{routput}
-\textbf{Activities:} What do you notice from each confusion matrix\ixh{confusion matrix}? For each outcome, do the models overpredict one class; which? Are the models doing well? Why/why not?
+\textbf{Activities:} What do you notice from each confusion matrix\ixh<exam question>{confusion matrix}? For each outcome, do the models overpredict one class; which? Are the models doing well? Why/why not?
 
 \subsection{LDA, QDA, Naive Bayes --- training confusion matrices}
-\ixh{LDA}\ixh{QDA}\ixh{naive Bayes}\ixh{training data}\ixh{confusion matrix}%
-Same procedure: confusion matrix (lab says ``confidence matrix'', sic) and \ix{accuracy} on \textbf{training data}. Rows = Prediction, cols = Truth.
+\ixh<main section>{LDA}\ixh<main section>{QDA}\ixh{naive Bayes}\ixh{training data}\ixh<R output>{confusion matrix}%
+Same procedure: confusion matrix (lab says ``confidence matrix'', sic) and \ix<mention>{accuracy} on \textbf{training data}. Rows = Prediction, cols = Truth.
 \begin{routput}
               Smarket          OJ
             Down   Up       CH   MM
@@ -140,14 +140,14 @@ QDA   Down   125   99   CH 370   65
 NB    Down   107   98   CH 338   47
       Up     314  355   MM 119  244
 \end{routput}
-\textbf{Activities:} Compare \ix{LDA} with logistic regression\ixh{logistic regression}. Which model performed best on training data for each data set? Which would you choose, why?\ixh{model comparison}
+\textbf{Activities:} Compare \ix<exam question>{LDA} with logistic regression\ixh<exam question>{logistic regression}. Which model performed best on training data for each data set? Which would you choose, why?\ixh{model comparison}
 
 \subsection{Fitting to Testing Data}
 \ixh{testing data}%
 \figref{29}
-Logistic regression\ixh{logistic regression}{} fit to \rc{OJ}\ixch{OJ}{} test set (best on training, same caveats); code (\texttt{roc\_curve(Purchase, .pred\_CH)}) and metrics in Part I.\ixch{roc\_curve()}\ixch{.pred\_CH}
+Logistic regression\ixh<example>{logistic regression}{} fit to \rc{OJ}\ixch<example>{OJ}{} test set (best on training, same caveats); code (\texttt{roc\_curve(Purchase, .pred\_CH)}) and metrics in Part I.\ixch<in R>{roc\_curve()}\ixch{.pred\_CH}
 \figref{28}
 
-\textbf{Activities:} Interpret \ix{sensitivity} and \ix{specificity} in terms of the data. How well did the models do on \textbf{testing} data, and why? Which was better?
+\textbf{Activities:} Interpret \ix<exam question>{sensitivity} and \ix<exam question>{specificity} in terms of the data. How well did the models do on \textbf{testing} data, and why? Which was better?
 
 Resources: \emph{Tidy Modeling with R} (free). Source: ``ISLR Tidymodels Labs'' by Emil Hvitfeldt.

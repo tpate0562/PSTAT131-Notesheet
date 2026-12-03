@@ -2,7 +2,7 @@
 %% (source/reading/roc_tutorial.html, page title "ROC Curves: An Overview").
 %% Trimmed + compressed: passages already covered in Part I (d3_evaluation, d4_rcode) are omitted.
 \section{Reading --- ROC Curves Deep Dive}
-\ixh{ROC curve}\ixh{AUC}\ixch{titanic}%
+\ixh<main section>{ROC curve}\ixh<mention>{AUC}\ixch<example>{titanic}%
 {\color{figgray}\itshape [HTML title ``ROC Curves: An Overview'', PSTAT 131/231. Omitted (in Part I): data loading,
 factor, \texttt{coin\_flip}, 70--30 stratified split, Recipe B, workflows, training accuracy (0.807 / 0.616), test re-fit,
 confusion-matrix heatmaps (A at 0.5 and 0.00131; B at 0.5 and 0.4076525) with TPR/FPR arithmetic and points,
@@ -11,12 +11,12 @@ AUC = discrimination, two uses of ROC, AUC $=1\Rightarrow$ leakage.]}
 
 \subsection{Recipe A}
 \begin{rcode}
-titanic_recipe_a <- recipe(survived ~ pclass + sex + age +   (*@\ixch{recipe()}@*)
+titanic_recipe_a <- recipe(survived ~ pclass + sex + age +   (*@\ixch<in R>{recipe()}@*)
                            sib_sp + parch + fare, titanic_train) %>%
-  step_impute_linear(age, impute_with = imp_vars(sib_sp)) %>%  (*@\ixch{step\_impute\_linear()}\ixch{imp\_vars()}\ixch{impute\_with}\ixh{linear imputation}@*)
+  step_impute_linear(age, impute_with = imp_vars(sib_sp)) %>%  (*@\ixch<in R>{step\_impute\_linear()}\ixch<in R>{imp\_vars()}\ixch{impute\_with}\ixh{linear imputation}@*)
   # choice of predictors to impute with is up to you
-  step_dummy(all_nominal_predictors()) %>%    (*@\ixch{step\_dummy()}\ixch{all\_nominal\_predictors()}\ixh{dummy variable}@*)
-  step_interact(~ starts_with("sex"):age + age:fare)  (*@\ixch{step\_interact()}\ixch{starts\_with()}\ixh{interaction term}@*)
+  step_dummy(all_nominal_predictors()) %>%    (*@\ixch<in R>{step\_dummy()}\ixch<in R>{all\_nominal\_predictors()}\ixh<in R>{dummy variable}@*)
+  step_interact(~ starts_with("sex"):age + age:fare)  (*@\ixch<in R>{step\_interact()}\ixch<in R>{starts\_with()}\ixh<in R>{interaction term}@*)
 \end{rcode}
 
 \subsection{Model A: ROC curve}
@@ -36,10 +36,10 @@ titanic_recipe_a <- recipe(survived ~ pclass + sex + age +   (*@\ixch{recipe()}@
 10    0.0186       0.0545           1
 # ... with 244 more rows
 \end{routput}
-By default \ixc{roc\_curve()} tries \rc{threshold}\ixh{threshold}{} values in a grid from \rc{-Inf} ($\approx0$) to \rc{Inf} ($\approx1$).
+By default \ixc<definition>{roc\_curve()} tries \rc{threshold}\ixh<definition>{threshold}{} values in a grid from \rc{-Inf} ($\approx0$) to \rc{Inf} ($\approx1$).
 First predicted class probabilities\ixh{posterior probability}:
 \begin{rcode}
-log_a_results %>% select(.pred_Yes, survived) %>% head()  (*@\ixch{select()}\ixch{.pred\_Yes}\ixch{head()}@*)
+log_a_results %>% select(.pred_Yes, survived) %>% head()  (*@\ixch<in R>{select()}\ixch<in R>{.pred\_Yes}\ixch{head()}@*)
 \end{rcode}
 \begin{routput}
   .pred_Yes survived
@@ -50,18 +50,18 @@ log_a_results %>% select(.pred_Yes, survived) %>% head()  (*@\ixch{select()}\ixc
 5   0.247   Yes
 6   0.693   Yes
 \end{routput}
-Default \ix{threshold} for binary classification\ixh{classification}{} is generally 0.50: No if $p<.50$, else Yes:
+Default \ix<definition>{threshold} for binary classification\ixh<mention>{classification}{} is generally 0.50: No if $p<.50$, else Yes:
 \begin{rcode}
-augment(log_test_a, new_data = titanic_test) %>%   (*@\ixch{augment()}@*)
-  mutate(.pred_class = factor(if_else(.pred_Yes < 0.5, "No", "Yes"), levels = c("Yes", "No"))) %>%  (*@\ixch{mutate()}\ixch{if\_else()}\ixch{factor()}\ixch{.pred\_class}@*)
-  conf_mat(truth = survived, estimate = .pred_class) %>%  (*@\ixch{conf\_mat()}@*)
+augment(log_test_a, new_data = titanic_test) %>%   (*@\ixch<in R>{augment()}@*)
+  mutate(.pred_class = factor(if_else(.pred_Yes < 0.5, "No", "Yes"), levels = c("Yes", "No"))) %>%  (*@\ixch<in R>{mutate()}\ixch{if\_else()}\ixch<in R>{factor()}\ixch<in R>{.pred\_class}@*)
+  conf_mat(truth = survived, estimate = .pred_class) %>%  (*@\ixch<in R>{conf\_mat()}@*)
   autoplot(type = "heatmap")
 # that point on the ROC curve:
 log_a_results %>% roc_curve(survived, .pred_Yes) %>% autoplot() +
   geom_point(aes(x = 0.1212121, y = 0.776699), colour = spec_colors[3], size = 2.5)  (*@\ixch{geom\_point()}\ixch{aes()}@*)
 \end{rcode}
-Same for 0.25, 0.75, \ldots{} any value in $[0,1]$. Goal: maximize \ix{sensitivity} (TPR\ixh{TPR}) while minimizing
-1 $-$ specificity\ixh{specificity}{} (FPR\ixh{FPR}).
+Same for 0.25, 0.75, \ldots{} any value in $[0,1]$. Goal: maximize \ix<definition>{sensitivity} (TPR\ixh<definition>{TPR}) while minimizing
+1 $-$ specificity\ixh<formula>{specificity}{} (FPR\ixh<formula>{FPR}).
 \begin{rcode}
 log_a_results %>%
   ggplot(aes(x = .pred_Yes, fill = survived)) +   (*@\ixch{ggplot()}\ixch{aes()}@*)
@@ -71,12 +71,12 @@ log_a_results %>%
 # same plot with geom_boxplot() in place of geom_histogram(position = "dodge")  (*@\ixch{geom\_boxplot()}@*)
 \end{rcode}
 \figref{27}
-\fig{Model A horizontal \ix{boxplot}s (y-axis $-0.2$--0.2 meaningless: no y aesthetic). No: box 0.08--0.25, median 0.12,
+\fig{Model A horizontal \ix<example>{boxplot}s (y-axis $-0.2$--0.2 meaningless: no y aesthetic). No: box 0.08--0.25, median 0.12,
 whiskers 0--0.49, outliers 0.51--0.81. Yes: box 0.54--0.93, median 0.79, whiskers 0.04--1.0. Boxes do not overlap.}
 
 \subsection{Model B: ROC curve}
-For poorly predicting models the threshold\ixh{threshold}{} choice barely matters --- they NEVER reach TPR\ixh{TPR}{} 1 with
-FPR\ixh{FPR}{} 0 (a ``perfect'' classifier can).
+For poorly predicting models the threshold\ixh<choosing>{threshold}{} choice barely matters --- they NEVER reach TPR\ixh<interpretation>{TPR}{} 1 with
+FPR\ixh<interpretation>{FPR}{} 0 (a ``perfect'' classifier can).
 \figref{26}
 \begin{routput}
 # A tibble: 9 x 3
@@ -94,14 +94,14 @@ FPR\ixh{FPR}{} 0 (a ``perfect'' classifier can).
 \fig{Model B \ix{histogram} of \rc{.pred\_Yes} (x 0.1--0.42, y 0--120): few distinct values (one per \rc{sib\_sp}):
 0.113, 0.193, 0.228: No 3 each; 0.267: No 4; 0.311: Yes 5, No 2; 0.358: Yes 27, No 32; 0.408: Yes 71, No 118.
 Classes at the same values --- no separation; nothing above 0.41.}
-Thresholds = grid over the observed predicted probabilities. No predicted P(Yes) $>0.4076525$ = the largest \ix{threshold}
-in its ROC curve\ixh{ROC curve}; larger thresholds would give the same results as \rc{Inf}. \ix{boxplot} shows the overlap:
+Thresholds = grid over the observed predicted probabilities. No predicted P(Yes) $>0.4076525$ = the largest \ix<example>{threshold}
+in its ROC curve\ixh<example>{ROC curve}; larger thresholds would give the same results as \rc{Inf}. \ix<example>{boxplot} shows the overlap:
 \fig{Model B boxplots: No and Yes essentially identical: box 0.358--0.408, median at upper edge (0.408), left whisker
 0.31; No also has outliers at 0.113, 0.193, 0.228, 0.267. Complete overlap.}
 
 \subsection{Conclusions}
-\ixh{model evaluation}%
-\ix{ROC curve} can also pick the optimal threshold(s)\ixh{threshold}{} for a chosen model --- less common, since defaults
-usually balance \ix{sensitivity} and \ix{specificity} well; but to be extra careful to predict \textbf{every} 0 (or every 1)
+\ixh<mention>{model evaluation}%
+\ix<when to use>{ROC curve} can also pick the optimal threshold(s)\ixh<choosing>{threshold}{} for a chosen model --- less common, since defaults
+usually balance \ix<choosing>{sensitivity} and \ix<choosing>{specificity} well; but to be extra careful to predict \textbf{every} 0 (or every 1)
 correctly, shift the threshold that way. Multiclass\ixh{multiclass classification}{} outcome ($>2$ values): one curve per
 class for how well the model distinguishes \textbf{each} class (examples in homework/labs).

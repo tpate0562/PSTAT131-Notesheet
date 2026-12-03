@@ -12,7 +12,7 @@ Undergrads: ch.~1 of ISLR\ixch{ISLR}; grads: ch.~1 of ESL\ixh{ESL}.
 \fig{\ixh{decision tree}decision tree for a cat: ``Am I supposed to scratch on it?'' Yes $\to$ don't scratch; No $\to$ ``Will my owners be mad?'' Yes $\to$ scratch!, No $\to$ don't. Internal nodes = questions (splits), leaves = decisions (classes).}
 
 \slide{1}{9}{[Speed vs.\ yams consumed]}
-\fig{toy \ixh{scatterplot}scatterplot, Speed vs.\ Amount of Yams Consumed (me = low/slow, Usain Bolt = high/fast) with a fitted dashed \ixh{regression line}regression line; a new $x$ is read up to the line and across to give the \ixh{prediction}predicted speed. Link: ``Jamaica's sprinting glory: Is it the yams or the genes?''}
+\fig{toy \ixh<mention>{scatterplot}scatterplot, Speed vs.\ Amount of Yams Consumed (me = low/slow, Usain Bolt = high/fast) with a fitted dashed \ixh{regression line}regression line; a new $x$ is read up to the line and across to give the \ixh{prediction}predicted speed. Link: ``Jamaica's sprinting glory: Is it the yams or the genes?''}
 
 \slide{1}{11--13}{[Comics]}
 \fig{xkcd 1838: ML = pour data into a pile of linear algebra, collect answers, ``stir the pile'' until they look right (opaque trial-and-error). xkcd 1425: checking if a photo is in a national park = easy GIS lookup; checking if it is a bird = research team + 5 years. Meme (S1.13): crack labeled ``statistics'' $\to$ framed as ``Machine Learning'' $\to$ ``Artificial intelligence'' (ML/AI = rebranded statistics).}\ixh{machine learning}\ixh{statistical learning}
@@ -39,11 +39,11 @@ High-energy physics; gene-expression microarrays (20,000+ features\ixh{feature})
 
 \slide{1}{26--28}{[Data science workflow; tidymodels]}
 \fig{R4DS: Import $\to$ Tidy $\to$ [Transform $\to$ Visualize $\to$ Model loop = Understand] $\to$ Communicate. Package view: tidyverse (Import, Tidy, Transform, Visualize) $\to$ tidymodels (Model, loops back to Transform) $\to$ rmarkdown/Shiny (Share).}\ixh{data science workflow}\ixh{tidy data}\ixch{rmarkdown}\ixch{Shiny}
-\ixc{tidymodels} = collection of packages for modeling/ML using \ixc{tidyverse} principles.
+\ixc<definition>{tidymodels} = collection of packages for modeling/ML using \ixc{tidyverse} principles.
 \begin{rcode}
-install.packages("tidymodels")   (*@\ixch{install.packages()}\ixch{tidymodels}@*)
+install.packages("tidymodels")   (*@\ixch{install.packages()}\ixch<in R>{tidymodels}@*)
 \end{rcode}
-\ixch{rsample}\ixch{recipes}\ixch{parsnip}\ixch{yardstick}
+\ixch{rsample}\ixch{recipes}\ixch{parsnip}\ixch<mention>{yardstick}
 
 \subsection{The learning set-up: response, predictors, $f$ and error}
 
@@ -53,7 +53,7 @@ install.packages("tidymodels")   (*@\ixch{install.packages()}\ixch{tidymodels}@*
 \quad
 \underset{\textbf{age, education, year}}{\begin{pmatrix} x_{11},\colorbox{cyan!35}{$x_{12}$},x_{13}\\ x_{21},\colorbox{cyan!35}{$x_{22}$},x_{23}\\ \colorbox{cyan!35}{$x_{31},x_{32},x_{33}$}\\ \vdots\\ x_{91},\colorbox{cyan!35}{$x_{92}$},x_{93}\end{pmatrix}}
 \]
-Row 3 (``John'') = one observation (one employee's wage, age, education, year). Column 2 = one predictor\ixh{predictor}{} (all 9 employees' education). $x_{ij}$ = obs.\ $i$, predictor $j$.
+Row 3 (``John'') = one observation (one employee's wage, age, education, year). Column 2 = one predictor\ixh<definition>{predictor}{} (all 9 employees' education). $x_{ij}$ = obs.\ $i$, predictor $j$.
 
 \slide{1}{34}{[Regression vs.\ ML cartoon]}
 \fig{same scatterplot+line, one plain (``REGRESSION''), one in top hat and monocle (``MACHINE LEARNING''): ML is often \ixh{regression}regression dressed up.}
@@ -66,18 +66,18 @@ Need to give the model observed output and input. Learner/supervisor: college st
 
 \slide{1}{45}{[Map of methods]}
 \fig{SUPERVISED: continuous outcome (linear regression); categorical outcome (logistic regression, decision tree, naive Bayes, KNN); regularization (ridge, LASSO). UNSUPERVISED: clustering (DBSCAN, hierarchical, K-means, Gaussian mixtures/EM). Dimension reduction straddles both (LASSO; PCA).}
-\ixh{supervised learning}\ixh{unsupervised learning}\ixh{linear regression}\ixh{logistic regression}\ixh{decision tree}\ixh{naive Bayes}\ixh{KNN}\ixh{ridge regression}\ixh{lasso}\ixh{regularization}\ixh{clustering}\ixh{k-means clustering}\ixh{hierarchical clustering}\ixh{dimension reduction}\ixh{principal component analysis (PCA)}
+\ixh{supervised learning}\ixh{unsupervised learning}\ixh<mention>{linear regression}\ixh<mention>{logistic regression}\ixh{decision tree}\ixh{naive Bayes}\ixh<mention>{KNN}\ixh{ridge regression}\ixh{lasso}\ixh{regularization}\ixh{clustering}\ixh{k-means clustering}\ixh{hierarchical clustering}\ixh{dimension reduction}\ixh{principal component analysis (PCA)}
 
 \slide{1}{48}{[ML mind map]}
 \fig{Unsupervised $\to$ dimensionality reduction (compression, structure discovery, big-data visualization, feature elicitation), clustering (recommenders, targeted marketing, customer segmentation). Supervised $\to$ classification (image classification, customer retention, identity fraud, diagnostics), regression (ad popularity, weather/market forecasting, life expectancy, population growth). Reinforcement $\to$ real-time decisions, game AI, robot navigation, skill acquisition, learning tasks.}
-\ixh{machine learning}\ixh{supervised learning}\ixh{unsupervised learning}\ixh{reinforcement learning}\ixh{classification}\ixh{regression}\ixh{clustering}\ixh{dimension reduction}
+\ixh{machine learning}\ixh{supervised learning}\ixh{unsupervised learning}\ixh{reinforcement learning}\ixh<example>{classification}\ixh{regression}\ixh{clustering}\ixh{dimension reduction}
 
 \slide{1}{51}{General comments}
-Important: understand ideas behind methods; learn simpler methods first; accurately evaluate performance\ixh{model evaluation}.
+Important: understand ideas behind methods; learn simpler methods first; accurately evaluate performance\ixh<mention>{model evaluation}.
 
 \subsection{Bias--variance tradeoff: flexibility}
-\ixh{bias-variance tradeoff}
+\ixh<example>{bias-variance tradeoff}
 
 \slide{1}{54}{[Model flexibility/complexity]}
 \fig{ISLR \texttt{Income} vs.\ Years of Education, Seniority (3-D). True $f$ = smooth surface. Fits in order of increasing flexibility: flat plane (misses curvature, large errors); smooth surface $\approx f$; wiggly surface through every point (zero training error, far from $f$ = overfitting).}
-\ixh{flexibility}\ixh{model complexity}\ixh{overfitting}\ixh{Income data}
+\ixh<example>{flexibility}\ixh{model complexity}\ixh<example>{overfitting}\ixh{Income data}

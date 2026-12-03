@@ -1,14 +1,14 @@
 %% d1_concepts.tex -- DISTILLED notes: Slide Set 1 (intro to ML, bias-variance
 %% tradeoff, KNN) + HW1 Q1-6, Lab 2 (KNN part), practice exam Q1-Q6.
 \section{ML foundations, bias--variance, KNN}
-\ixh{machine learning}\ixh{bias-variance tradeoff}\ixh{k-nearest neighbors (KNN)}
+\ixh{machine learning}\ixh<main section>{bias-variance tradeoff}\ixh<main section>{k-nearest neighbors (KNN)}
 
 %% ==================================================================
 \subsection{What ML is; the basic model}
 \ixh{statistical machine learning}
 
 \begin{topic}{Machine learning vs.\ statistical learning \src{S1.7--18}}
-\ix{machine learning} = applying learning algorithms and statistical methods to real-world data, i.e.\ how a machine can use data to \emph{learn}; ``all about making \ix{prediction}s or \ix{classification}s'' \src{S1.10}.
+\ix{machine learning} = applying learning algorithms and statistical methods to real-world data, i.e.\ how a machine can use data to \emph{learn}; ``all about making \ix{prediction}s or \ix<mention>{classification}s'' \src{S1.10}.
 \begin{itemize}
 \item \textbf{ML}: subfield of AI in CS; algorithmic perspective; focus on AI and \emph{prediction accuracy}.
 \item \textbf{Statistical learning}\ixh{statistical machine learning}: subfield of statistics; statistical perspective; focus on \ix{interpretability} and \ix{inference} \src{S1.14}.
@@ -20,8 +20,8 @@
 \begin{keybox}[The model everything is built on \src{S1.29--33}]
 \[ Y = f(X_1,\dots,X_p) + \varepsilon \]
 \begin{itemize}
-\item $Y$ = \textbf{response} (\ix{outcome}, output, target, dependent variable).
-\item $X_1,\dots,X_p$ = \textbf{\ix{predictor}s} (inputs, \ix{feature}s, covariates, independent variables); $p$ = \# predictors, $n$ = \# observations, $\mathbf x_i=(x_{i1},\dots,x_{ip})$.
+\item $Y$ = \textbf{response} (\ix<definition>{outcome}, output, target, dependent variable).
+\item $X_1,\dots,X_p$ = \textbf{\ix<definition>{predictor}s} (inputs, \ix{feature}s, covariates, independent variables); $p$ = \# predictors, $n$ = \# observations, $\mathbf x_i=(x_{i1},\dots,x_{ip})$.
 \item $f$ = fixed, unknown (non-random) function; $\varepsilon$ = random error (``noise''), mean zero.
 \item \textbf{Goal: learn $f$} from data; the estimate is $\hat f$, prediction $\hat y=\hat f(\mathbf x)$.
 \item Ex.\ \src{S1.29}: $Y$=\texttt{wage}, $X_1$=age, $X_2$=education, $X_3$=year.
@@ -35,7 +35,7 @@
 \textbf{\ix{supervised learning}} & \textbf{\ix{unsupervised learning}}\\\midrule
 Response $Y$ \emph{known} for training data; the observed $Y$ is the ``supervisor'' (answer key) & No response: only $X_1,\dots,X_p$; ``you never see the answer key''\\
 Learn $f$ to predict/explain $Y$ & Find structure/groups/patterns in $X$\\
-Linear \& \ix{logistic regression}, KNN, decision trees, random forests, SVM, neural nets & PCA, $k$-means clustering, hierarchical clustering, neural nets\\
+Linear \& \ix<mention>{logistic regression}, KNN, decision trees, random forests, SVM, neural nets & PCA, $k$-means clustering, hierarchical clustering, neural nets\\
 Evaluated against the true $Y$ & No direct ``right answer'' to score against\\\bottomrule
 \end{tabularx}
 \fig{S1.47: same 2-D scatter twice; supervised = points colored by known class, unsupervised = all black (response not known).}
@@ -44,8 +44,8 @@ Evaluated against the true $Y$ & No direct ``right answer'' to score against\\\b
 \begin{topic}{Regression vs.\ classification; metrics \src{S1.42--43; HW1 Q2--3}}
 Decided by the type of the \textbf{response $Y$} (not the predictors):
 \begin{itemize}
-\item \ix{regression}: $Y$ \textbf{quantitative} / numeric (price, blood pressure, speed). Metrics: \ix{MSE}, \ix{RMSE}, \ix{MAE}, \ix{R-squared}.
-\item \ix{classification}: $Y$ \textbf{qualitative} / categorical (survived/died, spam/not spam). Metrics: \ix{accuracy}, \ix{error rate}, \ix{precision}, area under ROC curve (\ix{AUC}).
+\item \ix{regression}: $Y$ \textbf{quantitative} / numeric (price, blood pressure, speed). Metrics: \ix{MSE}, \ix<when to use>{RMSE}, \ix<when to use>{MAE}, \ix<when to use>{R-squared}.
+\item \ix<definition>{classification}: $Y$ \textbf{qualitative} / categorical (survived/died, spam/not spam). Metrics: \ix<when to use>{accuracy}, \ix{error rate}, \ix{precision}, area under ROC curve (\ix<when to use>{AUC}).
 \end{itemize}
 Supervised-learning goals \src{S1.41}: \textbf{prediction} (accurately predict future response), \textbf{estimation} (how predictors affect response), \textbf{model selection} (find the ``best'' model), \textbf{inference} (assess quality of predictions/estimation).
 \end{topic}
@@ -53,8 +53,8 @@ Supervised-learning goals \src{S1.41}: \textbf{prediction} (accurately predict f
 \begin{trap}[Regression or classification?]
 \begin{itemize}
 \item \emph{Logistic regression} is a \textbf{classification} method (outputs class probabilities), despite the name.
-\item A 0/1 or 1/2/3 coded label is still categorical $\Rightarrow$ classification (convert with \ixc{factor()}).
-\item KNN does \textbf{both}; in tidymodels you must say which with \ixc{set\_mode()} \src{Lab 2}.
+\item A 0/1 or 1/2/3 coded label is still categorical $\Rightarrow$ classification (convert with \ixc<dealing with>{factor()}).
+\item KNN does \textbf{both}; in tidymodels you must say which with \ixc<pitfall>{set\_mode()} \src{Lab 2}.
 \end{itemize}
 \end{trap}
 
@@ -62,29 +62,29 @@ Supervised-learning goals \src{S1.41}: \textbf{prediction} (accurately predict f
 \ixh{descriptive model}\ixh{inferential model}\ixh{predictive model}
 \begin{itemize}
 \item \textbf{Descriptive}\ixh{descriptive model}: choose a model to best \emph{visually emphasize a trend} in data (e.g.\ a smooth line on a scatterplot).
-\item \textbf{Inferential}\ixh{inferential model}: ``what features are significant?''; aim is to \emph{test theories}; (possibly) causal claims; state relationship between outcome \& predictor(s) (\ix{p-value}s, CIs, \ix{hypothesis test}s).
+\item \textbf{Inferential}\ixh{inferential model}: ``what features are significant?''; aim is to \emph{test theories}; (possibly) causal claims; state relationship between outcome \& predictor(s) (\ix<mention>{p-value}s, CIs, \ix{hypothesis test}s).
 \item \textbf{Predictive}\ixh{predictive model}: ``what combo of features fits best?''; aim is to predict $Y$ with minimum \textbf{\ix{reducible error}}; \emph{not} focused on hypothesis tests.
 \end{itemize}
 \textbf{HW1 Q6 (voter data).} (i) ``Given a voter's profile, how likely are they to vote for the candidate?'' $\Rightarrow$ \textbf{predictive} (we want an accurate probability for each voter; why does not matter). (ii) ``How would support change if the voter had personal contact with the candidate?'' $\Rightarrow$ \textbf{inferential} (effect of one specific predictor on the outcome; a relationship/causal-type question).
 \end{topic}
 
 \begin{topic}{Parametric vs.\ non-parametric \src{S1.49; HW1 Q5}}
-\ixh{parametric model}\ixh{non-parametric model}
+\ixh<main section>{parametric model}\ixh<main section>{non-parametric model}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Mechanistic}\ixh{mechanistic model} / \textbf{\ix{parametric model}} & \textbf{Empirically-driven}\ixh{empirically-driven model} / \textbf{\ix{non-parametric model}}\\\midrule
+\textbf{Mechanistic}\ixh{mechanistic model} / \textbf{\ix<comparison>{parametric model}} & \textbf{Empirically-driven}\ixh{empirically-driven model} / \textbf{\ix<comparison>{non-parametric model}}\\\midrule
 Assume a form for $f$ (e.g.\ $\beta_0+\beta_1X_1+\cdots$), estimate the parameters & No/few assumptions about $f$; shape learned from data\\
 Won't match the true unknown $f$ $\Rightarrow$ \textbf{higher bias} & Much more flexible by default $\Rightarrow$ \textbf{low bias, higher variance}\\
-Adding parameters = more flexibility; too many = \ix{overfitting} & Requires a \textbf{larger \#} of observations; can also overfit\\
+Adding parameters = more flexibility; too many = \ix<mention>{overfitting} & Requires a \textbf{larger \#} of observations; can also overfit\\
 Easier to interpret (few meaningful parameters) & Harder to interpret (``black box'')\\
-e.g.\ \ix{linear regression}, logistic regression, LDA & e.g.\ KNN\\\bottomrule
+e.g.\ \ix<mention>{linear regression}, logistic regression, LDA & e.g.\ KNN\\\bottomrule
 \end{tabularx}
 \textbf{Similar:} both are predictive models that estimate $f$ from data and both can overfit. \textbf{Which is easier to understand?} Mechanistic. \textbf{Bias--variance link:} mechanistic = rigid form $\to$ high bias / low variance; empirically-driven = flexible $\to$ low bias / high variance (needs more $n$ to tame variance).
 \end{topic}
 
 \begin{topic}{Flexibility vs.\ interpretability \src{S1.53--56}}
-\ixh{flexibility}\ixh{interpretability}
-Different methods give different $\hat f$, each with its own \ix{flexibility} (complexity). Ranking, interpretability high $\to$ low / flexibility low $\to$ high: subset selection, lasso $\to$ least squares $\to$ GAMs, trees $\to$ bagging, boosting $\to$ SVMs \src{S1.55}\,\fref{1}.
+\ixh<main section>{flexibility}\ixh{interpretability}
+Different methods give different $\hat f$, each with its own \ix<definition>{flexibility} (complexity). Ranking, interpretability high $\to$ low / flexibility low $\to$ high: subset selection, lasso $\to$ least squares $\to$ GAMs, trees $\to$ bagging, boosting $\to$ SVMs \src{S1.55}\,\fref{1}.
 \begin{itemize}
 \item Why ever pick a \emph{less} flexible method? Better \textbf{interpretability} and, sometimes, \textbf{smaller test error}.
 \item \textbf{No single method is best for all data sets}; choosing one depends on \emph{evaluating} its performance \src{S1.56}.
@@ -92,12 +92,12 @@ Different methods give different $\hat f$, each with its own \ix{flexibility} (c
 \end{topic}
 
 \begin{trap}[``The most flexible model is always best'' --- wrong \src{PE Q2}]
-(1) If the goal is interpretation/inference, flexible models are harder to interpret. (2) A very flexible model fits patterns in the training data that do not exist in the population $\Rightarrow$ \ix{overfitting}: low training error, high test error.
+(1) If the goal is interpretation/inference, flexible models are harder to interpret. (2) A very flexible model fits patterns in the training data that do not exist in the population $\Rightarrow$ \ix<pitfall>{overfitting}: low training error, high test error.
 \end{trap}
 
 %% ==================================================================
 \subsection{Training vs.\ test error; overfitting}
-\ixh{training error}\ixh{testing error}
+\ixh<main section>{training error}\ixh<main section>{testing error}
 
 \begin{keybox}[Training MSE vs.\ test MSE \src{S1.57--60}]
 Training set $\{(\mathbf x_1,y_1),\dots,(\mathbf x_n,y_n)\}$; test set $\{(\tilde{\mathbf x}_1,\tilde y_1),\dots,(\tilde{\mathbf x}_m,\tilde y_m)\}$ \emph{not seen or used to train} $\hat f$.
@@ -111,10 +111,10 @@ $\hat f$ is obtained on the \textbf{training} set. We want the $\hat f$ with the
 \item Higher flexibility $\to$ matches training points better, more wiggly curve $\to$ \textbf{\ix{training MSE} always decreases} (monotone, can reach 0).
 \item Higher flexibility $\not\to$ better fit to the true $f$: \textbf{\ix{test MSE} is U-shaped} --- falls, hits a minimum, then rises.
 \item Test MSE can never fall below $\operatorname{Var}(\varepsilon)$ (dashed line in the plots); training MSE can.
-\item \textbf{\ix{overfitting}} = small training MSE, large test MSE (the method chases noise). \textbf{\ix{underfitting}} = too inflexible: both errors high (misses real structure).
+\item \textbf{\ix<definition>{overfitting}} = small training MSE, large test MSE (the method chases noise). \textbf{\ix{underfitting}} = too inflexible: both errors high (misses real structure).
 \item Speed-vs-yams toy \src{S1.36--40}: a green squiggle interpolates the 5 training points (training error 0), but on the 4 red test points the plain straight line has the smaller total error $\sum_{i=6}^9|\tilde y_i-\hat f(\tilde x_i)|$.
 \end{itemize}
-\textbf{Estimating test MSE} \src{S1.68, 94}: training MSE is easy; test data may be unavailable, or using it repeatedly turns it into ``another training set''. Fix: \textbf{\ix{cross-validation}} --- estimates test MSE using only training data.
+\textbf{Estimating test MSE} \src{S1.68, 94}: training MSE is easy; test data may be unavailable, or using it repeatedly turns it into ``another training set''. Fix: \textbf{\ix<when to use>{cross-validation}} --- estimates test MSE using only training data.
 \end{topic}
 
 \begin{qbox}{Practice Q3 --- which model? \src{PE Q3}}
@@ -129,11 +129,11 @@ C & 100\% & 68\% & \textbf{overfitting} (huge gap)\\\bottomrule
 \end{qbox}
 
 \begin{qbox}{Lab 2 (diamonds, predict price) --- RMSE \src{Lab 2}}
-\ixch{diamonds}
+\ixch<example>{diamonds}
 \begin{tabular}{@{}lrrl@{}}
 \toprule
 Model & train & test & Reading\\\midrule
-\ix{linear regression} & 1126 & 1146 & no gap, but large error: high bias\\
+\ix<comparison>{linear regression} & 1126 & 1146 & no gap, but large error: high bias\\
 KNN, $k=5$ (default) & 386 & \textbf{711} & best test RMSE\\
 KNN, $k=2$ & 152 & 851 & lower train, higher test: overfit\\\bottomrule
 \end{tabular}
@@ -143,14 +143,14 @@ Smaller $k$ = more flexible $\Rightarrow$ lower training error but a bigger trai
 \begin{trap}[Training-error traps \src{PE Q4}]
 \begin{itemize}
 \item ``A model with lower training error is always preferable'' --- \textbf{false}: training error is a poor estimate of test error; as training error $\to0$, test error almost always increases.
-\item ``A predictor with zero \ix{Pearson correlation} with $Y$ can't improve prediction'' --- \textbf{false}: zero correlation = no \emph{linear} relation; nonlinear/empirically-driven models (e.g.\ KNN) can still use it.
-\item ``Two highly correlated predictors necessarily interact'' --- \textbf{false}: an \ix{interaction term} means the $X_1$--$Y$ relationship changes with $X_2$; unrelated to correlation.
+\item ``A predictor with zero \ix<pitfall>{Pearson correlation} with $Y$ can't improve prediction'' --- \textbf{false}: zero correlation = no \emph{linear} relation; nonlinear/empirically-driven models (e.g.\ KNN) can still use it.
+\item ``Two highly correlated predictors necessarily interact'' --- \textbf{false}: an \ix<pitfall>{interaction term} means the $X_1$--$Y$ relationship changes with $X_2$; unrelated to correlation.
 \end{itemize}
 \end{trap}
 
 %% ==================================================================
 \subsection{Bias--variance decomposition}
-\ixh{bias-variance tradeoff}
+\ixh<main section>{bias-variance tradeoff}
 
 \begin{keybox}[Bias--variance decomposition (course form) \src{S1.70--79}]
 \resizebox{\linewidth}{!}{$\displaystyle
@@ -160,14 +160,14 @@ Smaller $k$ = more flexible $\Rightarrow$ lower training error but a bigger trai
 +\underbrace{\operatorname{Var}(\varepsilon)}_{\text{irreducible error}}$}
 \begin{itemize}
 \item $\hat f$ learned from a training set; $(\tilde{\mathbf x}_0,\tilde y_0)$ = a test observation, \emph{independent} of the training set, randomly sampled from $Y=f(X)+\varepsilon$ ($f$ non-random, $\varepsilon$ zero-mean noise).
-\item \ixh{bias}$\operatorname{Bias}(\hat f(\tilde{\mathbf x}_0))=E[\hat f(\tilde{\mathbf x}_0)]-f(\tilde{\mathbf x}_0)$: how far the \emph{average} fit is from the truth (error from wrong/too-simple assumptions).
-\item \ixh{variance}$\operatorname{Var}(\hat f(\mathbf x_0))=E\big[(\hat f(\mathbf x_0)-E[\hat f(\mathbf x_0)])^2\big]$: how much $\hat f(\mathbf x_0)$ jumps around across different training sets.
+\item \ixh<formula>{bias}$\operatorname{Bias}(\hat f(\tilde{\mathbf x}_0))=E[\hat f(\tilde{\mathbf x}_0)]-f(\tilde{\mathbf x}_0)$: how far the \emph{average} fit is from the truth (error from wrong/too-simple assumptions).
+\item \ixh<formula>{variance}$\operatorname{Var}(\hat f(\mathbf x_0))=E\big[(\hat f(\mathbf x_0)-E[\hat f(\mathbf x_0)])^2\big]$: how much $\hat f(\mathbf x_0)$ jumps around across different training sets.
 \item $E$ averages over repeated training sets (each gives a different $\hat f$) and over $\varepsilon$.
 \end{itemize}
 \end{keybox}
 
 \begin{topic}{The tradeoff picture \src{S1.80--84, 101}\,\fref{6}}
-\ixh{bias-variance tradeoff}
+\ixh<interpretation>{bias-variance tradeoff}
 \begin{tikzpicture}
 \begin{axis}[width=\linewidth,height=4.6cm,xmin=0,xmax=10,ymin=0,ymax=3.4,
   axis lines=left,xtick=\empty,ytick=\empty,
@@ -230,9 +230,9 @@ The ``best'' we can do: $\hat f(\mathbf x_0)=E[Y\mid X=\mathbf x_0]$ (the true r
 \ixh{error rate}
 
 \begin{keybox}[Training / test error rate \src{S1.88--93}]
-\ixh{training error}\ixh{testing error}\ixh{indicator function}
+\ixh<formula>{training error}\ixh<formula>{testing error}\ixh{indicator function}
 \[ \text{Training error rate}=\frac1n\sum_{i=1}^n I(y_i\neq\hat y_i),\qquad I(y_i\neq\hat y_i)=\begin{cases}1 & y_i\neq\hat y_i\\0 & y_i=\hat y_i\end{cases} \]
-= fraction of \emph{incorrect} classifications in the training set; $\hat y_i$ = class label $\hat f$ predicts. \textbf{Test error rate} $=\frac1m\sum_{i=1}^m I(\tilde y_i\neq\hat{\tilde y}_i)$ on the test set (slide writes $\frac1n$). \ix{accuracy} $=1-$ \ix{error rate}.
+= fraction of \emph{incorrect} classifications in the training set; $\hat y_i$ = class label $\hat f$ predicts. \textbf{Test error rate} $=\frac1m\sum_{i=1}^m I(\tilde y_i\neq\hat{\tilde y}_i)$ on the test set (slide writes $\frac1n$). \ix<formula>{accuracy} $=1-$ \ix{error rate}.
 \end{keybox}
 
 \begin{topic}{Worked example \src{S1.90}}
@@ -272,7 +272,7 @@ It is a theoretical gold standard: it needs the true conditional distribution of
 
 %% ==================================================================
 \subsection{K-nearest neighbors (KNN)}
-\ixh{k-nearest neighbors (KNN)}
+\ixh<main section>{k-nearest neighbors (KNN)}
 
 \begin{keybox}[KNN algorithm \src{S1.103--109}]
 We never know $E[Y\mid X]$ or $\operatorname{Prob}(Y=j\mid X)$ --- \textbf{estimate} them locally: look at the $K$ training points closest to $\mathbf x_0$.
@@ -310,11 +310,11 @@ $k=7$: & A B B A A B B & (A3, B4) & $\Rightarrow$ \textbf{B}
 
 Predictions can flip as $k$ changes. Even $k$ can tie (here $k=2$: 1--1, $k=4$: 2--2) --- use odd $k$ for two classes.
 
-\textbf{ISLR picture} \src{S1.110}: $K=3$, the circle around $\times$ holds 2 blue + 1 orange $\Rightarrow$ predict blue; repeating for every point of the plane draws the KNN \ix{decision boundary}.
+\textbf{ISLR picture} \src{S1.110}: $K=3$, the circle around $\times$ holds 2 blue + 1 orange $\Rightarrow$ predict blue; repeating for every point of the plane draws the KNN \ix<example>{decision boundary}.
 \end{topic}
 
 \begin{topic}{Choosing $k$: the KNN bias--variance tradeoff \src{S1.113--115}\,\fref{8}}
-\ixh{tuning parameter}\ixh{hyperparameter}\ixh{flexibility}
+\ixh{tuning parameter}\ixh{hyperparameter}\ixh<choosing>{flexibility}
 For fixed $(\mathbf x_0,y_0)$, with $Y=f(X)+\varepsilon$:
 \[ E\big[(y_0-\hat f(\mathbf x_0))^2\big]=\underbrace{\frac{\operatorname{Var}(\varepsilon)}{k}}_{\text{variance}}+\underbrace{\Big[f(\mathbf x_0)-\frac1k\sum_{i\in\mathcal N_0}f(\mathbf x_i)\Big]^2}_{\text{bias}^2}+\operatorname{Var}(\varepsilon) \]
 \begin{tabular}{@{}llll@{}}
@@ -327,7 +327,7 @@ $k\downarrow$ & increase & decrease & beyond our control\\\bottomrule
 \item \textbf{Small $k$ = flexible}: jagged, island-filled decision boundary; $k=1$ gives \textbf{training error 0} (each point is its own nearest neighbor) $\to$ low bias, high variance, overfits.
 \item \textbf{Large $k$ = smooth / rigid}: boundary nearly linear at $K=100$ $\to$ high bias, low variance, underfits. $k=n$: every prediction = overall mean / majority class.
 \item Flexibility grows with $1/K$ \src{S1.115}\,\fref{9}: training error falls steadily to 0 at $1/K=1$; test error is U-shaped (min near $K\approx10$), never below the dashed Bayes error rate ($\approx0.13$).
-\item $k$ is a \ix{hyperparameter} (\ix{tuning parameter}): not estimated by fitting; choose it by test/\ix{cross-validation} error, never by training error.
+\item $k$ is a \ix{hyperparameter} (\ix{tuning parameter}): not estimated by fitting; choose it by test/\ix<choosing>{cross-validation} error, never by training error.
 \end{itemize}
 \end{topic}
 
@@ -346,48 +346,48 @@ $k\downarrow$ & increase & decrease & beyond our control\\\bottomrule
 \begin{keybox}[Why standardize predictors \src{PE Q6}]
 \ixh{standardization}\ixh{normalization}
 KNN is \textbf{distance-based}: a predictor with a big spread dominates the distance. Ex.: age (years) vs.\ income (\$): A=(25, 50{,}000), B=(65, 51{,}000), C=(26, 58{,}000). Unscaled, $d(A,B)=\sqrt{40^2+1000^2}\approx1001$ but $d(A,C)=\sqrt{1^2+8000^2}\approx8000$, so B (40 years older!) is A's ``nearest'' neighbor --- age barely matters. Standardizing \emph{only} age does not fix it: income must be standardized too.
-Fix: \ixc{step\_normalize()} (center to mean 0, scale to SD 1) on \textbf{all} numeric predictors, so each contributes on the same scale.
+Fix: \ixc<dealing with>{step\_normalize()} (center to mean 0, scale to SD 1) on \textbf{all} numeric predictors, so each contributes on the same scale.
 \end{keybox}
 
 \begin{topic}{Curse of dimensionality; KNN profile \src{S1.116}}
 \ixh{curse of dimensionality}
-KNN works well for \textbf{small $p$} (about $p\le4$) and \textbf{large $n$}. It \textbf{fails when $p$ is very large}: there are very few (almost no) training points ``near'' $\mathbf x_0$, so the ``nearest'' neighbors are actually far away $\Rightarrow$ \textbf{\ix{curse of dimensionality}}. (Classic illustration: to capture 10\% of uniform data in a $p$-dim cube, a neighborhood needs side $0.1^{1/p}$: 0.10 for $p=1$, 0.32 for $p=2$, 0.79 for $p=10$.) More sophisticated \ix{non-parametric model}s exist (e.g.\ kernel estimators).
+KNN works well for \textbf{small $p$} (about $p\le4$) and \textbf{large $n$}. It \textbf{fails when $p$ is very large}: there are very few (almost no) training points ``near'' $\mathbf x_0$, so the ``nearest'' neighbors are actually far away $\Rightarrow$ \textbf{\ix{curse of dimensionality}}. (Classic illustration: to capture 10\% of uniform data in a $p$-dim cube, a neighborhood needs side $0.1^{1/p}$: 0.10 for $p=1$, 0.32 for $p=2$, 0.79 for $p=10$.) More sophisticated \ix<mention>{non-parametric model}s exist (e.g.\ kernel estimators).
 \begin{itemize}
 \item \textbf{Non-parametric}: no assumed form for $f$, no coefficients, no normality / equal-variance assumptions; can draw \textbf{nonlinear decision boundaries} because classification is decided \emph{locally} by neighbors \src{Sai Q2}.
-\item Costs: not interpretable (no coefficients to read); needs the training data at prediction time; sensitive to scale and to irrelevant/noisy predictors; categorical predictors must be dummy-coded (\ixc{step\_dummy()}) so distances can be computed.
+\item Costs: not interpretable (no coefficients to read); needs the training data at prediction time; sensitive to scale and to irrelevant/noisy predictors; categorical predictors must be dummy-coded (\ixc<when to use>{step\_dummy()}) so distances can be computed.
 \end{itemize}
 \end{topic}
 
 \begin{topic}{KNN in tidymodels \src{Lab 2; HW3 Q8}}
-\ixch{tidymodels}\ixch{parsnip}\ixch{kknn}
-Model: \ixc{nearest\_neighbor()} with argument \ixc{neighbors} ($k$; default 5 --- Lab 2's fit reports ``Best k: 5''), engine \ixc{set\_engine()}\texttt{("kknn")} (the only engine; needs \texttt{library(}\ixc{kknn}\texttt{)}), and \ixc{set\_mode()} \emph{required} (``regression'' or ``classification'', because KNN can do both).
+\ixch<in R>{tidymodels}\ixch{parsnip}\ixch<in R>{kknn}
+Model: \ixc<definition>{nearest\_neighbor()} with argument \ixc<definition>{neighbors} ($k$; default 5 --- Lab 2's fit reports ``Best k: 5''), engine \ixc<in R>{set\_engine()}\texttt{("kknn")} (the only engine; needs \texttt{library(}\ixc<in R>{kknn}\texttt{)}), and \ixc<definition>{set\_mode()} \emph{required} (``regression'' or ``classification'', because KNN can do both).
 \begin{rcode}
-knn_rec <- recipe(y ~ ., data = train) |>   (*@\ixch{recipe()}@*)
-  step_dummy(all_nominal_predictors()) |>   (*@\ixch{step\_dummy()}\ixch{all\_nominal\_predictors()}@*)
-  step_normalize(all_numeric_predictors())  (*@\ixch{step\_normalize()}\ixch{all\_numeric\_predictors()}@*)
+knn_rec <- recipe(y ~ ., data = train) |>   (*@\ixch<in R>{recipe()}@*)
+  step_dummy(all_nominal_predictors()) |>   (*@\ixch<in R>{step\_dummy()}\ixch<in R>{all\_nominal\_predictors()}@*)
+  step_normalize(all_numeric_predictors())  (*@\ixch<in R>{step\_normalize()}\ixch{all\_numeric\_predictors()}@*)
 
-knn_mod <- nearest_neighbor(neighbors = 7) |> (*@\ixch{nearest\_neighbor()}\ixch{neighbors}@*)
-  set_engine("kknn") |>                     (*@\ixch{set\_engine()}@*)
-  set_mode("classification")    # or "regression"  (*@\ixch{set\_mode()}@*)
+knn_mod <- nearest_neighbor(neighbors = 7) |> (*@\ixch<in R>{nearest\_neighbor()}\ixch<in R>{neighbors}@*)
+  set_engine("kknn") |>                     (*@\ixch<in R>{set\_engine()}@*)
+  set_mode("classification")    # or "regression"  (*@\ixch<in R>{set\_mode()}@*)
 
-knn_wf <- workflow() |>                     (*@\ixch{workflow()}@*)
-  add_model(knn_mod) |>                     (*@\ixch{add\_model()}@*)
-  add_recipe(knn_rec)                       (*@\ixch{add\_recipe()}@*)
-knn_fit <- fit(knn_wf, data = train)        (*@\ixch{fit()}@*)
+knn_wf <- workflow() |>                     (*@\ixch<in R>{workflow()}@*)
+  add_model(knn_mod) |>                     (*@\ixch<in R>{add\_model()}@*)
+  add_recipe(knn_rec)                       (*@\ixch<in R>{add\_recipe()}@*)
+knn_fit <- fit(knn_wf, data = train)        (*@\ixch<in R>{fit()}@*)
 
-predict(knn_fit, new_data = test)        # .pred_class / .pred  (*@\ixch{predict()}\ixch{.pred\_class}@*)
-predict(knn_fit, new_data = test, type = "prob")  (*@\ixch{type = "prob"}@*)
-augment(knn_fit, new_data = test) |>        (*@\ixch{augment()}@*)
+predict(knn_fit, new_data = test)        # .pred_class / .pred  (*@\ixch<in R>{predict()}\ixch<in R>{.pred\_class}@*)
+predict(knn_fit, new_data = test, type = "prob")  (*@\ixch<in R>{type = "prob"}@*)
+augment(knn_fit, new_data = test) |>        (*@\ixch<in R>{augment()}@*)
   accuracy(truth = y, estimate = .pred_class) (*@\ixch{accuracy()}\ixch{truth}\ixch{estimate}@*)
 \end{rcode}
-Regression version (Lab 2): \texttt{set\_mode("regression")}, then \ixc{predict()} + \ixc{bind\_cols()} with the true \texttt{price} and a \ixc{metric\_set()}\texttt{(rmse, rsq, mae)}. \ixc{extract\_fit\_parsnip()} on a KNN fit shows little (no coefficients). (Engine detail: \texttt{kknn} weights neighbors by distance by default, ``Best kernel: optimal''.)
+Regression version (Lab 2): \texttt{set\_mode("regression")}, then \ixc<in R>{predict()} + \ixc<in R>{bind\_cols()} with the true \texttt{price} and a \ixc<in R>{metric\_set()}\texttt{(rmse, rsq, mae)}. \ixc{extract\_fit\_parsnip()} on a KNN fit shows little (no coefficients). (Engine detail: \texttt{kknn} weights neighbors by distance by default, ``Best kernel: optimal''.)
 \end{topic}
 
 \begin{trap}[Spot-the-bug: KNN code \src{PE Q7}]
 \begin{itemize}
-\item \texttt{y \textasciitilde{} .} silently includes an \ix{identifier variable} (e.g.\ \texttt{application\_id}) and post-outcome info (e.g.\ \texttt{default\_date} = \ix{target leakage}) $\Rightarrow$ drop them.
-\item No \ixc{step\_normalize()} $\Rightarrow$ distances dominated by large-scale variables.
-\item Recipe defined but never used: \texttt{fit(defaulted \textasciitilde{} ., data = loans)} fits the raw data, so the \ixc{step\_dummy()} never happens $\Rightarrow$ put recipe + model in a \ixc{workflow()}.
+\item \texttt{y \textasciitilde{} .} silently includes an \ix<pitfall>{identifier variable} (e.g.\ \texttt{application\_id}) and post-outcome info (e.g.\ \texttt{default\_date} = \ix<pitfall>{target leakage}) $\Rightarrow$ drop them.
+\item No \ixc<pitfall>{step\_normalize()} $\Rightarrow$ distances dominated by large-scale variables.
+\item Recipe defined but never used: \texttt{fit(defaulted \textasciitilde{} ., data = loans)} fits the raw data, so the \ixc<pitfall>{step\_dummy()} never happens $\Rightarrow$ put recipe + model in a \ixc<dealing with>{workflow()}.
 \item \ixc{one\_hot}\texttt{ = TRUE} is \textbf{fine} for KNN (no intercept, so no dummy-variable collinearity problem).
 \item Fitting/evaluating on all data (no train/test split) gives an optimistic error estimate.
 \end{itemize}
